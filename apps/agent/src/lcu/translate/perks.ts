@@ -34,7 +34,19 @@ const firstOf = (o: Record<string, unknown>, keys: string[]) => keys.map((k) => 
 const perkIdsOf = (value: unknown): unknown =>
   Array.isArray(value) ? value.map((v) => (isRecord(v) ? v.id : v)) : value;
 
-// The shape of the client's recommended pages has not been recorded, so the field names are tried in turn and anything
+// "kMana" -> "Mana"
+const attributeLabel = (v: unknown): string => (typeof v === "string" ? v.replace(/^k(?=[A-Z])/, "").replace(/([a-z])([A-Z])/g, "$1 $2").trim() : "");
+
+// The client gives recommended pages no name, only descriptors: the keystone's ("Combo Damage") and the primary tree's resource
+// attribute ("kMana"). Joined, they read like the summary the client shows.
+function summaryOf(entry: Record<string, unknown>): string | null {
+  const descriptor = isRecord(entry.keystone) && typeof entry.keystone.recommendationDescriptor === "string" ? entry.keystone.recommendationDescriptor.trim() : "";
+  const attribute = attributeLabel(entry.primaryRecommendationAttribute);
+  if (descriptor && attribute) return `${descriptor} & ${attribute}`;
+  return descriptor || attribute || null;
+}
+
+// Field names are tried in turn (the client's own are primaryPerkStyleId, secondaryPerkStyleId and perks as objects); anything
 // that does not give two styles and nine perks is dropped.
 export function translateRecommendedRunePages(raw: unknown): RecommendedRunePage[] | null {
   if (!Array.isArray(raw)) return null;
@@ -42,9 +54,9 @@ export function translateRecommendedRunePages(raw: unknown): RecommendedRunePage
     if (!isRecord(entry)) return [];
     const name = firstOf(entry, ["name", "summary"]);
     const parsed = RecommendedRunePageShape.safeParse({
-      name: typeof name === "string" && name.trim() ? name.trim() : null,
+      name: typeof name === "string" && name.trim() ? name.trim() : summaryOf(entry),
       primaryStyleId: firstOf(entry, ["primaryStyleId", "primaryPerkStyleId"]),
-      subStyleId: firstOf(entry, ["subStyleId", "subPerkStyleId"]),
+      subStyleId: firstOf(entry, ["subStyleId", "secondaryPerkStyleId", "subPerkStyleId"]),
       selectedPerkIds: perkIdsOf(firstOf(entry, ["selectedPerkIds", "perkIds", "perks"])),
     });
     return parsed.success ? [parsed.data] : [];

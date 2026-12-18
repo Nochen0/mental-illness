@@ -147,15 +147,23 @@ describe("runes", () => {
 });
 
 describe("recommended runes", () => {
-  test("reads and translates the recommended pages, naming only the ones the client named", async () => {
+  test("reads and translates the recommended pages, naming each from the client's descriptors", async () => {
     const pages = translateRecommendedRunePages(await api().getRecommendedRunePages(88, "middle", 11));
     expect(pages).toHaveLength(2);
-    expect(pages?.[0]).toMatchObject({ name: "Ability damage & mana", primaryStyleId: 8100 });
+    expect(pages?.[0]).toMatchObject({ name: "Combo Damage & Mana", primaryStyleId: 8100, subStyleId: 8200 });
+    expect(pages?.[0]?.selectedPerkIds).toHaveLength(9);
     expect(pages?.[1]?.name).toBeNull();
-    expect(pages?.[1]?.selectedPerkIds).toHaveLength(9);
   });
 
-  test("accepts the alternative field names and drops entries that are not a full page", () => {
+  test("reads the client's own field names and shapes the name from the keystone and the primary resource", () => {
+    const perks = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ id, name: `p${id}` }));
+    const real = { keystone: { id: 1, recommendationDescriptor: "Bonus Damage, Sustain" }, perks, primaryPerkStyleId: 8000, secondaryPerkStyleId: 8400, primaryRecommendationAttribute: "kMana" };
+    expect(translateRecommendedRunePages([real])).toEqual([{ name: "Bonus Damage, Sustain & Mana", primaryStyleId: 8000, subStyleId: 8400, selectedPerkIds: [1, 2, 3, 4, 5, 6, 7, 8, 9] }]);
+    expect(translateRecommendedRunePages([{ ...real, keystone: {}, primaryRecommendationAttribute: "kUtility" }])?.[0]?.name).toBe("Utility");
+    expect(translateRecommendedRunePages([{ ...real, keystone: {}, primaryRecommendationAttribute: undefined }])?.[0]?.name).toBeNull();
+  });
+
+  test("accepts plain id lists and an explicit name, and drops entries that are not a full page", () => {
     const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
     const pages = translateRecommendedRunePages([
       { summary: " Combo ", primaryPerkStyleId: 8100, subPerkStyleId: 8200, perks: ids },
@@ -166,4 +174,3 @@ describe("recommended runes", () => {
     expect(translateRecommendedRunePages({})).toBeNull();
   });
 });
-
