@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: design preview v17</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Wix+Madefor+Text:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; grid-template-columns: 1fr 390px; align-items: start; }
+  @media (max-width: 880px) { .page { grid-template-columns: 1fr; } }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .controls p { color: #8b97a6; margin: 0 0 12px; }
+  .group { margin-bottom: 14px; }
+  .group h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 6px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btns button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  .btns button.on { border-color: #e8e8ea; color: #fff; }
+  .notes { color: #8b97a6; font-size: 13px; padding-left: 18px; }
+  .notes li { margin-bottom: 4px; }
+
+  /* palette A: black and red. Matte, high contrast, no glow. */
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --accent-text: #fff; --ok: #e5383b; --bad: #b3262a; --warn: #f0a33c; --good: #4ade80; --acting: #f4f4f5;
+           --mono: "JetBrains Mono", ui-monospace, monospace; --r: 8px; --rs: 6px; --gr: 12px; --font: Montserrat, system-ui, sans-serif; }
+
+  .kw { font-style: normal; }
+  .timer > div:nth-child(2) { min-width: 0; flex: 1; }
+  .timer .t2 { line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* pick-waiting line: the acting player's role icon, then the champion name */
+  .t2 .ri { width: 22px; height: 22px; vertical-align: -5px; margin-right: 8px; filter: grayscale(1) brightness(2.2); }
+  .t2 .wht { font-style: normal; color: #fff; font-weight: 800; letter-spacing: -.01em; }
+
+  /* ───── alternatives B and C for pairing, idle, queue, ready check and accepted ───── */
+  .cam { flex: 1; position: relative; margin: 10px 14px 0; border: 1px solid var(--line); border-radius: var(--r); background: radial-gradient(70% 50% at 50% 42%, #18181c, #0b0b0d); overflow: hidden; display: grid; place-items: center; }
+  .cam.small { flex: none; height: 168px; margin: 14px 18px 0; }
+  .cam.err { border-color: #6e1f23; }
+  .reticle { width: 214px; height: 214px; position: relative; }
+  .cam.small .reticle { width: 128px; height: 128px; }
+  .reticle i { position: absolute; width: 36px; height: 36px; border: 3px solid var(--accent); }
+  .cam.small .reticle i { width: 24px; height: 24px; }
+  .reticle i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+  .reticle i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 8px 0 0; }
+  .reticle i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
+  .reticle i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+  .reticle::after { content: ""; position: absolute; left: 10px; right: 10px; height: 2px; background: var(--accent); animation: scan2 2.2s ease-in-out infinite; }
+  .cam.err .reticle::after, .cam.err .reticle i { border-color: var(--bad); background: none; }
+  .cam.err .reticle::after { display: none; }
+  @keyframes scan2 { 0%, 100% { top: 10px; } 50% { top: calc(100% - 12px); } }
+  .camhint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font: 600 11.5px var(--mono); color: var(--dim); }
+  .sheet { flex: none; padding: 18px 18px 22px; margin-top: 10px; background: var(--panel); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .sheet h3 { margin: 0; font-size: 20px; }
+  .sheet p { margin: 0; color: var(--dim); font-size: 13px; }
+  .errbar { margin: 10px 14px 0; padding: 11px 12px; border-radius: var(--r); background: #2a1214; border: 1px solid #6e1f23; color: #ff9a9d; font-size: 13px; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+  .errbar b { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--bad); color: #fff; font-size: 12px; }
+  .col { flex: 1; display: flex; flex-direction: column; }
+  .lead { padding: 16px 18px 0; }
+  .lead h3 { margin: 0 0 4px; font-size: 24px; }
+  .lead p { margin: 0; color: var(--dim); }
+  .steps { margin: 14px 18px 0; display: flex; flex-direction: column; gap: 11px; }
+  .step { display: flex; gap: 12px; align-items: center; color: var(--dim); font-size: 13.5px; }
+  .step b { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); color: var(--text); font: 700 13px var(--mono); }
+  .step em { font-style: normal; color: var(--text); font-weight: 600; }
+  .step code { font-family: var(--mono); background: var(--panel2); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+  .linkbtn { background: none; border: 0; color: var(--dim); font: 600 13px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 10px; }
+  .pad { padding: 0 18px; }
+  .gap { flex: 1; }
+  .xicon { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; background: #2a1214; border: 1px solid #6e1f23; color: #ff7a7e; font: 800 30px var(--font); }
+  .reasons { text-align: left; align-self: stretch; margin: 4px 18px 0; display: flex; flex-direction: column; gap: 8px; }
+  .reasons div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--rs); padding: 10px 12px; font-size: 13px; color: var(--dim); }
+  .reasons b { color: var(--text); }
+  .card { margin: 0 14px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; gap: 12px; }
+  .card h4 { margin: 0; font-size: 18px; }
+  .card .sub { font: 500 11.5px var(--mono); color: var(--dim); }
+  .stat { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+  .stat .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .stat .d.wait { background: var(--warn); animation: pulse 1.2s infinite; }
+  .stat span.r { margin-left: auto; color: var(--dim); font: 500 11.5px var(--mono); }
+  .radar { width: 210px; height: 210px; position: relative; display: grid; place-items: center; }
+  .radar i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; animation: ripple 3.2s ease-out infinite; }
+  .radar i:nth-child(2) { animation-delay: 1.07s; }
+  .radar i:nth-child(3) { animation-delay: 2.13s; }
+  @keyframes ripple { 0% { transform: scale(.25); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+  .radar .core { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+  .bigtime { font: 700 68px/1 var(--mono); letter-spacing: -.03em; }
+  .indet { width: 240px; height: 4px; background: var(--panel2); border-radius: 2px; overflow: hidden; position: relative; }
+  .indet::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--accent); border-radius: 2px; animation: slideb 1.3s ease-in-out infinite; }
+  @keyframes slideb { 0% { left: -40%; } 100% { left: 100%; } }
+  .drain { height: 6px; background: var(--panel2); margin: 8px 0 0; }
+  .drain i { display: block; height: 100%; background: var(--accent); }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 20px; }
+  .mid h3 { margin: 0; font-size: 26px; }
+  .mid p { margin: 0; color: var(--dim); }
+  .secs { font: 700 104px/1 var(--mono); letter-spacing: -.04em; }
+  .btn.giant { margin: 0 14px 20px; height: 96px; font-size: 26px; letter-spacing: .02em; }
+  .mini { width: 84px; height: 84px; position: relative; }
+  .mini svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+  .mini b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 26px var(--mono); }
+  .slide { margin: 0 14px 22px; height: 68px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line-hi); position: relative; overflow: hidden; user-select: none; touch-action: none; }
+  .slide span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 13px var(--mono); letter-spacing: .16em; color: var(--dim); text-transform: uppercase; padding-left: 56px; }
+  .knob { position: absolute; top: 5px; left: 5px; width: 56px; height: 56px; border-radius: 9px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font: 800 22px var(--font); cursor: grab; }
+  .checkb { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--accent); display: grid; place-items: center; }
+  .checkb svg { width: 60px; height: 60px; }
+  .checkb path { stroke: var(--accent); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: draw .6s .2s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .checkc { width: 150px; height: 150px; position: relative; display: grid; place-items: center; }
+  .checkc svg.ringc { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .checkc svg.ok { width: 56px; height: 56px; }
+  .checkc svg.ok path { stroke: var(--text); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  .phone { width: 390px; height: 800px; position: sticky; top: 16px; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text);
+           border: 1px solid #1c1d22; display: flex; flex-direction: column; isolation: isolate; font-family: var(--font); }
+  .backdrop { position: absolute; inset: 0; z-index: -1; background: var(--bg); }
+  .backdrop .art { position: absolute; left: 0; right: 0; top: 0; height: 156px; background-size: cover; background-position: center 32%; background-repeat: no-repeat; opacity: 0; transition: opacity .45s; }
+  .backdrop .art.on { opacity: 1; }
+  .backdrop .art.greyed { filter: grayscale(1) brightness(.72) contrast(1.05); }
+  .backdrop::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 156px; background: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, .12) 38%, rgba(0, 0, 0, .2) 62%, var(--bg)); }
+
+  .statusbar { height: 30px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 22px 0; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px #000; }
+  .bar { flex: none; margin: 4px 14px 0; padding: 7px 12px; font: 600 11.5px var(--mono); display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); border-radius: var(--rs); }
+  .bar .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+  .bar.offline { color: var(--warn); border-color: var(--warn); }
+  .bar.offline .dot { background: var(--warn); animation: pulse 1.2s infinite; }
+  .bar.nolcu { color: var(--dim); }
+  .bar.nolcu .dot { background: var(--dim); }
+  @keyframes pulse { 50% { opacity: .4; } }
+  .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  .frame { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+  .head { font-weight: 700; letter-spacing: -.01em; color: var(--text); }
+  .btn { border: 0; cursor: pointer; font: 800 15px var(--font); letter-spacing: .02em; color: var(--accent-text); padding: 14px 22px; border-radius: var(--r); background: var(--accent); }
+  .btn:disabled { background: var(--panel2); color: var(--dim); cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line-hi); }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 26px; gap: 14px; }
+  .center h3 { margin: 0; font-size: 24px; }
+  .center p { margin: 0; color: var(--dim); max-width: 280px; }
+  .center code { font-family: var(--mono); color: var(--text); background: var(--panel2); padding: 1px 5px; border-radius: 4px; }
+  .field { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--rs); color: var(--text); padding: 11px 12px; font: 500 14px var(--font); }
+  .field:focus { outline: none; border-color: var(--line-hi); }
+  .err { color: var(--bad); font-size: 13px; }
+  .chip { font: 600 10.5px var(--mono); padding: 4px 8px; color: var(--dim); border: 1px solid var(--line); background: var(--panel); white-space: nowrap; letter-spacing: .05em; text-transform: uppercase; border-radius: 4px; }
+
+  .vf { width: 236px; height: 236px; display: grid; place-items: center; color: var(--dim); overflow: hidden; }
+  .vf::after { content: ""; position: absolute; left: 12px; right: 12px; height: 2px; background: var(--accent); animation: scan 2.2s ease-in-out infinite; }
+  @keyframes scan { 0%, 100% { top: 14px; } 50% { top: calc(100% - 16px); } }
+  .accept { width: 190px; height: 190px; position: relative; display: grid; place-items: center; }
+  .accept svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .accept .btn { width: 140px; height: 140px; border-radius: 50%; font-size: 20px; }
+
+  /* top: phase and counter (unchanged layout), the turn marker is now a flat block */
+  .timer { display: flex; align-items: center; gap: 12px; padding: 10px 16px 2px; }
+  .ring { width: 56px; height: 56px; position: relative; flex: none; }
+  .ring svg { transform: rotate(-90deg); width: 56px; height: 56px; }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 18px var(--mono); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #000; }
+  .timer .t1 { font: 700 10.5px var(--mono); letter-spacing: .14em; color: var(--accent); text-transform: uppercase; text-shadow: 0 1px 4px #000; }
+  .timer .t2 { font: 700 18px var(--font); letter-spacing: -.01em; margin-top: 1px; text-shadow: 0 1px 6px #000; }
+  .turn { margin-left: auto; align-self: stretch; display: flex; align-items: center; padding: 0 10px; background: var(--accent); color: var(--accent-text); font: 800 10.5px var(--font); letter-spacing: .12em; text-transform: uppercase; border-radius: 3px; text-align: center; line-height: 1.15; }
+
+  /* bans: plain labels, no divider rules */
+  .bans { margin: 6px 14px 0; padding: 9px 10px 10px; display: flex; gap: 14px; }
+  .bans .grp { flex: 1; min-width: 0; }
+  .bans .lbl { font: 700 10px var(--mono); letter-spacing: .12em; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+  .slots { display: flex; gap: 4px; }
+  .ban { flex: 1; max-width: 34px; aspect-ratio: 1; position: relative; background-size: cover; border: 1px solid var(--line); border-radius: 5px; filter: grayscale(1) brightness(.6); overflow: hidden; }
+  .ban.empty { filter: none; background-color: var(--panel2); }
+  .ban.hid { filter: none; background-color: var(--panel2); display: grid; place-items: center; color: var(--dim); font: 700 12px var(--mono); }
+  .ban.now { filter: none; border: 2px solid var(--accent); background-color: var(--panel2); }
+  .ban.done::after { content: ""; position: absolute; inset: 0; background: linear-gradient(45deg, transparent 46%, var(--bad) 46%, var(--bad) 54%, transparent 54%); }
+
+  /* players: one medium size in every phase */
+  .teams { margin: 6px 14px 0; display: flex; flex-direction: column; gap: 5px; }
+  .team { display: flex; gap: 5px; }
+  .pl { flex: 1; min-width: 0; position: relative; height: 68px; background-size: cover; background-position: center 15%; background-color: var(--panel2); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .pl::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .25), rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, .85)); }
+  .pl.me { border: 2px solid var(--accent); }
+  .pl.acting { border: 2px solid var(--acting); animation: pulse 1.2s infinite; }
+  .pl .nm { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font: 600 10.5px var(--font); letter-spacing: .01em; color: #a9a9b1; text-shadow: 0 1px 4px #000, 0 0 2px #000; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl.me .nm { color: #dcdce1; font-weight: 700; }
+  .pl .rl { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; z-index: 1; filter: grayscale(1) brightness(2.2) drop-shadow(0 1px 2px #000); }
+  .pl .empty { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, .2); font: 600 22px var(--font); }
+  .pl .you { position: absolute; right: 4px; top: 4px; z-index: 1; font: 800 8.5px var(--mono); letter-spacing: .1em; color: var(--accent-text); background: var(--accent); padding: 2px 5px; border-radius: 3px; }
+
+  /* dock: selection and confirm in one block at the bottom, fixed height */
+  .dock { flex: none; margin: 0 14px 16px; padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .dock .sel { display: flex; align-items: center; gap: 10px; height: 44px; }
+  .dock .ic { width: 44px; height: 44px; flex: none; background-size: cover; border: 1px solid var(--line-hi); border-radius: 6px; background-color: var(--panel2); }
+  .dock .ic.none { border-style: dashed; border-color: var(--line); }
+  .dock .tx { min-width: 0; flex: 1; }
+  .dock .tx b { display: block; font: 800 17px var(--font); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock .tx span { font-size: 12px; color: var(--dim); }
+  .dock .btn { width: 100%; padding: 15px; }
+  .dock small { text-align: center; color: var(--dim); font-size: 12px; }
+
+  .search { flex: none; margin: 14px 14px 0; display: flex; align-items: center; gap: 8px; position: relative; }
+  .search .field { height: 44px; padding: 0 12px 0 38px; background: var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238d8d96' stroke-width='2.2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>") no-repeat 12px center; }
+  .bar { overflow: hidden; }
+  .bar .upd { margin-left: auto; font: 600 10.5px var(--mono); color: var(--accent); white-space: nowrap; animation: pulse 1.4s infinite; }
+  /* grid: unchanged from v4 except the selected tile uses a solid ring instead of a glow */
+  .grid { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 8px; margin-top: 2px; -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 7px; align-content: start; scrollbar-width: none; }
+  .grid .c { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: center; cursor: pointer; min-width: 0; }
+  .grid .im { display: block; width: 100%; aspect-ratio: 1; position: relative; background-size: cover; background-color: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: var(--gr); overflow: hidden; }
+  .grid .c:active .im { transform: scale(.95); }
+  .grid .c.sel .im { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .grid .c small { display: block; font: 600 10px var(--font); margin-top: 3px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grid .c.sel small { color: var(--text); }
+  .grid .ph { display: grid; place-items: center; color: var(--dim); font: 700 14px var(--mono); }
+  .grid .none { grid-column: 1 / -1; color: var(--dim); text-align: center; padding: 20px; }
+  .new { position: absolute; top: 3px; right: 3px; font: 700 8px var(--mono); letter-spacing: .08em; padding: 2px 5px; background: var(--accent); color: var(--accent-text); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="controls">
+    <h1>mental-illness mobile: design preview v17</h1>
+    <p>Interactive mock, not the real app. Champion art, role icons and fonts load live (Data Dragon, CommunityDragon, Google Fonts); nothing from Riot is committed.</p>
+    <div class="group"><h2>Design for pair, idle, queue, ready check, accepted</h2><div class="btns" id="alt"></div></div>
+    <div class="group"><h2>Screen</h2><div class="btns" id="screens"></div></div>
+    <div class="group"><h2>Connection bar</h2><div class="btns" id="conn"></div></div>
+    <div class="group"><h2>Patch-day data</h2><div class="btns" id="patch"></div></div>
+
+    <ul class="notes">
+      <li><b>One theme:</b> black and red (Montserrat, 8px corners), flat, no glow, no blur. Matte pastel, Ark mix and Ark type were dropped.</li>
+      <li><b>Top counter</b> is unchanged. The turn marker is a flat block on the right instead of a pill.</li>
+      <li><b>Ban and pick boxes:</b> plain labels, no divider lines. Both teams use one medium size in every phase.</li>
+      <li><b>Bans are simultaneous in draft</b>, so the top splash only ever shows <i>your</i> ban hover (greyed). After you lock, the header just says you are waiting. <b>Picks are sequential</b>, so the splash follows the player who is picking; while waiting, the header shows the acting player's role icon, then the champion name.</li>
+      <li><b>Selection sits in a dock</b> above the confirm button (fixed height). The splash is the backdrop for the hovered champion: in colour on picks, greyed out on bans.</li>
+      <li>Grid unchanged; the selected tile uses a solid ring instead of a glow. Corners are a bit squarer elsewhere.</li>
+    </ul>
+  </div>
+
+  <div class="phone" id="phone">
+    <div class="backdrop"><div class="art" id="art"></div></div>
+    <div class="statusbar"><span>9:41</span><span>5G ▮▮▮▮</span></div>
+    <div id="connbar"></div>
+    <div class="screen" id="screen"></div>
+  </div>
+</div>
+
+<script>
+const V = "16.24.1";
+const DD = "https://ddragon.leagueoflegends.com/cdn";
+const CD = "https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-champ-select/global/default/svg";
+const ROSTER = [
+  ["Ahri","Ahri",266,"the Nine-Tailed Fox"],["Akali","Akali",84,"the Rogue Assassin"],["Alistar","Alistar",12,"the Minotaur"],["Amumu","Amumu",32,"the Sad Mummy"],
+  ["Annie","Annie",1,"the Dark Child"],["Ashe","Ashe",22,"the Frost Archer"],["Azir","Azir",268,"the Emperor of the Sands"],["Bard","Bard",432,"the Wandering Caretaker"],
+  ["Blitzcrank","Blitzcrank",53,"the Great Steam Golem"],["Brand","Brand",63,"the Burning Vengeance"],["Caitlyn","Caitlyn",51,"the Sheriff of Piltover"],["Camille","Camille",164,"the Steel Shadow"],
+  ["Darius","Darius",122,"the Hand of Noxus"],["Diana","Diana",131,"Scorn of the Moon"],["Ekko","Ekko",245,"the Boy Who Shattered Time"],["Ezreal","Ezreal",81,"the Prodigal Explorer"],
+  ["Fiora","Fiora",114,"the Grand Duelist"],["Garen","Garen",86,"the Might of Demacia"],["Gragas","Gragas",79,"the Rabble Rouser"],["Janna","Janna",40,"the Storm's Fury"],
+  ["Jhin","Jhin",202,"the Virtuoso"],["Jinx","Jinx",222,"the Loose Cannon"],["Kaisa","Kai'Sa",145,"Daughter of the Void"],["Karma","Karma",43,"the Enlightened One"],
+  ["Leona","Leona",89,"the Radiant Dawn"],["Lulu","Lulu",117,"the Fae Sorceress"],["Lux","Lux",99,"the Lady of Luminosity"],["Malphite","Malphite",54,"Shard of the Monolith"],
+  ["Morgana","Morgana",25,"Fallen"],["Nami","Nami",267,"the Tidecaller"],["Nautilus","Nautilus",111,"the Titan of the Depths"],["Orianna","Orianna",61,"the Lady of Clockwork"],
+  ["Rell","Rell",526,"the Iron Maiden"],["Sett","Sett",875,"the Boss"],["Syndra","Syndra",134,"the Dark Sovereign"],["Thresh","Thresh",412,"the Chain Warden"],
+  ["Vi","Vi",254,"the Piltover Enforcer"],["Yasuo","Yasuo",157,"the Unforgiven"],["Yone","Yone",777,"the Unforgotten"],["Zed","Zed",238,"the Master of Shadows"],
+];
+const NEWBIE = ["Briar","Briar",233,"the Restrained Hunger"];
+const BY_ID = new Map([...ROSTER, NEWBIE].map((r) => [r[2], r]));
+const icon = (id) => `${DD}/${V}/img/champion/${id}.png`;
+const splashArt = (id) => `${DD}/img/champion/splash/${id}_0.jpg`;
+const centered = (id) => `${DD}/img/champion/centered/${id}_0.jpg`;
+const ROLES = ["top", "jungle", "middle", "bottom", "utility"];
+const roleIcon = (r) => `<img class="rl" src="${CD}/position-${r}.svg" alt="${r}">`;
+
+const state = { alt: "A", screen: "ban", conn: "ok", patch: "idle", selected: null, search: "", ms: 23000, total: 30000 };
+const ALTS = [["A", "A: current"], ["B", "B"], ["C", "C"]];
+const SCREENS = [
+  ["pair", "Pair"], ["pairErr", "Pair (error)"], ["idle", "Idle"], ["queue", "In queue"], ["ready", "Ready check"], ["accepted", "Accepted"],
+  ["ban", "Ban: my turn"], ["wait", "Ban: locked, waiting"], ["pick", "Pick: my turn"], ["pickwait", "Pick: waiting"], ["unsupported", "Unsupported mode"], ["rejected", "Rejected"],
+];
+const CONNS = [["ok", "Connected"], ["offline", "PC offline"], ["nolcu", "No League client"]];
+const PATCHES = [["idle", "Up to date"], ["refreshing", "Refreshing"], ["unknown", "Unknown ID (placeholder)"], ["swapped", "New champion arrives"]];
+
+function makeButtons(el, list, key) {
+  const draw = () => {
+    el.innerHTML = "";
+    for (const [v, label] of list) {
+      const b = document.createElement("button");
+      b.className = state[key] === v ? "on" : ""; b.textContent = label;
+      b.onclick = () => { state[key] = v; if (key === "screen") { state.selected = null; state.ms = 23000; } render(); draw(); };
+      el.appendChild(b);
+    }
+  };
+  draw();
+}
+
+const roster = () => (state.patch === "swapped" ? [NEWBIE, ...ROSTER] : ROSTER);
+const isPick = () => state.screen === "pick" || state.screen === "pickwait";
+const isWaiting = () => state.screen === "wait" || state.screen === "pickwait";
+// Whose champion the top splash follows: my own hover on my turn, otherwise whoever is acting (demo data here).
+// Draft bans are simultaneous, so only my own hover ever drives the splash on bans. On picks it follows whoever is acting.
+const focusId = () => (myTurn() ? state.selected : state.screen === "pickwait" ? 266 : null);
+const actingName = () => (state.screen === "pickwait" ? "Mid" : "Jungle");
+const myTurn = () => state.screen === "ban" || state.screen === "pick";
+const champName = (id) => (id === 9999 ? "Champion #9999" : BY_ID.get(id)?.[1] ?? null);
+
+function connBar() {
+  const upd = state.patch === "refreshing" ? `<span class="upd">updating champions…</span>` : "";
+  if (state.conn === "offline") return `<div class="bar offline"><span class="dot"></span>PC offline, retrying…${upd}</div>`;
+  if (state.conn === "nolcu") return `<div class="bar nolcu"><span class="dot"></span>League client not running${upd}</div>`;
+  return `<div class="bar"><span class="dot"></span>Connected to PC-Enes${upd}</div>`;
+}
+
+const ROLE_OF = { Jungle: "jungle", Mid: "middle" };
+function waitingText(f) {
+  const role = ROLE_OF[actingName()];
+  return { t1: "Pick phase", t2: `<img class="ri" src="${CD}/position-${role}.svg" alt="${actingName()}"><i class="wht">${f ? f[1] : "…"}</i>` };
+}
+
+function timerHtml() {
+  const R = 24, C = 2 * Math.PI * R, off = C * (1 - state.ms / state.total);
+  const f = focusId() && BY_ID.get(focusId());
+  let t1 = isPick() ? "Pick phase" : "Ban phase", sub;
+  if (state.screen === "pickwait") {
+    const w = waitingText(f);
+    t1 = w.t1; sub = w.t2;
+  } else if (state.screen === "wait") {
+    sub = "Waiting for others";
+  } else {
+    sub = isPick() ? `<span class="kw">Pick</span> your champion` : `<span class="kw">Ban</span> a champion`;
+  }
+  return `<div class="timer"><div class="ring"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="4"/>
+    <circle id="arc" cx="28" cy="28" r="${R}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><b id="time">${Math.ceil(state.ms / 1000)}</b></div>
+    <div><div class="t1">${t1}</div><div class="t2">${sub}</div></div>${myTurn() ? `<span class="turn">Your<br>turn</span>` : ""}</div>`;
+}
+
+function bansHtml() {
+  const mine = ["Zed", "Yasuo", "Vi", state.screen === "wait" ? "Ahri" : null, null], theirs = [null, null, null, null, null];
+  const nowAlly = myTurn() && !isPick() ? 3 : -1;
+  const slot = (id, ally, i) => id ? `<div class="ban done" style="background-image:url(${icon(id)})"></div>`
+    : ally ? `<div class="ban empty ${i === nowAlly ? "now" : ""}"></div>` : `<div class="ban hid">?</div>`;
+  return `<div class="bans frame"><div class="grp"><div class="lbl">Your bans</div><div class="slots">${mine.map((id, i) => slot(id, true, i)).join("")}</div></div><div class="grp"><div class="lbl">Enemy bans</div><div class="slots">${theirs.map((id, i) => slot(id, false, i)).join("")}</div></div></div>`;
+}
+
+function teamsHtml() {
+  const picks = state.screen === "pick" ? [null, "Lux", "Thresh", "Jinx", "Leona"] : state.screen === "pickwait" ? [null, "Lux", "Ahri", null, null] : [null, null, null, null, null];
+  const names = ["Enes", "Jungle", "Mid", "Bot", "Support"];
+  const acting = state.screen === "pickwait" ? 2 : state.screen === "wait" ? -1 : 0;
+  const ally = picks.map((p, i) => {
+    const hovered = i === 0 && state.selected && BY_ID.get(state.selected);
+    const art = p ? p : hovered ? hovered[0] : null;
+    return `<div class="pl ${i === 0 ? "me" : ""} ${i === acting ? "acting" : ""}" ${art ? `style="background-image:url(${centered(art)})"` : ""}>
+      ${art ? "" : `<span class="empty">+</span>`}${roleIcon(ROLES[i])}${i === 0 ? `<span class="you">YOU</span>` : ""}
+      <span class="nm">${names[i]}</span></div>`;
+  }).join("");
+  const foe = [0, 1, 2, 3, 4].map((i) => `<div class="pl"><span class="empty">?</span>${roleIcon(ROLES[i])}<span class="nm">Enemy ${i + 1}</span></div>`).join("");
+  return `<div class="teams"><div class="team">${ally}</div><div class="team">${foe}</div></div>`;
+}
+
+function selHtml() {
+  const id = state.selected, name = champName(id), r = id && BY_ID.get(id);
+  const ic = r ? `style="background-image:url(${icon(r[0])})"` : "";
+  const verb = isPick() ? "Hovering" : "Selected";
+  const sub = id === 9999 ? "Details arrive with the next data update" : r ? `${verb} · ${r[3]}` : myTurn() ? `Tap a champion to ${isPick() ? "hover" : "choose a ban"}` : "Browse while you wait";
+  return `<div class="ic ${r || id === 9999 ? "" : "none"}" ${ic}></div><div class="tx"><b>${name ?? "No champion"}</b><span>${sub}</span></div>`;
+}
+
+function dockHtml() {
+  return `<div class="sel">${selHtml()}</div>${confirmHtml()}`;
+}
+
+function confirmHtml() {
+  const name = champName(state.selected);
+  if (!myTurn()) return `<button class="btn" disabled>Not your turn</button>`;
+  return `<button class="btn" ${name ? "" : "disabled"}>${name ? `${isPick() ? "Lock in" : "Ban"} ${name}` : "Select a champion"}</button>`;
+}
+
+function gridHtml() {
+  const q = state.search.trim().toLowerCase();
+  const list = roster().filter(([, n]) => !q || n.toLowerCase().includes(q));
+  const tiles = list.map(([dd, name, id]) =>
+    `<button class="c ${state.selected === id ? "sel" : ""}" data-id="${id}"><span class="im" style="background-image:url(${icon(dd)})">${state.patch === "swapped" && id === NEWBIE[2] ? `<span class="new">NEW</span>` : ""}</span><small>${name}</small></button>`);
+  if (state.patch === "unknown") tiles.unshift(`<button class="c ${state.selected === 9999 ? "sel" : ""}" data-id="9999"><span class="im ph">?</span><small>Champion #9999</small></button>`);
+  return tiles.length ? tiles.join("") : `<div class="none">No champion matches “${state.search}”</div>`;
+}
+
+function champSelect() {
+  return `${timerHtml()}${bansHtml()}${teamsHtml()}
+    <div class="search"><input class="field" id="search" placeholder="Search champions" value="${state.search}"></div>
+    <div class="grid" id="grid">${gridHtml()}</div><div class="dock frame" id="dock">${dockHtml()}</div>`;
+}
+
+const VIEWS = {
+  pair: () => `<div class="center"><h3 class="head">Pair with your <span class="kw">PC</span></h3><p>Run <code>pair</code> in the agent and scan the QR code.</p><div class="vf frame">camera</div><button class="btn ghost">Paste pairing code</button></div>`,
+  pairErr: () => `<div class="center"><h3 class="head">Pair with your <span class="kw">PC</span></h3><div class="vf frame"></div><textarea class="field" rows="3">{"v":1,"url":"ws://192.168.1.20:8765","secret":"…"}</textarea><div class="err">The agent refused that code. Codes last 5 minutes and work once. Run <code>pair</code> again.</div><button class="btn">Pair</button></div>`,
+  idle: () => `<div class="center"><h3 class="head">All quiet</h3><p>Start a game in the League client. This screen takes over when a match is found.</p><button class="btn ghost">Unpair this phone</button></div>`,
+  queue: () => `<div class="center"><h3 class="head">In queue</h3><p>Ranked Solo/Duo</p><span class="chip">Time in queue 0:42</span></div>`,
+  ready: () => `<div class="center"><h3 class="head">Match found</h3><div class="accept"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/><circle cx="95" cy="95" r="90" fill="none" stroke="var(--accent)" stroke-width="5" stroke-dasharray="565" stroke-dashoffset="190"/></svg><button class="btn">Accept</button></div><p>8 seconds left</p></div>`,
+  accepted: () => `<div class="center"><h3 class="head">Accepted</h3><p>Waiting for the other players…</p></div>`,
+  ban: champSelect, wait: champSelect, pick: champSelect, pickwait: champSelect,
+  unsupported: () => `<div class="center"><h3 class="head">Champ select</h3><p>This game mode isn't supported yet. Only draft queues work for now. Use the League client on your PC.</p></div>`,
+  rejected: () => `<div class="center"><h3 class="head">Phone removed</h3><p>The agent no longer recognises this phone. Pair again to continue.</p><button class="btn">Pair again</button></div>`,
+};
+
+const CHECK = `<svg viewBox="0 0 60 60"><path d="M12 31l12 12 24-26"/></svg>`;
+const RING = (pct, size = 84, r = 38, w = 5) => `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="${w}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${2 * Math.PI * r}" stroke-dashoffset="${2 * Math.PI * r * (1 - pct)}"/></svg>`;
+const reticle = '<div class="reticle"><i></i><i></i><i></i><i></i></div>';
+
+const ALT = {
+  B: {
+    pair: () => `<div class="cam">${reticle}<div class="camhint">Point at the QR code on your PC</div></div>
+      <div class="sheet"><h3 class="head">Pair with your PC</h3><p>Run <code>pair</code> in the agent. The code lasts 5 minutes and works once.</p><button class="btn ghost">Paste code instead</button></div>`,
+    pairErr: () => `<div class="errbar"><b>!</b>The agent refused that code</div><div class="cam err">${reticle}<div class="camhint">Scan a fresh code</div></div>
+      <div class="sheet"><h3 class="head">Try again</h3><p>Codes expire after 5 minutes and work once. Run <code>pair</code> on your PC for a new one.</p><button class="btn">Scan again</button></div>`,
+    idle: () => `<div class="col"><div class="lead"><h3 class="head">All quiet</h3><p>Waiting for a lobby.</p></div>
+      <div class="card" style="margin-top:16px"><div><h4>PC-Enes</h4><div class="sub">192.168.1.20:8765</div></div>
+        <div class="stat"><i class="d"></i>Agent connected<span class="r">12 ms</span></div>
+        <div class="stat"><i class="d"></i>League client running</div>
+        <div class="stat"><i class="d wait"></i>Waiting for a game…</div></div>
+      <div class="gap"></div><div class="pad" style="text-align:center"><button class="linkbtn">Unpair this phone</button></div></div>`,
+    queue: () => `<div class="mid"><span class="chip">Ranked Solo/Duo</span><div class="bigtime">0:42</div><p>Searching for a match</p></div>`,
+    ready: () => `<div class="col"><div class="drain"><i style="width:73%"></i></div><div class="mid"><span class="chip">Ranked Solo/Duo</span><h3 class="head">Match found</h3><div class="secs">8</div><p>seconds to accept</p></div><button class="btn giant">Accept</button></div>`,
+    accepted: () => `<div class="mid"><div class="checkb">${CHECK}</div><h3 class="head">You're in</h3><p>Waiting for the other players</p></div>`,
+  },
+  C: {
+    pair: () => `<div class="col"><div class="lead"><h3 class="head">Connect your <span class="kw">PC</span></h3><p>Three quick steps.</p></div>
+      <div class="steps"><div class="step"><b>1</b><span>Open the agent on your PC and run <code>pair</code></span></div>
+        <div class="step"><b>2</b><span><em>Scan</em> the QR code it shows</span></div>
+        <div class="step"><b>3</b><span>You're connected, no account needed</span></div></div>
+      <div class="cam small">${reticle}</div><div class="gap"></div><div class="pad" style="text-align:center"><button class="linkbtn">Paste the code instead</button></div></div>`,
+    pairErr: () => `<div class="mid"><div class="xicon">×</div><h3 class="head">That code didn't work</h3>
+      <div class="reasons"><div><b>Expired.</b> Codes last 5 minutes.</div><div><b>Already used.</b> Each code works once.</div><div><b>Different network.</b> The phone must reach your PC.</div></div></div>
+      <div class="pad" style="display:flex;flex-direction:column;gap:8px;padding-bottom:20px"><button class="btn">Scan again</button><button class="btn ghost">Paste code</button></div>`,
+    idle: () => `<div class="mid"><div class="radar"><i></i><i></i><i></i><span class="core"></span></div><h3 class="head">Ready when you are</h3><p>Start a game in the League client.</p></div>
+      <div class="pad" style="text-align:center;padding-bottom:20px"><span class="chip">PC-Enes · connected</span></div>`,
+    queue: () => `<div class="mid"><h3 class="head">Finding a match</h3><div class="indet"></div><div class="bigtime" style="font-size:40px">0:42</div><span class="chip">Ranked Solo/Duo</span></div>`,
+    ready: () => `<div class="col"><div class="mid"><span class="chip">Ranked Solo/Duo</span><h3 class="head">Match found</h3><div class="mini">${RING(0.73)}<b>8</b></div></div>
+      <div class="slide"><span>Slide to accept</span><div class="knob">›</div></div></div>`,
+    accepted: () => `<div class="mid"><div class="checkc"><svg class="ringc" viewBox="0 0 150 150"><circle cx="75" cy="75" r="70" fill="none" stroke="var(--accent)" stroke-width="5"/></svg><svg class="ok" viewBox="0 0 60 60"><path d="M12 31l12 12 24-26"/></svg></div><h3 class="head">Accepted</h3><p>Champ select starts automatically.</p><span class="chip">Ranked Solo/Duo</span></div>`,
+  },
+};
+
+function backdrop() {
+  const r = focusId() && BY_ID.get(focusId());
+  const art = document.getElementById("art");
+  if (r) art.style.backgroundImage = `url(${splashArt(r[0])})`;
+  art.classList.toggle("on", !!r);
+  art.classList.toggle("greyed", !!r && !isPick());
+}
+
+// Selecting a champion touches only the tile, the selection box, the confirm button and the backdrop. The grid is never rebuilt.
+function select(id) {
+  if (isWaiting()) return;
+  state.selected = id;
+  document.querySelectorAll(".grid .c").forEach((el) => el.classList.toggle("sel", Number(el.dataset.id) === id));
+  document.getElementById("dock").innerHTML = dockHtml();
+  const me = document.querySelector(".pl.me");
+  const r = BY_ID.get(id);
+  if (me && r && !isPick()) me.style.backgroundImage = "";
+  if (me && r && isPick()) { me.style.backgroundImage = `url(${centered(r[0])})`; me.querySelector(".empty")?.remove(); }
+  backdrop();
+}
+
+function tick() {
+  state.ms = state.ms <= 0 ? 23000 : state.ms - 500;
+  const t = document.getElementById("time"), a = document.getElementById("arc");
+  if (t) t.textContent = Math.ceil(state.ms / 1000);
+  if (a) a.setAttribute("stroke-dashoffset", 2 * Math.PI * 24 * (1 - state.ms / state.total));
+}
+
+function bindSlide() {
+  const knob = document.querySelector(".knob");
+  if (!knob) return;
+  const track = knob.parentElement;
+  let down = false, x0 = 0, dx = 0;
+  const max = () => track.clientWidth - 72;
+  knob.onpointerdown = (e) => { down = true; x0 = e.clientX; knob.setPointerCapture(e.pointerId); knob.style.transition = ""; };
+  knob.onpointermove = (e) => { if (!down) return; dx = Math.max(0, Math.min(max(), e.clientX - x0)); knob.style.transform = `translateX(${dx}px)`; };
+  knob.onpointerup = () => {
+    down = false;
+    if (dx > max() * 0.85) { state.screen = "accepted"; render(); return; }
+    knob.style.transition = "transform .2s"; knob.style.transform = "translateX(0)"; dx = 0;
+  };
+}
+
+function bind() {
+  bindSlide();
+  const grid = document.getElementById("grid");
+  if (grid) grid.onclick = (e) => { const c = e.target.closest(".c"); if (c) select(Number(c.dataset.id)); };
+  const s = document.getElementById("search");
+  if (s) s.oninput = () => { state.search = s.value; grid.innerHTML = gridHtml(); };
+}
+
+function render() {
+  const scroll = document.getElementById("grid")?.scrollTop ?? 0;
+  document.getElementById("connbar").innerHTML = connBar();
+  document.getElementById("screen").innerHTML = ((state.alt !== "A" && ALT[state.alt] && ALT[state.alt][state.screen]) || VIEWS[state.screen])();
+  const grid = document.getElementById("grid");
+  if (grid) grid.scrollTop = scroll;
+  backdrop();
+  bind();
+}
+
+makeButtons(document.getElementById("alt"), ALTS, "alt");
+makeButtons(document.getElementById("screens"), SCREENS, "screen");
+makeButtons(document.getElementById("conn"), CONNS, "conn");
+makeButtons(document.getElementById("patch"), PATCHES, "patch");
+render();
+setInterval(tick, 500);
+</script>
+</body>
+</html>

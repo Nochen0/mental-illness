@@ -1,0 +1,46 @@
+import { StyleSheet, View } from "react-native";
+import type { SupportedChampSelect } from "@mental-illness/protocol";
+import { championIconUrl } from "../champions/ddragon";
+import { AppText } from "../components/AppText";
+import { useChampionData } from "../hooks/useChampionData";
+import { colors, fonts } from "../theme/tokens";
+import { BanSlot } from "./BanSlot";
+import { banSlots } from "./derive";
+
+type Props = { cs: SupportedChampSelect; banning: boolean };
+
+export function BansBox({ cs, banning }: Props) {
+  const { data } = useChampionData();
+  const { ally, enemy, mySlot } = banSlots(cs);
+  const iconOf = (id: number | null) => {
+    const champion = id && data ? data.champions[id] : undefined;
+    return data && champion ? championIconUrl(data.version, champion) : null;
+  };
+  return (
+    <View style={styles.root}>
+      <View style={styles.group}>
+        <AppText variant="mono" style={styles.label}>YOUR BANS</AppText>
+        <View style={styles.slots}>
+          {ally.map((id, i) => (
+            <BanSlot key={i} id={id} iconUrl={iconOf(id)} hidden={false} now={banning && i === mySlot} />
+          ))}
+        </View>
+      </View>
+      <View style={styles.group}>
+        <AppText variant="mono" style={styles.label}>ENEMY BANS</AppText>
+        <View style={styles.slots}>
+          {enemy.map((id, i) => (
+            <BanSlot key={i} id={id} iconUrl={iconOf(id)} hidden={id === null} now={false} />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { marginHorizontal: 14, marginTop: 6, padding: 10, flexDirection: "row", gap: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
+  group: { flex: 1 },
+  label: { fontFamily: fonts.monoBold, fontSize: 10, letterSpacing: 1.2, marginBottom: 6 },
+  slots: { flexDirection: "row", gap: 4 },
+});

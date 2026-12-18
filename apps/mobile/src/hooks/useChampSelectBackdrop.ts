@@ -1,0 +1,16 @@
+import { useEffect } from "react";
+import { championSplashUrl } from "../champions/ddragon";
+import { useBackdrop } from "../champSelect/backdropStore";
+import type { Focus } from "../champSelect/derive";
+import { useChampionData } from "./useChampionData";
+
+// The splash follows my own hover on my turn (greyed for bans), or whoever is picking.
+export function useChampSelectBackdrop(kind: Focus["kind"], selectedId: number | null, actingChampionId: number | null) {
+  const { data } = useChampionData();
+  useEffect(() => {
+    const id = kind === "myBan" || kind === "myPick" ? selectedId : actingChampionId;
+    const champion = id ? data?.champions[id] : undefined;
+    useBackdrop.getState().set(champion ? championSplashUrl(champion) : null, kind === "myBan");
+  }, [kind, selectedId, actingChampionId, data]);
+  useEffect(() => () => useBackdrop.getState().set(null, false), []);
+}

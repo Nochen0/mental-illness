@@ -1,0 +1,26 @@
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Router } from "./app/Router";
+import { Backdrop } from "./components/Backdrop";
+import { ConnectionBar } from "./components/ConnectionBar";
+import { useSessionSelector } from "./hooks/useSessionSelector";
+import { colors } from "./theme/tokens";
+
+export function Shell() {
+  const insets = useSafeAreaInsets();
+  const paired = useSessionSelector((s) => !["starting", "unpaired", "pairing", "rejected"].includes(s.status.kind));
+  return (
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <Backdrop />
+      {paired ? <ConnectionBar /> : null}
+      <View style={styles.body}>
+        <Router />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  body: { flex: 1 },
+});

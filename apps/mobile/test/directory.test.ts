@@ -1,0 +1,140 @@
+import { describe, expect, test } from "bun:test";
+import { ChampionDirectory, type CacheStorage } from "../src/champions/directory";
+import { championIconUrl, championSplashUrl, parseChampions, parseVersions } from "../src/champions/ddragon";
+
+const champJson = (version: string, entries: Array<[number, string]>) => ({
+  type: "champion",
+  version,
+  data: Object.fromEntries(entries.map(([id, name]) => [name, { key: String(id), name, image: { full: `${name}.png` } }])),
+});
+
+function memoryStorage(initial: string | null = null): CacheStorage & { text: string | null } {
+  const s = {
+    text: initial,
+    read: async () => s.text,
+    write: async (t: string) => void (s.text = t),
+  };
+  return s;
+}
+
+function fakeNet(versions: string[], champs: Record<string, ReturnType<typeof champJson>>) {
+  const calls: string[] = [];
+  let offline = false;
+  const fetch = async (url: string) => {
+    calls.push(url);
+    if (offline) throw new Error("offline");
+    if (url.endsWith("/api/versions.json")) return { ok: true, json: async () => versions };
+    const version = /cdn\/([^/]+)\/data/.exec(url)?.[1] ?? "";
+    const body = champs[version];
+    return { ok: !!body, json: async () => body };
+  };
+  return { fetch, calls, setOffline: (v: boolean) => (offline = v) };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+describe("parsing", () => {
+  test("versions: first entry, anything else is null", () => {
+    expect(parseVersions(["16.24.1", "16.23.1"])).toBe("16.24.1");
+    expect(parseVersions([])).toBeNull();
+    expect(parseVersions({})).toBeNull();
+  });
+
+  test("champions: keyed by numeric id, bad entries skipped, empty is null", () => {
+    const data = parseChampions({ ...champJson("1.0", [[266, "Aatrox"]]), data: { ...champJson("1.0", [[266, "Aatrox"]]).data, Junk: { key: "x" }, Other: 5 } });
+    expect(Object.keys(data!.champions)).toEqual(["266"]);
+    expect(championIconUrl("1.0", data!.champions[266]!)).toBe("https://ddragon.leagueoflegends.com/cdn/1.0/img/champion/Aatrox.png");
+    expect(championSplashUrl(data!.champions[266]!)).toBe("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Aatrox_0.jpg");
+    expect(championSplashUrl(data!.champions[266]!, 3)).toContain("Aatrox_3.jpg");
+    expect(parseChampions({ version: "1", data: {} })).toBeNull();
+    expect(parseChampions("nope")).toBeNull();
+  });
+});
+
+describe("ChampionDirectory", () => {
+  test("first launch: empty until the fetch finishes, then fills and caches", async () => {
+    const net = fakeNet(["1.0"], { "1.0": champJson("1.0", [[266, "Aatrox"]]) });
+    const storage = memoryStorage();
+    const dir = new ChampionDirectory({ storage, fetch: net.fetch });
+    const seen: Array<number | undefined> = [];
+    dir.subscribe(() => seen.push(dir.getSnapshot().data ? 1 : 0));
+    await dir.start();
+    expect(dir.lookup(266)).toBeUndefined();
+    await dir.refresh();
+    expect(dir.lookup(266)?.name).toBe("Aatrox");
+    expect(dir.getSnapshot().refreshing).toBe(false);
+    expect(JSON.parse(storage.text!).version).toBe("1.0");
+  });
+
+  test("launch renders from the cache without waiting for the network", async () => {
+    const storage = memoryStorage(JSON.stringify(champJson("1.0", [[266, "Aatrox"]])));
+    const net = fakeNet(["1.0"], { "1.0": champJson("1.0", [[266, "Aatrox"]]) });
+    const dir = new ChampionDirectory({ storage, fetch: net.fetch });
+    await dir.start();
+    expect(dir.lookup(266)?.name).toBe("Aatrox");
+    expect(dir.getSnapshot().refreshing).toBe(true);
+    await settle();
+    expect(net.calls).toHaveLength(1);
+  });
+
+  test("a newer version swaps the data in and the revision changes", async () => {
+    const storage = memoryStorage(JSON.stringify(champJson("1.0", [[266, "Aatrox"]])));
+    const net = fakeNet(["1.1", "1.0"], { "1.1": champJson("1.1", [[266, "Aatrox"], [999, "Newbie"]]) });
+    const dir = new ChampionDirectory({ storage, fetch: net.fetch });
+    await dir.start();
+    const before = dir.getSnapshot().revision;
+    await dir.refresh();
+    expect(dir.lookup(999)?.name).toBe("Newbie");
+    expect(dir.getSnapshot().revision).toBe(before + 1);
+    expect(dir.iconUrl(266)).toContain("/cdn/1.1/");
+    expect(JSON.parse(storage.text!).version).toBe("1.1");
+  });
+
+  test("offline keeps the cache and does not throw", async () => {
+    const storage = memoryStorage(JSON.stringify(champJson("1.0", [[266, "Aatrox"]])));
+    const net = fakeNet([], {});
+    net.setOffline(true);
+    const dir = new ChampionDirectory({ storage, fetch: net.fetch });
+    await dir.start();
+    await dir.refresh();
+    expect(dir.lookup(266)?.name).toBe("Aatrox");
+    expect(dir.getSnapshot().refreshing).toBe(false);
+  });
+
+  test("a corrupt cache starts empty", async () => {
+    const dir = new ChampionDirectory({ storage: memoryStorage("{not json"), fetch: fakeNet([], {}).fetch });
+    await dir.start();
+    expect(dir.getSnapshot().data).toBeNull();
+  });
+
+  test("unknown ids trigger one refresh, then are throttled", async () => {
+    let t = 0;
+    const storage = memoryStorage(JSON.stringify(champJson("1.0", [[266, "Aatrox"]])));
+    const net = fakeNet(["1.0"], {});
+    const dir = new ChampionDirectory({ storage, fetch: net.fetch, now: () => t, unknownRefreshGapMs: 60_000 });
+    await dir.start();
+    await dir.refresh();
+    const base = net.calls.length;
+    dir.noteIds([266]);
+    await settle();
+    expect(net.calls.length).toBe(base);
+    dir.noteIds([266, 777]);
+    await settle();
+    expect(net.calls.length).toBe(base + 1);
+    t = 10_000;
+    dir.noteIds([777]);
+    await settle();
+    expect(net.calls.length).toBe(base + 1);
+    t = 70_000;
+    dir.noteIds([777]);
+    await settle();
+    expect(net.calls.length).toBe(base + 2);
+  });
+
+  test("overlapping refreshes share one request", async () => {
+    const net = fakeNet(["1.0"], { "1.0": champJson("1.0", [[1, "A"]]) });
+    const dir = new ChampionDirectory({ storage: memoryStorage(), fetch: net.fetch });
+    await Promise.all([dir.refresh(), dir.refresh(), dir.refresh()]);
+    expect(net.calls).toHaveLength(2);
+  });
+});

@@ -1,0 +1,24 @@
+import { StyleSheet, View } from "react-native";
+import type { SupportedChampSelect } from "@mental-illness/protocol";
+import { BansBox } from "./BansBox";
+import { findPlayer, focusOf } from "./derive";
+import { PhaseHeader } from "./PhaseHeader";
+import { PickArea } from "./PickArea";
+import { TeamsBox } from "./TeamsBox";
+
+export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
+  const focus = focusOf(cs);
+  const acting = focus.kind === "waitPick" ? focus.cellIds.flatMap((c) => findPlayer(cs, c) ?? []) : [];
+  const actingChampionId = acting.find((p) => p.championId > 0)?.championId ?? null;
+
+  return (
+    <View style={styles.root}>
+      <PhaseHeader focus={focus} msLeft={cs.msLeft} totalMs={cs.totalMs} acting={acting} />
+      <BansBox cs={cs} banning={focus.kind === "myBan"} />
+      <TeamsBox cs={cs} focus={focus} />
+      <PickArea focus={focus} unavailableKey={cs.unavailableChampionIds.join(",")} actingChampionId={actingChampionId} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

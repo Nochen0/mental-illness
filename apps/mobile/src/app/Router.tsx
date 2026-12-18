@@ -1,0 +1,60 @@
+import { session } from "./services";
+import { Button } from "../components/Button";
+import { ChampSelectView } from "../champSelect/ChampSelectView";
+import { useSessionSelector } from "../hooks/useSessionSelector";
+import { AcceptedScreen } from "../screens/AcceptedScreen";
+import { IdleScreen } from "../screens/IdleScreen";
+import { MessageScreen } from "../screens/MessageScreen";
+import { PairErrorScreen } from "../screens/PairErrorScreen";
+import { PairScreen } from "../screens/PairScreen";
+import { QueueScreen } from "../screens/QueueScreen";
+import { ReadyCheckScreen } from "../screens/ReadyCheckScreen";
+
+const IDLE_COPY: Record<string, { title: string; subtitle: string }> = {
+  Lobby: { title: "In the lobby", subtitle: "Start the queue in the League client." },
+  GameStart: { title: "Game starting", subtitle: "Loading into the match." },
+  InProgress: { title: "In game", subtitle: "Back here when it's over." },
+  Reconnect: { title: "In game", subtitle: "Reconnect from the League client." },
+};
+
+// Which screen to show is decided by the connection and the agent's phase; there is no navigation stack.
+export function Router() {
+  const status = useSessionSelector((s) => s.status);
+  const phase = useSessionSelector((s) => s.state.phase);
+  const accepted = useSessionSelector((s) => s.state.readyCheck?.playerResponse === "accepted");
+  const champSelect = useSessionSelector((s) => s.state.champSelect);
+
+  switch (status.kind) {
+    case "starting":
+      return <MessageScreen title="mental-illness" busy />;
+    case "pairing":
+      return <MessageScreen title="Pairing…" busy />;
+    case "unpaired":
+      return status.pairError ? <PairErrorScreen kind={status.pairError} /> : <PairScreen />;
+    case "rejected":
+      return status.reason === "badVersion" ? (
+        <MessageScreen title="Update the app" body="This version of the app is too old for your PC's agent." />
+      ) : (
+        <MessageScreen title="Phone removed" body="The agent no longer recognises this phone. Pair again to continue.">
+          <Button label="Pair again" onPress={() => void session.unpair()} />
+        </MessageScreen>
+      );
+    case "connecting":
+    case "offline":
+      return <MessageScreen title={status.kind === "offline" ? "Looking for your PC" : "Connecting"} body="Make sure the agent is running on your PC." busy />;
+    case "connected":
+      break;
+  }
+
+  if (phase === "Matchmaking") return <QueueScreen />;
+  if (phase === "ReadyCheck") return accepted ? <AcceptedScreen /> : <ReadyCheckScreen />;
+  if (phase === "ChampSelect" && champSelect) {
+    return champSelect.supported ? (
+      <ChampSelectView cs={champSelect} />
+    ) : (
+      <MessageScreen title="Champ select" body="This game mode isn't supported yet. Only draft queues work for now. Use the League client on your PC." />
+    );
+  }
+  const copy = IDLE_COPY[phase];
+  return <IdleScreen title={copy?.title} subtitle={copy?.subtitle} />;
+}

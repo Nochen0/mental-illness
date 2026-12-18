@@ -3,3 +3,6 @@ dist/
 probe-output*
 .mock-lockfile
 .claude/worktrees/
+.expo/
+apps/mobile/android/
+apps/mobile/ios/

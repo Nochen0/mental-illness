@@ -14,7 +14,7 @@ phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  
                   Tauri shell (window, tray, autostart) talks to the agent's local control API
 ```
 
-Status: the agent is being built first. The Tauri desktop shell and the Expo mobile app come later.
+Status: the agent is built and tested against a mock League client. The Expo mobile app is built and not yet run on a device. The Tauri desktop shell comes last.
 
 ## Scope: draft modes only
 
@@ -29,7 +29,7 @@ Only 420 was verified against a real recording. The others are assumed to use th
 | `packages/protocol` | Shared message types, state, events and zod schemas (agent and phone) |
 | `apps/agent` | The agent: LCU translation layer, champ select logic, state diffing |
 | `apps/desktop` | Tauri shell (later) |
-| `apps/mobile` | Expo app (later) |
+| `apps/mobile` | Expo app for Android (see [apps/mobile/README.md](apps/mobile/README.md)) |
 | `tools/lcu-probe` | Read-only recorder for studying the real client; see its README |
 
 ## Develop
@@ -124,6 +124,10 @@ These come from reading the client's behavior in recordings, not from documentat
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
 - **Credential fallback:** instead of `--app-port`/`--remoting-auth-token` flags, the agent reads the same values from the running client's command line when the lockfile is missing.
 - **Trades and swaps:** pick-order and position swaps exist in the session but are not supported yet.
+
+### Mobile app
+
+The mobile app has only run against the mock agent and as a bundle, never on a phone or against a real client. See [apps/mobile/README.md](apps/mobile/README.md) for what is unverified there. Skin support (choosing skins and showing skin splash art) is deliberately left for later.
 
 ## License
 
