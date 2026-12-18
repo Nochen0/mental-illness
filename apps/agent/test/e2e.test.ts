@@ -101,9 +101,10 @@ describe("phone drives a full ranked draft", () => {
     const { phone } = await h.pairedPhone();
     const page = { name: "ignored", primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011] };
 
-    // all three slots are taken, so the agent will not make room by deleting one
-    expect(await phone.command({ name: "setScratchRunePage", page })).toMatchObject({ ok: false, error: "lcuError" });
+    // all three slots are taken: a temporary page is tried, and the agent will not make room by deleting one
+    expect(await phone.command({ name: "setScratchRunePage", page })).toMatchObject({ ok: false, error: "runePagesFull" });
     expect(h.mock.pages.map((p) => p.id)).toEqual([1001, 1002, 1003]);
+    expect(h.mock.writes.filter((w) => w.method === "POST").map((w) => (w.body as { isTemporary?: boolean }).isTemporary)).toEqual([undefined, true]);
 
     h.mock.pages = h.mock.pages.slice(0, 2);
     expect(await phone.command({ name: "setScratchRunePage", page })).toMatchObject({ ok: true });

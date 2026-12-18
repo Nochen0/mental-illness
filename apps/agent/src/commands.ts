@@ -34,6 +34,8 @@ function shapeOf(value: unknown, depth = 0): unknown {
   return value;
 }
 
+const isPageCap = (err: unknown): boolean => err instanceof LcuHttpError && /max pages/i.test(JSON.stringify(err.body) ?? "");
+
 const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 
 // Commands run one at a time, so two phones (or one double tap) cannot interleave their LCU calls.
@@ -155,14 +157,28 @@ export class CommandHandler {
     if (!pages) return fail("lcuError");
     const page = { ...input, name: SCRATCH_PAGE_NAME };
     const existing = pages.find((p) => p.name === SCRATCH_PAGE_NAME && p.isEditable);
-    if (!existing) {
-      // at the page cap the client refuses; the player's pages are never deleted to make room
-      await api.createRunePage(page);
-      return { ok: true };
-    }
+    if (!existing) return this.createScratchPage(api, page);
     await api.updateRunePage(existing.id, page);
     if (!existing.isCurrent) await api.selectRunePage(existing.id);
     return { ok: true };
+  }
+
+  // At the page cap the client refuses a normal page, so a temporary one is tried. The player's pages are never deleted or overwritten to make room.
+  private async createScratchPage(api: LcuApi, page: RunePageInput): Promise<CommandResult> {
+    try {
+      await api.createRunePage(page);
+      return { ok: true };
+    } catch (err) {
+      if (!isPageCap(err)) throw err;
+    }
+    try {
+      await api.createRunePage({ ...page, isTemporary: true });
+      this.logger.info("temporary rune page created");
+      return { ok: true };
+    } catch (err) {
+      if (!isPageCap(err)) throw err;
+      return fail("runePagesFull");
+    }
   }
 
   private async listChampions(api: LcuApi, kind: "owned" | "pickable" | "bannable"): Promise<CommandResult> {

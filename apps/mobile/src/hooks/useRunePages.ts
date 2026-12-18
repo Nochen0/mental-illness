@@ -6,6 +6,7 @@ import { sameDraft, type RuneDraft } from "../runes/runes";
 
 const ERRORS: Record<string, string> = {
   notConnected: "Not connected to your PC.",
+  runePagesFull: "Your rune pages are full. Delete one in the client, then pick again.",
 };
 
 const pageOf = (name: string, draft: RuneDraft) => ({
