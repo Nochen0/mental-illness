@@ -29,6 +29,6 @@ Options: `--lockfile <path>`, `--out <dir>`, `--no-redact`, `--all-events`. If t
 
 ## Privacy
 
-The lockfile password is never written. Summoner names and IDs (`puuid`, `summonerId`, `gameName`, `tagLine`, ...) are replaced with a short hash by default, so you can still tell players apart. Pass `--no-redact` to keep them. Look over the files before you share them.
+Secrets are always removed, even with `--no-redact`: the lockfile password, JWTs, and any field whose name contains `jwt`, `token`, `secret`, `password`, `authorization` or `claim`. Summoner names and IDs (`puuid`, `summonerId`, `gameName`, `tagLine`, ...) and any UUID, including ones inside URIs, are replaced with a short hash by default, so you can still tell players apart. Pass `--no-redact` to keep them. The redaction is pattern-based, so look over the files before you share them.
 
 `probe-output/` is gitignored.

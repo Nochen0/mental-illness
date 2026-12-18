@@ -65,14 +65,28 @@ const LISTS_SNAPSHOT = [
 
 type Creds = { port: string; password: string; source: string };
 
+const SECRET_KEY = /jwt|token|secret|password|authorization|claim/i;
+const JWT_RE = /eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
+const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+// secrets are stripped even with --no-redact; the lockfile password must never reach disk
+let knownSecret = "";
+
 const hashId = (v: unknown) => "h:" + createHash("sha256").update(String(v)).digest("hex").slice(0, 8);
+function scrubString(s: string): string {
+  let out = s.replace(JWT_RE, "[jwt]");
+  if (knownSecret) out = out.split(knownSecret).join("[secret]");
+  // puuids show up inside URIs and token claims, not only under PII_KEYS
+  return redact ? out.replace(UUID_RE, (m) => hashId(m)) : out;
+}
 function scrub(value: unknown): unknown {
-  if (!redact) return value;
+  if (typeof value === "string") return scrubString(value);
   if (Array.isArray(value)) return value.map(scrub);
   if (value && typeof value === "object") {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = PII_KEYS.has(k) && v !== null && v !== "" && typeof v !== "object" ? hashId(v) : scrub(v);
+      if (SECRET_KEY.test(k) && v !== null && v !== "" && typeof v !== "object") out[k] = "[secret]";
+      else if (redact && PII_KEYS.has(k) && v !== null && v !== "" && typeof v !== "object") out[k] = hashId(v);
+      else out[k] = scrub(v);
     }
     return out;
   }
@@ -190,7 +204,7 @@ function handleFrame(creds: Creds, raw: string) {
     return;
   }
   const { uri, eventType, data } = msg[2] as { uri: string; eventType: string; data: any };
-  const key = `${eventType} ${uri}`;
+  const key = scrubString(`${eventType} ${uri}`);
   counts[key] = (counts[key] ?? 0) + 1;
   if (!allEvents && !RELEVANT.test(uri)) return;
   logLine(eventsFile, { kind: "event", uri, eventType, data });
@@ -257,6 +271,7 @@ for (;;) {
     continue;
   }
   waitingLogged = false;
+  knownSecret = creds.password;
   console.log(`credentials via ${creds.source}, port ${creds.port}`);
   const phase = await get(creds, "/lol-gameflow/v1/gameflow-phase", "connect-check");
   if (phase === undefined) {

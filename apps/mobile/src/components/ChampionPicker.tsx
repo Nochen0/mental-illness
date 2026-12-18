@@ -1,0 +1,76 @@
+import { useEffect, useMemo, useState } from "react";
+import { LinearGradient } from "expo-linear-gradient";
+import { FlatList, StyleSheet, TextInput, View } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
+import { directory } from "../app/services";
+import { championIconUrl } from "../champions/ddragon";
+import { useChampionData } from "../hooks/useChampionData";
+import { colors, fonts, radius } from "../theme/tokens";
+import { AppText } from "./AppText";
+import { ChampionTile } from "./ChampionTile";
+
+type Props = { ids: number[] | null; selectedId: number | null; onSelect: (id: number) => void };
+
+type Entry = { id: number; name: string; iconUrl: string | null };
+const COLUMNS = 5;
+const FADE_COLORS = ["rgba(9,9,10,0)", colors.bg] as const;
+const keyOf = (e: Entry) => String(e.id);
+
+// Owns the search text, so typing only rerenders this component and not the header or the teams.
+export function ChampionPicker({ ids, selectedId, onSelect }: Props) {
+  const { data } = useChampionData();
+  const [query, setQuery] = useState("");
+
+  // An id we have no data for (patch day) triggers one throttled refresh of the champion data.
+  useEffect(() => {
+    if (ids) directory.noteIds(ids);
+  }, [ids, data?.version]);
+
+  const entries = useMemo<Entry[]>(() => {
+    const known = (ids ?? []).map((id): Entry => {
+      const champion = data?.champions[id];
+      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null };
+    });
+    const q = query.trim().toLowerCase();
+    return known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
+  }, [ids, data, query]);
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.search}>
+        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.dim} strokeWidth={2.2} strokeLinecap="round" style={styles.searchIcon}>
+          <Circle cx={11} cy={11} r={7} />
+          <Path d="M20 20l-3.5-3.5" />
+        </Svg>
+        <TextInput value={query} onChangeText={setQuery} placeholder="Search champions" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={styles.input} />
+      </View>
+      <FlatList
+        data={entries}
+        keyExtractor={keyOf}
+        numColumns={COLUMNS}
+        extraData={selectedId}
+        style={styles.grid}
+        contentContainerStyle={styles.gridContent}
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
+        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} onSelect={onSelect} />}
+        ListFooterComponent={Footer}
+      />
+      <LinearGradient colors={FADE_COLORS} style={styles.fadeBottom} pointerEvents="none" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  search: { marginHorizontal: 14, marginTop: 14, height: 44, justifyContent: "center" },
+  searchIcon: { position: "absolute", left: 12, zIndex: 1 },
+  input: { height: 44, paddingLeft: 38, paddingRight: 12, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: radius.rs, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
+  grid: { flex: 1, marginTop: 2 },
+  gridContent: { paddingHorizontal: 10.5, paddingTop: 12, rowGap: 8 },
+  empty: { textAlign: "center", padding: 20 },
+  footerSpace: { height: 8 },
+  fadeBottom: { position: "absolute", left: 0, right: 0, bottom: 0, height: 22 },
+});
+
+const Footer = <View style={styles.footerSpace} />;

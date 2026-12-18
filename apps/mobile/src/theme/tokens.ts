@@ -1,0 +1,29 @@
+// Black and red, flat. One theme for now; screens read colours from here so a second theme can slot in later.
+export const colors = {
+  bg: "#09090a",
+  panel: "#131315",
+  panel2: "#1b1b1e",
+  line: "#2a2a2e",
+  lineHi: "#55555c",
+  text: "#f4f4f5",
+  dim: "#8d8d96",
+  accent: "#e5383b",
+  accentText: "#ffffff",
+  bad: "#b3262a",
+  warn: "#f0a33c",
+  good: "#4ade80",
+  errorBg: "#2a1214",
+  errorLine: "#6e1f23",
+  errorText: "#ff9a9d",
+} as const;
+
+export const radius = { r: 8, rs: 6, tile: 12 } as const;
+
+export const fonts = {
+  medium: "Montserrat_500Medium",
+  semibold: "Montserrat_600SemiBold",
+  bold: "Montserrat_700Bold",
+  black: "Montserrat_800ExtraBold",
+  mono: "JetBrainsMono_600SemiBold",
+  monoBold: "JetBrainsMono_700Bold",
+} as const;

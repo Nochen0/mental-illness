@@ -1,0 +1,18 @@
+import { z } from "zod";
+import { AgentState, Ban, ChampSelect, ChampSelectPhase, MyAction, Phase, Player, ReadyCheck } from "./state";
+
+export const StateEvent = z.discriminatedUnion("name", [
+  z.object({ name: z.literal("lcu"), lcu: AgentState.shape.lcu }),
+  z.object({ name: z.literal("phase"), phase: Phase }),
+  z.object({ name: z.literal("queue"), queueId: z.number().int().nullable() }),
+  z.object({ name: z.literal("readyCheck"), readyCheck: ReadyCheck.nullable() }),
+  // full replacement: champ select started, ended, or changed structurally
+  z.object({ name: z.literal("champSelect"), champSelect: ChampSelect.nullable() }),
+  z.object({ name: z.literal("timer"), phase: ChampSelectPhase, msLeft: z.number(), totalMs: z.number() }),
+  z.object({ name: z.literal("player"), side: z.enum(["my", "their"]), player: Player }),
+  z.object({ name: z.literal("myActions"), myActions: z.array(MyAction) }),
+  z.object({ name: z.literal("activeCells"), activeCellIds: z.array(z.number().int()) }),
+  z.object({ name: z.literal("bansAdded"), bans: z.array(Ban) }),
+  z.object({ name: z.literal("unavailable"), championIds: z.array(z.number().int()) }),
+]);
+export type StateEvent = z.infer<typeof StateEvent>;

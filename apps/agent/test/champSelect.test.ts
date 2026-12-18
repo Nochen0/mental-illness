@@ -1,0 +1,149 @@
+import { describe, expect, test } from "bun:test";
+import type { SupportedChampSelect } from "@mental-illness/protocol";
+import { translateChampSelect } from "../src/lcu/translate";
+import { blindPick, patchAction, patchPlayer, rankedDraft, withTimer } from "./sessions";
+
+const supported = (raw: unknown): SupportedChampSelect => {
+  const cs = translateChampSelect(raw);
+  if (!cs || !cs.supported) throw new Error("expected a supported champ select");
+  return cs;
+};
+
+describe("which action is mine", () => {
+  test("matches actorCellId to localPlayerCellId", () => {
+    const cs = supported(rankedDraft({ local: 2 }));
+    expect(cs.myActions).toEqual([
+      { actionId: 2, type: "ban", championId: 0, status: "inProgress" },
+      { actionId: 14, type: "pick", championId: 0, status: "pending" },
+    ]);
+  });
+
+  test("follows a different local cell between games", () => {
+    expect(supported(rankedDraft({ local: 0 })).myActions.map((a) => a.actionId)).toEqual([0, 10]);
+    expect(supported(rankedDraft({ local: 9 })).myActions.map((a) => a.actionId)).toEqual([9, 19]);
+  });
+
+  test("the ten_bans_reveal pseudo-action is never mine or active", () => {
+    let s = rankedDraft();
+    for (let i = 0; i < 10; i++) s = patchAction(s, i, { isInProgress: false, completed: true });
+    s = patchAction(s, 102, { isInProgress: true });
+    const cs = supported(s);
+    expect(cs.activeCellIds).toEqual([]);
+    expect(cs.myActions.some((a) => a.actionId === 102)).toBe(false);
+  });
+
+  test("completed wins over isInProgress", () => {
+    const cs = supported(patchAction(rankedDraft(), 2, { completed: true, isInProgress: true, championId: 119 }));
+    expect(cs.myActions[0]?.status).toBe("completed");
+  });
+
+  test("simultaneous bans make every banning cell active", () => {
+    expect(supported(rankedDraft()).activeCellIds).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  test("a pick turn makes only that cell's action in progress", () => {
+    let s = rankedDraft();
+    for (let i = 0; i < 10; i++) s = patchAction(s, i, { isInProgress: false, completed: true });
+    s = patchAction(s, 102, { completed: true });
+    s = patchAction(s, 11, { isInProgress: true });
+    s = patchAction(s, 12, { isInProgress: true });
+    expect(supported(s).activeCellIds).toEqual([5, 6]);
+  });
+});
+
+describe("bans and unavailable champions", () => {
+  test("enemy bans stay hidden until the reveal", () => {
+    let s = patchAction(rankedDraft(), 1, { completed: true, isInProgress: false, championId: 17 });
+    s = patchAction(s, 5, { completed: true, isInProgress: false, championId: 0 });
+    expect(supported(s).bans).toEqual([{ cellId: 1, championId: 17, isAlly: true }]);
+  });
+
+  test("revealed enemy bans appear as not ally", () => {
+    const s = patchAction(rankedDraft(), 6, { completed: true, isInProgress: false, championId: 107 });
+    expect(supported(s).bans).toEqual([{ cellId: 6, championId: 107, isAlly: false }]);
+  });
+
+  test("completed bans and picks are unavailable, hovers are not", () => {
+    let s = patchAction(rankedDraft(), 1, { completed: true, championId: 17 });
+    s = patchAction(s, 10, { completed: true, championId: 432 });
+    s = patchAction(s, 2, { championId: 119 });
+    expect(supported(s).unavailableChampionIds.sort((a, b) => a - b)).toEqual([17, 432]);
+  });
+});
+
+describe("names", () => {
+  test("only the local player is named, as gameName#tagLine", () => {
+    const cs = supported(rankedDraft({ local: 2 }));
+    expect(cs.myTeam.map((p) => p.name)).toEqual([null, null, "Me#EUW", null, null]);
+  });
+
+  test("enemy names are never sent, even when the client shows them", () => {
+    const s = patchPlayer(rankedDraft(), 5, { nameVisibilityType: "UNHIDDEN", gameName: "Enemy", tagLine: "X" });
+    expect(supported(s).theirTeam[0]?.name).toBeNull();
+  });
+
+  test("falls back to gameName without a tag", () => {
+    const s = patchPlayer(rankedDraft(), 2, { tagLine: "" });
+    expect(supported(s).myTeam[2]?.name).toBe("Me");
+  });
+});
+
+describe("supported modes", () => {
+  test.each([400, 420, 440, 3110])("queue %i is a draft queue", (queueId) => {
+    expect(translateChampSelect(rankedDraft({ queueId }))?.supported).toBe(true);
+  });
+
+  test.each([430, 450, 0])("queue %i is unsupported", (queueId) => {
+    expect(translateChampSelect(rankedDraft({ queueId }))).toEqual({ supported: false, queueId });
+  });
+
+  test("blind pick is unsupported", () => {
+    expect(translateChampSelect(blindPick())).toEqual({ supported: false, queueId: 430 });
+  });
+});
+
+describe("timer", () => {
+  test.each([
+    ["PLANNING", "planning"],
+    ["BAN_PICK", "banPick"],
+    ["FINALIZATION", "finalization"],
+    ["GAME_STARTING", "gameStarting"],
+    ["", "unknown"],
+    ["SOMETHING_NEW", "unknown"],
+  ])("maps %s", (raw, expected) => {
+    expect(supported(withTimer(rankedDraft(), raw, 1000)).phase).toBe(expected as never);
+  });
+
+  test("a negative time left is clamped to zero", () => {
+    expect(supported(withTimer(rankedDraft(), "BAN_PICK", -50)).msLeft).toBe(0);
+  });
+});
+
+describe("defensive parsing", () => {
+  test("unknown action types are dropped", () => {
+    const s = rankedDraft();
+    s.actions.push([{ id: 200, actorCellId: 2, type: "trade_offer", championId: 0, isInProgress: true, completed: false, isAllyAction: true }]);
+    expect(supported(s).myActions.map((a) => a.actionId)).toEqual([2, 14]);
+  });
+
+  test("a malformed action is skipped, not fatal", () => {
+    const s = rankedDraft() as unknown as { actions: unknown[][] };
+    s.actions.push([{ id: "x" }, null, 7]);
+    expect(supported(s).myActions).toHaveLength(2);
+  });
+
+  test("a malformed player is skipped", () => {
+    const s = rankedDraft() as unknown as { myTeam: unknown[] };
+    s.myTeam.push({ cellId: "nope" });
+    expect(supported(s).myTeam).toHaveLength(5);
+  });
+
+  test.each([null, undefined, "x", 3, {}, { localPlayerCellId: "a" }])("garbage %p returns null", (raw) => {
+    expect(translateChampSelect(raw)).toBeNull();
+  });
+
+  test("a session without actions still translates", () => {
+    const s = { localPlayerCellId: 0, queueId: 420 };
+    expect(supported(s).myActions).toEqual([]);
+  });
+});

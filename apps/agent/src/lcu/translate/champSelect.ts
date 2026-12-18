@@ -1,0 +1,182 @@
+import { z } from "zod";
+import type {
+  ActionStatus,
+  Ban,
+  ChampSelect,
+  ChampSelectPhase,
+  MyAction,
+  Player,
+} from "@mental-illness/protocol";
+import { isDraftQueue } from "../../draftQueues";
+
+const RawAction = z.object({
+  id: z.number().int(),
+  actorCellId: z.number().int(),
+  type: z.string(),
+  championId: z.number().int(),
+  isInProgress: z.boolean(),
+  completed: z.boolean(),
+  isAllyAction: z.boolean(),
+});
+
+const RawPlayer = z.object({
+  cellId: z.number().int(),
+  championId: z.number().int().default(0),
+  championPickIntent: z.number().int().default(0),
+  assignedPosition: z.string().default(""),
+  spell1Id: z.number().int().default(0),
+  spell2Id: z.number().int().default(0),
+  gameName: z.string().default(""),
+  tagLine: z.string().default(""),
+  nameVisibilityType: z.string().default(""),
+});
+
+const RawSession = z.object({
+  localPlayerCellId: z.number().int(),
+  queueId: z.number().int().default(0),
+  disallowBanningTeammateHoveredChampions: z.boolean().default(false),
+  actions: z.array(z.array(z.unknown())).default([]),
+  myTeam: z.array(z.unknown()).default([]),
+  theirTeam: z.array(z.unknown()).default([]),
+  timer: z
+    .object({
+      phase: z.string().default(""),
+      adjustedTimeLeftInPhase: z.number().default(0),
+      totalTimeInPhase: z.number().default(0),
+    })
+    .default({ phase: "", adjustedTimeLeftInPhase: 0, totalTimeInPhase: 0 }),
+});
+
+export type Action = {
+  id: number;
+  cellId: number;
+  type: "ban" | "pick";
+  championId: number;
+  inProgress: boolean;
+  completed: boolean;
+  isAlly: boolean;
+};
+
+type RawPlayerT = z.infer<typeof RawPlayer>;
+
+export type Session = {
+  localCellId: number;
+  queueId: number;
+  bansBlockTeammateHovers: boolean;
+  actions: Action[];
+  myTeam: RawPlayerT[];
+  theirTeam: RawPlayerT[];
+  timer: { phase: string; msLeft: number; totalMs: number };
+};
+
+// bad entries are skipped one by one; types other than ban/pick (e.g. ten_bans_reveal) are dropped
+export function parseSession(raw: unknown): Session | null {
+  const parsed = RawSession.safeParse(raw);
+  if (!parsed.success) return null;
+  const s = parsed.data;
+  const actions: Action[] = [];
+  for (const group of s.actions) {
+    for (const item of group) {
+      const a = RawAction.safeParse(item);
+      if (!a.success) continue;
+      const type = a.data.type;
+      if (type !== "ban" && type !== "pick") continue;
+      actions.push({
+        id: a.data.id,
+        cellId: a.data.actorCellId,
+        type,
+        championId: a.data.championId,
+        inProgress: a.data.isInProgress,
+        completed: a.data.completed,
+        isAlly: a.data.isAllyAction,
+      });
+    }
+  }
+  const players = (list: unknown[]) =>
+    list.flatMap((p) => {
+      const r = RawPlayer.safeParse(p);
+      return r.success ? [r.data] : [];
+    });
+  return {
+    localCellId: s.localPlayerCellId,
+    queueId: s.queueId,
+    bansBlockTeammateHovers: s.disallowBanningTeammateHoveredChampions,
+    actions,
+    myTeam: players(s.myTeam),
+    theirTeam: players(s.theirTeam),
+    timer: { phase: s.timer.phase, msLeft: s.timer.adjustedTimeLeftInPhase, totalMs: s.timer.totalTimeInPhase },
+  };
+}
+
+const status = (a: Action): ActionStatus => (a.completed ? "completed" : a.inProgress ? "inProgress" : "pending");
+
+export const myActions = (s: Session): MyAction[] =>
+  s.actions
+    .filter((a) => a.cellId === s.localCellId)
+    .map((a) => ({ actionId: a.id, type: a.type, championId: a.championId, status: status(a) }));
+
+export const activeCellIds = (s: Session): number[] => [
+  ...new Set(s.actions.filter((a) => a.inProgress && !a.completed).map((a) => a.cellId)),
+];
+
+// enemy bans stay championId 0 until the reveal, so they are excluded until then
+// sorted by cell: players lock bans in any order, and the diff treats bans as a set
+export const revealedBans = (s: Session): Ban[] =>
+  s.actions
+    .filter((a) => a.type === "ban" && a.completed && a.championId > 0)
+    .map((a) => ({ cellId: a.cellId, championId: a.championId, isAlly: a.isAlly }))
+    .sort((a, b) => a.cellId - b.cellId);
+
+// pickable-champion-ids in the client does not exclude bans or picks, so we derive this ourselves
+export const unavailableChampionIds = (s: Session): number[] => [
+  ...new Set(s.actions.filter((a) => a.completed && a.championId > 0).map((a) => a.championId)),
+];
+
+const PHASES: Record<string, ChampSelectPhase> = {
+  PLANNING: "planning",
+  BAN_PICK: "banPick",
+  FINALIZATION: "finalization",
+  GAME_STARTING: "gameStarting",
+};
+
+// assumption: only HIDDEN hides a name; in ranked solo every player but the local one was HIDDEN
+const playerName = (p: RawPlayerT): string | null => {
+  if (p.nameVisibilityType === "HIDDEN" || p.gameName === "") return null;
+  return p.tagLine === "" ? p.gameName : `${p.gameName}#${p.tagLine}`;
+};
+
+const toPlayer = (p: RawPlayerT, localCellId: number, showName: boolean): Player => ({
+  cellId: p.cellId,
+  name: showName ? playerName(p) : null,
+  championId: p.championId,
+  pickIntent: p.championPickIntent,
+  position: p.assignedPosition,
+  spell1Id: p.spell1Id,
+  spell2Id: p.spell2Id,
+  isLocal: p.cellId === localCellId,
+});
+
+export function toChampSelect(s: Session): ChampSelect {
+  if (!isDraftQueue(s.queueId)) return { supported: false, queueId: s.queueId };
+  return {
+    supported: true,
+    localCellId: s.localCellId,
+    phase: PHASES[s.timer.phase] ?? "unknown",
+    msLeft: Math.max(0, s.timer.msLeft),
+    totalMs: s.timer.totalMs,
+    myTeam: s.myTeam.map((p) => toPlayer(p, s.localCellId, true)),
+    theirTeam: s.theirTeam.map((p) => toPlayer(p, s.localCellId, false)),
+    myActions: myActions(s),
+    activeCellIds: activeCellIds(s),
+    bans: revealedBans(s),
+    unavailableChampionIds: unavailableChampionIds(s),
+    bansBlockTeammateHovers: s.bansBlockTeammateHovers,
+  };
+}
+
+export function translateSession(raw: unknown): { champSelect: ChampSelect; queueId: number } | null {
+  const session = parseSession(raw);
+  return session ? { champSelect: toChampSelect(session), queueId: session.queueId } : null;
+}
+
+export const translateChampSelect = (raw: unknown): ChampSelect | null => translateSession(raw)?.champSelect ?? null;

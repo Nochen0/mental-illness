@@ -1,0 +1,86 @@
+import { describe, expect, test } from "bun:test";
+import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
+import { banSlots, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
+
+const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
+  supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
+  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, ...over,
+});
+const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
+const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
+
+describe("focusOf", () => {
+  test("my in-progress ban and pick", () => {
+    expect(focusOf(cs({ myActions: [action("ban", "inProgress")] })).kind).toBe("myBan");
+    expect(focusOf(cs({ myActions: [action("pick", "inProgress")] })).kind).toBe("myPick");
+  });
+  test("simultaneous bans I already locked mean waiting for others", () => {
+    const f = focusOf(cs({ myActions: [action("ban", "completed")], activeCellIds: [1, 2, 3, 5] }));
+    expect(f.kind).toBe("waitBans");
+    expect(isMyTurn(f)).toBe(false);
+    expect(phaseLabel(f)).toBe("Ban phase");
+    expect(listKind(f)).toBe("bannable");
+  });
+  test("after the ban reveal, active cells are a pick turn (a pair of enemy picks counts too)", () => {
+    const team = (cells: number[]) => cells.map((cellId) => player({ cellId }));
+    const revealed = [{ cellId: 5, championId: 11, isAlly: false }];
+    const base = { myTeam: team([0, 1, 2, 3, 4]), theirTeam: team([5, 6, 7, 8, 9]), bans: revealed, myActions: [action("ban", "completed"), action("pick", "pending")] };
+    expect(focusOf(cs({ ...base, activeCellIds: [2] }))).toEqual({ kind: "waitPick", cellIds: [2] });
+    const pair = focusOf(cs({ ...base, activeCellIds: [5, 6] }));
+    expect(pair).toEqual({ kind: "waitPick", cellIds: [5, 6] });
+    expect(phaseLabel(pair)).toBe("Pick phase");
+    expect(listKind(pair)).toBe("pickable");
+  });
+  test("before the reveal, an enemy-only active set is still the ban phase", () => {
+    const team = (cells: number[]) => cells.map((cellId) => player({ cellId }));
+    const f = focusOf(cs({ myTeam: team([0, 1, 2, 3, 4]), theirTeam: team([5, 6, 7, 8, 9]), myActions: [action("ban", "completed")], activeCellIds: [7, 8] }));
+    expect(f.kind).toBe("waitBans");
+  });
+  test("a queue without bans goes straight to picks", () => {
+    expect(focusOf(cs({ myActions: [action("pick", "pending")], activeCellIds: [0] }))).toEqual({ kind: "waitPick", cellIds: [0] });
+  });
+  test("other phases and nobody active", () => {
+    expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
+    expect(focusOf(cs({ phase: "finalization" }))).toEqual({ kind: "other", label: "Final picks" });
+    expect(focusOf(cs({}))).toEqual({ kind: "other", label: "Champ select" });
+  });
+});
+
+describe("labels", () => {
+  test("players: own name, role for teammates, numbers for enemies", () => {
+    expect(playerLabel(player({ name: "Enes", isLocal: true }), 0, true)).toBe("Enes");
+    expect(playerLabel(player({ isLocal: true }), 0, true)).toBe("You");
+    expect(playerLabel(player({ position: "middle" }), 2, true)).toBe("Mid");
+    expect(playerLabel(player({ position: "" }), 3, true)).toBe("Teammate 4");
+    expect(playerLabel(player({}), 1, false)).toBe("Enemy 2");
+  });
+  test("queue names, ready check seconds, clock", () => {
+    expect(queueName(420)).toBe("Ranked Solo/Duo");
+    expect(queueName(999)).toBe("Queue 999");
+    expect(queueName(null)).toBe("Queue");
+    expect(readyCheckLeft(3.4)).toBe(9);
+    expect(readyCheckLeft(40)).toBe(0);
+    expect(formatClock(65)).toBe("1:05");
+    expect(formatClock(-3)).toBe("0:00");
+  });
+});
+
+describe("banSlots", () => {
+  test("bans land in their cell's slot, enemy bans stay hidden until revealed", () => {
+    const team = (cells: number[]) => cells.map((cellId) => player({ cellId }));
+    const slots = banSlots(
+      cs({
+        localCellId: 2,
+        myTeam: team([0, 1, 2, 3, 4]),
+        theirTeam: team([5, 6, 7, 8, 9]),
+        bans: [
+          { cellId: 3, championId: 238, isAlly: true },
+          { cellId: 0, championId: 157, isAlly: true },
+        ],
+      }),
+    );
+    expect(slots.ally).toEqual([157, null, null, 238, null]);
+    expect(slots.enemy).toEqual([null, null, null, null, null]);
+    expect(slots.mySlot).toBe(2);
+  });
+});
