@@ -12,7 +12,9 @@ const SLOTS = [0, 1, 2, 3, 4];
 export function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
   const art = (p: Player | undefined) => {
-    const champion = p && p.championId > 0 ? data?.champions[p.championId] : undefined;
+    // My own card also shows the champion I have declared, so my intent stays visible during the ban phase.
+    const id = p ? (p.championId > 0 ? p.championId : p.isLocal ? p.pickIntent : 0) : 0;
+    const champion = id > 0 ? data?.champions[id] : undefined;
     return champion ? championCenteredUrl(champion) : null;
   };
   const acting = focus.kind === "waitPick" ? focus.cellIds : focus.kind === "myPick" ? [cs.localCellId] : [];

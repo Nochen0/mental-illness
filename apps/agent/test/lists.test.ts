@@ -18,10 +18,7 @@ describe("champion lists", () => {
   test("teammate hovers exclude the local player", () => {
     expect(teammateHoverIds(cs())).toEqual([8]);
   });
-  test("bannable = pool - taken - teammate hovers", () => {
-    expect(bannableChampionIds(cs(), [1, 3, 7, 8, 9])).toEqual([1, 7, 9]);
-  });
-  test("teammate hovers only block when the queue says so", () => {
-    expect(bannableChampionIds(cs({ bansBlockTeammateHovers: false }), [1, 3, 7, 8, 9])).toEqual([1, 7, 8, 9]);
+  test("bannable = pool - taken; teammate hovers stay so the phone can mark them", () => {
+    expect(bannableChampionIds(cs(), [1, 3, 7, 8, 9])).toEqual([1, 7, 8, 9]);
   });
 });

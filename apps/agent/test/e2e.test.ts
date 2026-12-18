@@ -65,7 +65,7 @@ describe("phone drives a full ranked draft", () => {
     expect(pickable.length).toBeGreaterThan(0);
   });
 
-  test("a teammate's hover disappears from bannable", async () => {
+  test("a teammate's hover stays in bannable and cannot be banned", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     h.mock.startChampSelect();
@@ -74,7 +74,9 @@ describe("phone drives a full ranked draft", () => {
     h.mock.botHover(1, 150);
     await phone.until(() => phone.state.champSelect?.supported === true && phone.state.champSelect.myTeam.some((p) => p.pickIntent === 150));
     const r = await phone.command({ name: "listChampions", kind: "bannable" });
-    expect(r.data?.kind === "champions" && r.data.championIds.includes(150)).toBe(false);
+    expect(r.data?.kind === "champions" && r.data.championIds.includes(150)).toBe(true);
+    const ban = await phone.command({ name: "ban", actionId: 2, championId: 150 });
+    expect(ban).toMatchObject({ ok: false, error: "championUnavailable" });
   });
 
   test("rune pages list and out-of-turn commands are refused", async () => {

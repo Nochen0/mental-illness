@@ -22,6 +22,7 @@ bun run start               # later runs: Metro for the installed dev client
 - **Champion data** comes from Data Dragon at runtime (`src/champions`). Launch renders from a disk cache and never waits on the network; a background refresh swaps newer data in. An unknown champion id gets a placeholder and one throttled refresh. Nothing from Riot is committed.
 - **Role icons** are fetched at runtime from CommunityDragon (the client's own position icons).
 - **Zustand** is used for one thing: the splash behind the top of the screen, which champ select sets and the app shell draws.
+- **Planning is its own phase** ("Declare intent"): tapping a champion hovers your pick. Once the ban phase starts, tapping is a ban hover instead. In the ban grid, champions a teammate is hovering carry that teammate's role icon, and are dimmed and not tappable when the queue forbids banning them.
 - **Draft bans are simultaneous**, so the top splash only ever follows your own ban hover (greyed out). Picks are one at a time, so it follows whoever is picking.
 - **Themes:** one theme for now (black and red). Colours and sizes live in `src/theme/tokens.ts`.
 - **Skins:** splash and portrait URLs take a skin number that is always 0 today, so skin support can slot in later.

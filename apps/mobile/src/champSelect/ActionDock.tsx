@@ -9,7 +9,8 @@ type Props = { focus: Focus; name: string | null; subtitle: string | null; iconU
 export function ActionDock({ focus, name, subtitle, iconUrl, busy, error, onConfirm }: Props) {
   const mine = isMyTurn(focus);
   const verb = focus.kind === "myPick" ? "Lock in" : "Ban";
-  const hint = mine ? `Tap a champion to ${focus.kind === "myPick" ? "hover" : "choose a ban"}` : "Browse while you wait";
+  const hint = focus.kind === "intent" ? "Tap a champion to declare your intent" : mine ? `Tap a champion to ${focus.kind === "myPick" ? "hover" : "choose a ban"}` : "Browse while you wait";
+  const label = mine ? (name ? `${verb} ${name}` : "Select a champion") : focus.kind === "intent" ? (name ? "Intent declared" : "Declare your intent") : "Not your turn";
   return (
     <View style={styles.root}>
       <View style={styles.sel}>
@@ -19,7 +20,7 @@ export function ActionDock({ focus, name, subtitle, iconUrl, busy, error, onConf
           <Text style={[styles.sub, error ? styles.error : null]} numberOfLines={1}>{error ?? (name ? (subtitle ?? "") : hint)}</Text>
         </View>
       </View>
-      <Button label={mine ? (name ? `${verb} ${name}` : "Select a champion") : "Not your turn"} onPress={onConfirm} disabled={!mine || !name || busy} />
+      <Button label={label} onPress={onConfirm} disabled={!mine || !name || busy} />
     </View>
   );
 }

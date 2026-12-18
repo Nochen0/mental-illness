@@ -8,7 +8,7 @@ import { useChampionData } from "./useChampionData";
 export function useChampSelectBackdrop(kind: Focus["kind"], selectedId: number | null, actingChampionId: number | null) {
   const { data } = useChampionData();
   useEffect(() => {
-    const id = kind === "myBan" || kind === "myPick" ? selectedId : actingChampionId;
+    const id = kind === "myBan" || kind === "myPick" || kind === "intent" ? selectedId : actingChampionId;
     const champion = id ? data?.champions[id] : undefined;
     useBackdrop.getState().set(champion ? championSplashUrl(champion) : null, kind === "myBan");
   }, [kind, selectedId, actingChampionId, data]);

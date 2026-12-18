@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
+import { banSlots, canSelect, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -39,10 +39,34 @@ describe("focusOf", () => {
   test("a queue without bans goes straight to picks", () => {
     expect(focusOf(cs({ myActions: [action("pick", "pending")], activeCellIds: [0] }))).toEqual({ kind: "waitPick", cellIds: [0] });
   });
+  test("planning is the declare-intent phase, even though the client reports my ban in progress", () => {
+    const f = focusOf(cs({ phase: "planning", myActions: [action("ban", "inProgress"), { ...action("pick", "pending"), actionId: 2 }] }));
+    expect(f).toMatchObject({ kind: "intent", action: { actionId: 2, type: "pick" } });
+    expect(isMyTurn(f)).toBe(false);
+    expect(canSelect(f)).toBe(true);
+    expect(phaseLabel(f)).toBe("Declare intent");
+    expect(listKind(f)).toBe("pickable");
+  });
+  test("once bans open, my ban is a ban turn again and intent is gone", () => {
+    const f = focusOf(cs({ phase: "banPick", myActions: [action("ban", "inProgress"), { ...action("pick", "pending"), actionId: 2 }] }));
+    expect(f.kind).toBe("myBan");
+    expect(canSelect(f)).toBe(true);
+    expect(canSelect(focusOf(cs({ myActions: [action("ban", "completed")], activeCellIds: [1, 2] })))).toBe(false);
+  });
   test("other phases and nobody active", () => {
     expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
     expect(focusOf(cs({ phase: "finalization" }))).toEqual({ kind: "other", label: "Final picks" });
     expect(focusOf(cs({}))).toEqual({ kind: "other", label: "Champ select" });
+  });
+});
+
+describe("teammate hover marks", () => {
+  test("encodes teammates' hovers with their role and decodes them back", () => {
+    const state = cs({ myTeam: [player({ cellId: 0, isLocal: true, pickIntent: 9 }), player({ cellId: 1, pickIntent: 150, position: "jungle" }), player({ cellId: 2, pickIntent: 0 }), player({ cellId: 3, pickIntent: 82, position: "" })] });
+    const key = encodeHoverMarks(state);
+    expect(key).toBe("150:jungle,82:");
+    expect([...decodeHoverMarks(key)]).toEqual([[150, "jungle"], [82, ""]]);
+    expect(decodeHoverMarks("").size).toBe(0);
   });
 });
 

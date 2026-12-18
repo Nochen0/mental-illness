@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { BansBox } from "./BansBox";
-import { findPlayer, focusOf } from "./derive";
+import { encodeHoverMarks, findPlayer, focusOf } from "./derive";
 import { PhaseHeader } from "./PhaseHeader";
 import { PickArea } from "./PickArea";
 import { TeamsBox } from "./TeamsBox";
@@ -16,7 +16,7 @@ export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
       <PhaseHeader focus={focus} msLeft={cs.msLeft} totalMs={cs.totalMs} acting={acting} />
       <BansBox cs={cs} banning={focus.kind === "myBan"} />
       <TeamsBox cs={cs} focus={focus} />
-      <PickArea focus={focus} unavailableKey={cs.unavailableChampionIds.join(",")} actingChampionId={actingChampionId} />
+      <PickArea focus={focus} unavailableKey={cs.unavailableChampionIds.join(",")} actingChampionId={actingChampionId} hoverKey={encodeHoverMarks(cs)} blockHovers={cs.bansBlockTeammateHovers} />
     </View>
   );
 }

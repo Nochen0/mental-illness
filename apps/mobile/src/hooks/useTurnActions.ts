@@ -10,39 +10,50 @@ const ERRORS: Record<string, string> = {
   notConnected: "Not connected to your PC.",
 };
 
-const send = async (command: Parameters<typeof session.command>[0], onError: (message: string) => void) => {
+type Command = Parameters<typeof session.command>[0];
+
+const send = async (command: Command, onError: (message: string) => void): Promise<boolean> => {
   const result = await session.command(command);
   if (!result.ok) onError(ERRORS[result.error] ?? "Couldn't send that. Try again.");
+  return result.ok;
 };
 
-// My selection for the current ban or pick, and the commands that hover and lock it in.
+// My selection for the current turn, and the commands that hover it and lock it in. In the intent phase tapping only hovers.
+// The ban hover and the pick intent are separate actions, so each keeps its own champion: the value comes from the action
+// as the client reports it, and a tap only overrides it until the client echoes it back.
 export function useTurnActions(focus: Focus) {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [pending, setPending] = useState<Record<number, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // A new kind of turn starts with nothing selected.
-  useEffect(() => {
-    setSelectedId(null);
-    setError(null);
-  }, [focus.kind]);
+  const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" ? focus : null;
+  const actionId = turn?.action.actionId;
+  const reported = turn && turn.action.championId > 0 ? turn.action.championId : null;
+  const selectedId = actionId === undefined ? null : (pending[actionId] ?? reported);
 
-  const turn = focus.kind === "myBan" || focus.kind === "myPick" ? focus : null;
+  useEffect(() => setError(null), [focus.kind]);
+
+  // Once the client reports what I tapped, its value is the truth again (so a change made on the PC shows up too).
+  useEffect(() => {
+    if (actionId === undefined) return;
+    setPending((prev) => (prev[actionId] !== undefined && prev[actionId] === reported ? withoutKey(prev, actionId) : prev));
+  }, [actionId, reported]);
 
   // Stable while the turn stays the same, so memoized grid tiles don't rerender on every tap.
-  const actionId = turn?.action.actionId;
   const select = useCallback(
     (id: number) => {
       if (actionId === undefined) return;
-      setSelectedId(id);
+      setPending((prev) => ({ ...prev, [actionId]: id }));
       setError(null);
-      void send({ name: "hover", actionId, championId: id }, setError);
+      void send({ name: "hover", actionId, championId: id }, setError).then((ok) => {
+        if (!ok) setPending((prev) => withoutKey(prev, actionId));
+      });
     },
     [actionId],
   );
 
   const confirm = async () => {
-    if (!turn || selectedId === null) return;
+    if (!turn || turn.kind === "intent" || selectedId === null) return;
     setBusy(true);
     setError(null);
     await send({ name: turn.kind === "myBan" ? "ban" : "pick", actionId: turn.action.actionId, championId: selectedId }, setError);
@@ -50,4 +61,9 @@ export function useTurnActions(focus: Focus) {
   };
 
   return { selectedId, busy, error, select, confirm };
+}
+
+function withoutKey(record: Record<number, number>, key: number): Record<number, number> {
+  const { [key]: _removed, ...rest } = record;
+  return rest;
 }

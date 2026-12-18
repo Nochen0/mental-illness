@@ -15,6 +15,7 @@ const OTHER_LINE: Record<string, string> = {
 
 export function PhaseLine({ focus, acting }: Props) {
   const { data } = useChampionData();
+  if (focus.kind === "intent") return <Text style={styles.line}>Declare your pick</Text>;
   if (focus.kind === "myBan") return <Text style={styles.line}>Ban a champion</Text>;
   if (focus.kind === "myPick") return <Text style={styles.line}>Pick your champion</Text>;
   if (focus.kind === "waitBans") return <Text style={styles.line}>Waiting for others</Text>;
