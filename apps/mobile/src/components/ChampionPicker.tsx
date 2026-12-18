@@ -9,15 +9,22 @@ import { colors, fonts, radius } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { ChampionTile } from "./ChampionTile";
 
-type Props = { ids: number[] | null; selectedId: number | null; onSelect: (id: number) => void };
+type Props = {
+  ids: number[] | null;
+  selectedId: number | null;
+  onSelect: (id: number) => void;
+  // Champions a teammate is hovering (id -> their role), when banning. They are dimmed and not tappable if `blockMarked`.
+  marks: ReadonlyMap<number, string> | null;
+  blockMarked: boolean;
+};
 
-type Entry = { id: number; name: string; iconUrl: string | null };
+type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null };
 const COLUMNS = 5;
 const FADE_COLORS = ["rgba(9,9,10,0)", colors.bg] as const;
 const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
-export function ChampionPicker({ ids, selectedId, onSelect }: Props) {
+export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked }: Props) {
   const { data } = useChampionData();
   const [query, setQuery] = useState("");
 
@@ -29,11 +36,11 @@ export function ChampionPicker({ ids, selectedId, onSelect }: Props) {
   const entries = useMemo<Entry[]>(() => {
     const known = (ids ?? []).map((id): Entry => {
       const champion = data?.champions[id];
-      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null };
+      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null };
     });
     const q = query.trim().toLowerCase();
     return known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-  }, [ids, data, query]);
+  }, [ids, data, query, marks]);
 
   return (
     <View style={styles.root}>
@@ -53,7 +60,7 @@ export function ChampionPicker({ ids, selectedId, onSelect }: Props) {
         contentContainerStyle={styles.gridContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
-        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} onSelect={onSelect} />}
+        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} blocked={blockMarked && item.mark !== null} onSelect={onSelect} />}
         ListFooterComponent={Footer}
       />
       <LinearGradient colors={FADE_COLORS} style={styles.fadeBottom} pointerEvents="none" />

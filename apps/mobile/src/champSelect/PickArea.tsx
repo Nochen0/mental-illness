@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { championIconUrl } from "../champions/ddragon";
 import { ChampionPicker } from "../components/ChampionPicker";
 import { useChampSelectBackdrop } from "../hooks/useChampSelectBackdrop";
@@ -5,15 +6,18 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSelectableIds } from "../hooks/useSelectableIds";
 import { useTurnActions } from "../hooks/useTurnActions";
 import { ActionDock } from "./ActionDock";
-import { isMyTurn, listKind, type Focus } from "./derive";
+import { canSelect, decodeHoverMarks, listKind, type Focus } from "./derive";
 
-type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null };
+type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; blockHovers: boolean };
 
 // Owns my selection, so tapping a champion rerenders the grid and dock but not the header, bans or teams.
-export function PickArea({ focus, unavailableKey, actingChampionId }: Props) {
+export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, blockHovers }: Props) {
   const { data } = useChampionData();
-  const mine = isMyTurn(focus);
-  const ids = useSelectableIds(listKind(focus), unavailableKey);
+  const selecting = canSelect(focus);
+  const kind = listKind(focus);
+  const ids = useSelectableIds(kind, unavailableKey);
+  // Teammates' hovers only matter when banning. The map is a dependency of the picker's list, so its identity is kept.
+  const marks = useMemo(() => (kind === "bannable" ? decodeHoverMarks(hoverKey) : null), [kind, hoverKey]);
   const { selectedId, busy, error, select, confirm } = useTurnActions(focus);
   useChampSelectBackdrop(focus.kind, selectedId, actingChampionId);
 
@@ -22,12 +26,12 @@ export function PickArea({ focus, unavailableKey, actingChampionId }: Props) {
 
   return (
     <>
-      <ChampionPicker ids={ids} selectedId={mine ? selectedId : null} onSelect={select} />
+      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} />
       <ActionDock
         focus={focus}
-        name={mine ? selectedName : null}
+        name={selecting ? selectedName : null}
         subtitle={selected?.title ?? null}
-        iconUrl={mine && data && selected ? championIconUrl(data.version, selected) : null}
+        iconUrl={selecting && data && selected ? championIconUrl(data.version, selected) : null}
         busy={busy}
         error={error}
         onConfirm={() => void confirm()}

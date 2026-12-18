@@ -1,6 +1,7 @@
 import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
 
 export type Focus =
+  | { kind: "intent"; action: MyAction }
   | { kind: "myBan"; action: MyAction }
   | { kind: "myPick"; action: MyAction }
   | { kind: "waitBans" }
@@ -28,6 +29,12 @@ function waitingOnBans(cs: SupportedChampSelect): boolean {
 
 // What the phone should be showing right now.
 export function focusOf(cs: SupportedChampSelect): Focus {
+  // Planning is its own short phase: tapping declares intent (a hover on my pick). The client reports my ban as in progress
+  // during it, but bans are not open yet.
+  if (cs.phase === "planning") {
+    const pick = cs.myActions.find((a) => a.type === "pick");
+    return pick ? { kind: "intent", action: pick } : { kind: "other", label: OTHER_LABEL.planning };
+  }
   const mine = cs.myActions.find((a) => a.status === "inProgress");
   if (mine) return mine.type === "ban" ? { kind: "myBan", action: mine } : { kind: "myPick", action: mine };
   if (cs.phase !== "banPick" || cs.activeCellIds.length === 0) return { kind: "other", label: OTHER_LABEL[cs.phase] };
@@ -36,8 +43,11 @@ export function focusOf(cs: SupportedChampSelect): Focus {
 
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
+// Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
+export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent";
+
 export const phaseLabel = (focus: Focus): string =>
-  focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
+  focus.kind === "intent" ? "Declare intent" : focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
 
 export const listKind = (focus: Focus): "bannable" | "pickable" =>
   focus.kind === "myBan" || focus.kind === "waitBans" ? "bannable" : "pickable";
@@ -47,6 +57,23 @@ export const findPlayer = (cs: SupportedChampSelect, cellId: number): Player | u
 
 const ROLE_NAME: Record<string, string> = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support" };
 export const roleName = (position: string): string | null => ROLE_NAME[position] ?? null;
+
+// Champions my teammates are hovering, as "championId:position,..." so a rerender with the same hovers keeps the same string.
+export function encodeHoverMarks(cs: SupportedChampSelect): string {
+  return cs.myTeam
+    .filter((p) => !p.isLocal && p.pickIntent > 0)
+    .map((p) => `${p.pickIntent}:${p.position}`)
+    .join(",");
+}
+
+export function decodeHoverMarks(key: string): ReadonlyMap<number, string> {
+  const marks = new Map<number, string>();
+  for (const part of key.split(",")) {
+    const [id, position = ""] = part.split(":");
+    if (id && !marks.has(Number(id))) marks.set(Number(id), position);
+  }
+  return marks;
+}
 
 // Names are only known for the local player, so everyone else is labelled by role (teammates) or by number (enemies).
 export function playerLabel(player: Player, index: number, ally: boolean): string {

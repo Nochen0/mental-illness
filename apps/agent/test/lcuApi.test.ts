@@ -67,6 +67,7 @@ describe("writes", () => {
 
   test("lockIn sends a patch and then a complete", async () => {
     mock.startChampSelect();
+    mock.beginBanPick();
     await api().lockIn(2, 119);
     expect(mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
       "PATCH /lol-champ-select/v1/session/actions/2",
@@ -74,10 +75,18 @@ describe("writes", () => {
     ]);
   });
 
-  test("the mock refuses a pick that is not in progress, someone else's action, and a taken champion", async () => {
+  test("declaring intent: a pending pick can be hovered but not locked", async () => {
     mock.startChampSelect();
-    await expect(api().hoverAction(14, 236)).rejects.toMatchObject({ status: 500 });
+    await api().hoverAction(14, 236);
+    expect(mock.localAction("pick")).toMatchObject({ championId: 236, completed: false });
+    await expect(api().completeAction(14)).rejects.toMatchObject({ status: 500 });
+  });
+
+  test("the mock refuses bans during planning, someone else's action, and a taken champion", async () => {
+    mock.startChampSelect();
+    await expect(api().hoverAction(2, 119)).rejects.toMatchObject({ status: 500 });
     await expect(api().hoverAction(3, 236)).rejects.toMatchObject({ status: 500 });
+    mock.beginBanPick();
     mock.botBans();
     await expect(api().lockIn(2, 100)).rejects.toMatchObject({ status: 500 });
   });

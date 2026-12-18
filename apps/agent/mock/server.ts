@@ -424,7 +424,11 @@ export class MockLcu {
     // error statuses and messages below are assumed
     if (!action) return fail(404, "Unknown action");
     if (action.actorCellId !== this.localCell) return fail(500, "Not your action");
-    if (!action.isInProgress || action.completed) return fail(500, "Action is not in progress");
+    // bans are not open during planning even though the client reports them in progress (assumed)
+    if (action.type === "ban" && session.timer.phase === "PLANNING") return fail(500, "Bans are not open yet");
+    // declaring intent: a hover on my own pending pick, before its turn (assumed to be accepted like a normal hover)
+    const intent = !complete && action.type === "pick" && !action.isInProgress && !action.completed;
+    if (!intent && (!action.isInProgress || action.completed)) return fail(500, "Action is not in progress");
 
     if (!complete) {
       const championId = (body as Obj | undefined)?.championId;
