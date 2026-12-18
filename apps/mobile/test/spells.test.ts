@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chooseSpell, spellById, SPELLS, spellIconUrl } from "../src/spells/spells";
+import { chooseSpell, lockedSlot, spellById, SPELLS, spellIconUrl } from "../src/spells/spells";
 
 describe("chooseSpell", () => {
   test("replaces the spell in the chosen slot", () => {
@@ -19,6 +19,18 @@ describe("chooseSpell", () => {
     const [a, b] = chooseSpell([0, 14], 1, 14);
     expect(a).toBeGreaterThan(0);
     expect(a).not.toBe(b);
+  });
+});
+
+describe("lockedSlot", () => {
+  test("the jungler's Smite slot is locked, wherever it is", () => {
+    expect(lockedSlot([11, 4], "jungle")).toBe(0);
+    expect(lockedSlot([4, 11], "jungle")).toBe(1);
+  });
+  test("nothing is locked for other roles, or without Smite", () => {
+    expect(lockedSlot([11, 4], "middle")).toBeNull();
+    expect(lockedSlot([11, 4], "")).toBeNull();
+    expect(lockedSlot([4, 14], "jungle")).toBeNull();
   });
 });
 

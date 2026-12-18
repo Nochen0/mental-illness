@@ -14,6 +14,17 @@ export const SPELLS: readonly Spell[] = [
   { id: 12, name: "Teleport", image: "SummonerTeleport" },
 ];
 
+export const SMITE_ID = 11;
+
+// The client requires the jungler to keep Smite, so the slot that holds it cannot be changed. Moving Smite to the other slot
+// (a swap) is still fine. Whether the client also keeps other roles off Smite is not known.
+export function lockedSlot(slots: SpellPair, position: string): 0 | 1 | null {
+  if (position !== "jungle") return null;
+  if (slots[0] === SMITE_ID) return 0;
+  if (slots[1] === SMITE_ID) return 1;
+  return null;
+}
+
 export const spellById = (id: number): Spell | undefined => SPELLS.find((s) => s.id === id);
 
 export const spellIconUrl = (version: string, spell: Spell): string => `https://ddragon.leagueoflegends.com/cdn/${version}/img/spell/${spell.image}.png`;

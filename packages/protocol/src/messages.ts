@@ -39,6 +39,15 @@ export const RunePageInput = z.object({
 });
 export type RunePageInput = z.infer<typeof RunePageInput>;
 
+// a page suggested by the client for my champion and role; the name is whatever summary the client gave, if any
+export const RecommendedRunePage = z.object({
+  name: z.string().nullable(),
+  primaryStyleId: z.number().int().positive(),
+  subStyleId: z.number().int().positive(),
+  selectedPerkIds: z.array(z.number().int().positive()).length(9),
+});
+export type RecommendedRunePage = z.infer<typeof RecommendedRunePage>;
+
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
   z.object({ name: z.literal("hover"), actionId, championId }),
@@ -50,6 +59,9 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("listRunePages") }),
   z.object({ name: z.literal("selectRunePage"), pageId: z.number().int() }),
   z.object({ name: z.literal("saveRunePage"), pageId: z.number().int().optional(), page: RunePageInput }),
+  z.object({ name: z.literal("listRecommendedRunes") }),
+  // puts a page on the agent's own scratch page and selects it, leaving the player's saved pages alone
+  z.object({ name: z.literal("setScratchRunePage"), page: RunePageInput }),
 ]);
 export type Command = z.infer<typeof Command>;
 
@@ -95,6 +107,7 @@ export type RunePage = z.infer<typeof RunePage>;
 export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
+  z.object({ kind: z.literal("recommendedRunes"), pages: z.array(RecommendedRunePage) }),
   // the keys bound to the two summoner spell slots, null where the client did not say
   z.object({ kind: z.literal("spellKeys"), keys: z.tuple([z.string().nullable(), z.string().nullable()]) }),
 ]);

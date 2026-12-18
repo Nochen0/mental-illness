@@ -29,6 +29,8 @@ export class LcuApi {
   getOwnedChampions = () => this.read("/lol-champions/v1/owned-champions-minimal");
   getInputSettings = () => this.read("/lol-game-settings/v1/input-settings");
   getRunePages = () => this.read(`${PERKS}/pages`);
+  getRecommendedRunePages = (championId: number, position: string, mapId: number) =>
+    this.read(`${PERKS}/recommended-pages/champion/${championId}/position/${encodeURIComponent(position)}/map/${mapId}`);
 
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
 

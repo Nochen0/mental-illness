@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { session } from "../app/services";
-import { chooseSpell, type SpellPair } from "../spells/spells";
+import { chooseSpell, lockedSlot, type SpellPair } from "../spells/spells";
 import { useSessionSelector } from "./useSessionSelector";
 
 const ERRORS: Record<string, string> = {
@@ -13,10 +13,12 @@ const ERRORS: Record<string, string> = {
 export function useSummonerSpells() {
   const spell1 = useSessionSelector((s) => (s.state.champSelect?.supported ? (s.state.champSelect.myTeam.find((p) => p.isLocal)?.spell1Id ?? 0) : 0));
   const spell2 = useSessionSelector((s) => (s.state.champSelect?.supported ? (s.state.champSelect.myTeam.find((p) => p.isLocal)?.spell2Id ?? 0) : 0));
+  const position = useSessionSelector((s) => (s.state.champSelect?.supported ? (s.state.champSelect.myTeam.find((p) => p.isLocal)?.position ?? "") : ""));
   const [pending, setPending] = useState<SpellPair | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const slots: SpellPair = pending ?? [spell1, spell2];
+  const locked = lockedSlot(slots, position);
 
   useEffect(() => {
     setPending((prev) => (prev && prev[0] === spell1 && prev[1] === spell2 ? null : prev));
@@ -24,6 +26,7 @@ export function useSummonerSpells() {
 
   const choose = useCallback(
     (slot: 0 | 1, spellId: number) => {
+      if (lockedSlot(pending ?? [spell1, spell2], position) === slot) return;
       const next = chooseSpell(pending ?? [spell1, spell2], slot, spellId);
       setPending(next);
       setError(null);
@@ -33,8 +36,8 @@ export function useSummonerSpells() {
         setError(ERRORS[result.error] ?? "Couldn't change your spells. Try again.");
       });
     },
-    [pending, spell1, spell2],
+    [pending, spell1, spell2, position],
   );
 
-  return { slots, choose, error };
+  return { slots, locked, choose, error };
 }

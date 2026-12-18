@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RunePage } from "@mental-illness/protocol";
+import { RecommendedRunePage as RecommendedRunePageShape, type RecommendedRunePage, type RunePage } from "@mental-illness/protocol";
 
 const RawPage = z.object({
   id: z.number().int(),
@@ -24,5 +24,25 @@ export function translateRunePages(raw: unknown): RunePage[] | null {
   return raw.flatMap((entry) => {
     const page = translateRunePage(entry);
     return page ? [page] : [];
+  });
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const firstOf = (o: Record<string, unknown>, keys: string[]) => keys.map((k) => o[k]).find((v) => v !== undefined);
+
+// The shape of the client's recommended pages has not been recorded, so the field names are tried in turn and anything
+// that does not give two styles and nine perks is dropped.
+export function translateRecommendedRunePages(raw: unknown): RecommendedRunePage[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const name = firstOf(entry, ["name", "summary"]);
+    const parsed = RecommendedRunePageShape.safeParse({
+      name: typeof name === "string" && name.trim() ? name.trim() : null,
+      primaryStyleId: firstOf(entry, ["primaryStyleId", "primaryPerkStyleId"]),
+      subStyleId: firstOf(entry, ["subStyleId", "subPerkStyleId"]),
+      selectedPerkIds: firstOf(entry, ["selectedPerkIds", "perkIds", "perks"]),
+    });
+    return parsed.success ? [parsed.data] : [];
   });
 }

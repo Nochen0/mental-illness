@@ -1,4 +1,4 @@
-import type { Command, CommandData, CommandErrorCode } from "@mental-illness/protocol";
+import type { Command, CommandData, CommandErrorCode, RunePageInput } from "@mental-illness/protocol";
 import { checkAction } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { LcuApi } from "./lcu/api";
@@ -9,6 +9,7 @@ import {
   translateChampionPool,
   translateOwnedChampionIds,
   translateReadyCheck,
+  translateRecommendedRunePages,
   translateRunePages,
   translateSpellKeys,
 } from "./lcu/translate";
@@ -16,6 +17,11 @@ import type { Logger } from "./log";
 import type { AgentStore } from "./state/store";
 
 export type CommandResult = { ok: true; data?: CommandData } | { ok: false; error: CommandErrorCode };
+
+// the one page the agent writes recommended and edited runes to, so the player's own pages stay untouched
+export const SCRATCH_PAGE_NAME = "Mobile";
+// recommendations are only asked for on Summoner's Rift
+const SUMMONERS_RIFT_MAP_ID = 11;
 
 const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 
@@ -95,6 +101,10 @@ export class CommandHandler {
         const pages = translateRunePages(await api.getRunePages());
         return pages ? { ok: true, data: { kind: "runePages", pages } } : fail("lcuError");
       }
+      case "listRecommendedRunes":
+        return this.listRecommendedRunes(api);
+      case "setScratchRunePage":
+        return this.setScratchRunePage(api, command.page);
       case "selectRunePage":
         await api.selectRunePage(command.pageId);
         return { ok: true };
@@ -104,6 +114,32 @@ export class CommandHandler {
         else await api.updateRunePage(command.pageId, command.page);
         return { ok: true };
     }
+  }
+
+  private async listRecommendedRunes(api: LcuApi): Promise<CommandResult> {
+    const cs = this.store.current.champSelect;
+    if (!cs) return fail("notInChampSelect");
+    if (!cs.supported) return fail("unsupportedMode");
+    const me = cs.myTeam.find((p) => p.isLocal);
+    // without a champion and a role there is nothing to ask for; the phone then only offers the player's own pages
+    if (!me || me.championId <= 0 || !me.position) return { ok: true, data: { kind: "recommendedRunes", pages: [] } };
+    const pages = translateRecommendedRunePages(await api.getRecommendedRunePages(me.championId, me.position, SUMMONERS_RIFT_MAP_ID));
+    return { ok: true, data: { kind: "recommendedRunes", pages: pages ?? [] } };
+  }
+
+  private async setScratchRunePage(api: LcuApi, input: RunePageInput): Promise<CommandResult> {
+    const pages = translateRunePages(await api.getRunePages());
+    if (!pages) return fail("lcuError");
+    const page = { ...input, name: SCRATCH_PAGE_NAME };
+    const existing = pages.find((p) => p.name === SCRATCH_PAGE_NAME && p.isEditable);
+    if (!existing) {
+      // at the page cap the client refuses; the player's pages are never deleted to make room
+      await api.createRunePage(page);
+      return { ok: true };
+    }
+    await api.updateRunePage(existing.id, page);
+    if (!existing.isCurrent) await api.selectRunePage(existing.id);
+    return { ok: true };
   }
 
   private async listChampions(api: LcuApi, kind: "owned" | "pickable" | "bannable"): Promise<CommandResult> {

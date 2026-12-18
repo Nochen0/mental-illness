@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { LcuApi } from "../src/lcu/api";
 import { LcuAuthError, LcuHttp, LcuHttpError, LcuUnavailableError } from "../src/lcu/rest";
-import { translateChampionIds, translateOwnedChampionIds, translateRunePages } from "../src/lcu/translate";
+import { translateChampionIds, translateOwnedChampionIds, translateRecommendedRunePages, translateRunePages } from "../src/lcu/translate";
 import { MockLcu, OWNED_COUNT } from "../mock/server";
 
 let mock: MockLcu;
@@ -145,3 +145,25 @@ describe("runes", () => {
     expect(translateRunePages(await api().getRunePages())?.[0]?.name).toBe("renamed");
   });
 });
+
+describe("recommended runes", () => {
+  test("reads and translates the recommended pages, naming only the ones the client named", async () => {
+    const pages = translateRecommendedRunePages(await api().getRecommendedRunePages(88, "middle", 11));
+    expect(pages).toHaveLength(2);
+    expect(pages?.[0]).toMatchObject({ name: "Ability damage & mana", primaryStyleId: 8100 });
+    expect(pages?.[1]?.name).toBeNull();
+    expect(pages?.[1]?.selectedPerkIds).toHaveLength(9);
+  });
+
+  test("accepts the alternative field names and drops entries that are not a full page", () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const pages = translateRecommendedRunePages([
+      { summary: " Combo ", primaryPerkStyleId: 8100, subPerkStyleId: 8200, perks: ids },
+      { primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [1, 2] },
+      "nope",
+    ]);
+    expect(pages).toEqual([{ name: "Combo", primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: ids }]);
+    expect(translateRecommendedRunePages({})).toBeNull();
+  });
+});
+
