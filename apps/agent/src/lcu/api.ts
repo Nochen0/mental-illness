@@ -36,9 +36,16 @@ export class LcuApi {
 
   completeAction = (actionId: number) => this.write("POST", `${CS}/session/actions/${actionId}/complete`);
 
+  // One PATCH with completed: true is the usual way to lock in. The separate hover and POST .../complete is the fallback:
+  // the first real-client run showed hover working while the bare complete call did not, and the cause was not visible.
   async lockIn(actionId: number, championId: number): Promise<void> {
-    await this.hoverAction(actionId, championId);
-    await this.completeAction(actionId);
+    try {
+      await this.write("PATCH", `${CS}/session/actions/${actionId}`, { championId, completed: true });
+    } catch (err) {
+      if (!(err instanceof LcuHttpError)) throw err;
+      await this.hoverAction(actionId, championId);
+      await this.completeAction(actionId);
+    }
   }
 
   setSpells = (spell1Id: number, spell2Id: number) =>

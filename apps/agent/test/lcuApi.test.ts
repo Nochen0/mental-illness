@@ -65,14 +65,33 @@ describe("writes", () => {
     expect(mock.localAction("ban")).toMatchObject({ championId: 119, completed: true, isInProgress: false });
   });
 
-  test("lockIn sends a patch and then a complete", async () => {
+  test("lockIn is a single patch with completed: true", async () => {
     mock.startChampSelect();
     mock.beginBanPick();
     await api().lockIn(2, 119);
-    expect(mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
-      "PATCH /lol-champ-select/v1/session/actions/2",
-      "POST /lol-champ-select/v1/session/actions/2/complete",
+    expect(mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual(["PATCH /lol-champ-select/v1/session/actions/2"]);
+    expect(mock.localAction("ban")).toMatchObject({ championId: 119, completed: true, isInProgress: false });
+  });
+
+  test("lockIn falls back to hover plus complete when the client refuses the combined patch", async () => {
+    const calls: string[] = [];
+    const http = {
+      request: async (method: string, path: string, body?: unknown) => {
+        calls.push(`${method} ${path} ${JSON.stringify(body ?? null)}`);
+        return { status: calls.length === 1 ? 400 : 204, body: calls.length === 1 ? { message: "no" } : null };
+      },
+    } as unknown as LcuHttp;
+    await new LcuApi(http).lockIn(2, 119);
+    expect(calls).toEqual([
+      'PATCH /lol-champ-select/v1/session/actions/2 {"championId":119,"completed":true}',
+      'PATCH /lol-champ-select/v1/session/actions/2 {"championId":119}',
+      "POST /lol-champ-select/v1/session/actions/2/complete null",
     ]);
+  });
+
+  test("lockIn does not fall back on an unreachable client", async () => {
+    const http = { request: async () => { throw new LcuUnavailableError("down"); } } as unknown as LcuHttp;
+    await expect(new LcuApi(http).lockIn(2, 119)).rejects.toBeInstanceOf(LcuUnavailableError);
   });
 
   test("declaring intent: a pending pick can be hovered but not locked", async () => {

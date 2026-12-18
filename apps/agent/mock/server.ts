@@ -427,7 +427,9 @@ export class MockLcu {
     // bans are not open during planning even though the client reports them in progress (assumed)
     if (action.type === "ban" && session.timer.phase === "PLANNING") return fail(500, "Bans are not open yet");
     // declaring intent: a hover on my own pending pick, before its turn (assumed to be accepted like a normal hover)
-    const intent = !complete && action.type === "pick" && !action.isInProgress && !action.completed;
+    // a PATCH with completed: true hovers and locks in at once
+    const locksIn = !complete && (body as Obj | undefined)?.completed === true;
+    const intent = !complete && !locksIn && action.type === "pick" && !action.isInProgress && !action.completed;
     if (!intent && (!action.isInProgress || action.completed)) return fail(500, "Action is not in progress");
 
     if (!complete) {
@@ -435,8 +437,10 @@ export class MockLcu {
       if (method !== "PATCH" || !Number.isInteger(championId) || championId <= 0) return fail(400, "Bad champion");
       action.championId = championId;
       if (action.type === "pick") this.findPlayer(this.localCell)!.championPickIntent = championId;
-      this.emitSession("Update");
-      return empty();
+      if (!locksIn) {
+        this.emitSession("Update");
+        return empty();
+      }
     }
 
     const champion = action.championId;
