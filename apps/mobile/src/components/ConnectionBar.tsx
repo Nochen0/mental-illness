@@ -9,6 +9,7 @@ export function ConnectionBar() {
   const kind = useSessionSelector((s) => s.status.kind);
   const lcu = useSessionSelector((s) => s.state.lcu);
   const url = useSessionSelector((s) => s.url);
+  const inDraft = useSessionSelector((s) => s.state.phase === "ChampSelect");
   const { refreshing } = useChampionData();
 
   let text = `Connected to ${host(url)}`;
@@ -16,6 +17,9 @@ export function ConnectionBar() {
   if (kind === "offline") [text, tone] = ["PC offline, retrying…", "warn"];
   else if (kind === "connecting") [text, tone] = ["Connecting…", "dim"];
   else if (lcu === "disconnected") [text, tone] = ["League client not running", "dim"];
+
+  // The draft needs the room, so the bar only shows there when something is wrong.
+  if (inDraft && tone === "ok") return null;
 
   const dot = tone === "ok" ? colors.good : tone === "warn" ? colors.warn : colors.dim;
   return (

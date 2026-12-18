@@ -401,6 +401,8 @@ export class MockLcu {
     if (key === "GET /lol-champions/v1/owned-champions-minimal") {
       return this.ownedReady ? json(OWNED) : fail(404, "Champion data has not yet been received.");
     }
+    // the payload shape is a guess: the real client's has not been recorded
+    if (key === "GET /lol-game-settings/v1/input-settings") return json({ GameEvents: { evtCastAvatarSpell1: "[D]", evtCastAvatarSpell2: "[F]" } });
     if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSpells(body);
 
     const action = /^(PATCH|POST) \/lol-champ-select\/v1\/session\/actions\/(\d+)(\/complete)?$/.exec(key);

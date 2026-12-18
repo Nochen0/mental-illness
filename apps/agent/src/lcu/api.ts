@@ -27,6 +27,7 @@ export class LcuApi {
   getBannableChampionIds = () => this.read(`${CS}/bannable-champion-ids`);
   getAllGridChampions = () => this.read(`${CS}/all-grid-champions`);
   getOwnedChampions = () => this.read("/lol-champions/v1/owned-champions-minimal");
+  getInputSettings = () => this.read("/lol-game-settings/v1/input-settings");
   getRunePages = () => this.read(`${PERKS}/pages`);
 
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");

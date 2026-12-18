@@ -46,6 +46,7 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("ban"), actionId, championId }),
   z.object({ name: z.literal("setSpells"), spell1Id: spellId, spell2Id: spellId }),
   z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
+  z.object({ name: z.literal("getSpellKeys") }),
   z.object({ name: z.literal("listRunePages") }),
   z.object({ name: z.literal("selectRunePage"), pageId: z.number().int() }),
   z.object({ name: z.literal("saveRunePage"), pageId: z.number().int().optional(), page: RunePageInput }),
@@ -94,6 +95,8 @@ export type RunePage = z.infer<typeof RunePage>;
 export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
+  // the keys bound to the two summoner spell slots, null where the client did not say
+  z.object({ kind: z.literal("spellKeys"), keys: z.tuple([z.string().nullable(), z.string().nullable()]) }),
 ]);
 export type CommandData = z.infer<typeof CommandData>;
 

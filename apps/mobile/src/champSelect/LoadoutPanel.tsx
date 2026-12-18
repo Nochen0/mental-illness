@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View } from "react-native";
 import { championSplashUrl } from "../champions/ddragon";
 import { AppText } from "../components/AppText";
+import { SpellSlots } from "../components/SpellSlots";
 import { useChampSelectBackdrop } from "../hooks/useChampSelectBackdrop";
 import { useChampionData } from "../hooks/useChampionData";
 import { colors, fonts } from "../theme/tokens";
@@ -10,10 +11,9 @@ import type { Focus } from "./derive";
 
 type Props = { championId: number; focusKind: Focus["kind"]; actingChampionId: number | null };
 
-const SLOTS = ["Summoner spells", "Runes"];
 const SHADE = ["rgba(9,9,10,0)", "rgba(9,9,10,0.9)"] as const;
 
-// Shown once my pick is locked, in place of the grid and dock. For now: my champion's splash art; spells and runes come later.
+// Shown once my pick is locked, in place of the grid and dock: my champion's splash art and my summoner spells. Runes come later.
 export function LoadoutPanel({ championId, focusKind, actingChampionId }: Props) {
   const { data } = useChampionData();
   // The top splash keeps following whoever is still picking.
@@ -33,13 +33,10 @@ export function LoadoutPanel({ championId, focusKind, actingChampionId }: Props)
           {champion?.title ? <Text style={styles.title} numberOfLines={1}>{champion.title}</Text> : null}
         </View>
       </View>
-      <View style={styles.slots}>
-        {SLOTS.map((label) => (
-          <View key={label} style={styles.slot}>
-            <Text style={styles.slotLabel}>{label}</Text>
-            <Text style={styles.slotSoon}>Soon</Text>
-          </View>
-        ))}
+      <SpellSlots />
+      <View style={styles.runes}>
+        <Text style={styles.slotLabel}>Runes</Text>
+        <Text style={styles.slotSoon}>Soon</Text>
       </View>
     </View>
   );
@@ -54,8 +51,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.monoBold, fontSize: 10, letterSpacing: 1.2, color: colors.accent },
   name: { fontFamily: fonts.black, fontSize: 28, color: colors.text, letterSpacing: -0.4, textShadowColor: "rgba(0,0,0,0.7)", textShadowRadius: 8 },
   title: { fontFamily: fonts.medium, fontSize: 13, color: colors.dim },
-  slots: { flexDirection: "row", gap: 8 },
-  slot: { flex: 1, height: 56, paddingHorizontal: 12, justifyContent: "center", backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
+  runes: { height: 56, paddingHorizontal: 12, justifyContent: "center", backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
   slotLabel: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
   slotSoon: { fontFamily: fonts.mono, fontSize: 10.5, color: colors.dim },
 });

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: runes preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 920px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 640px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; max-width: 380px; }
+  #err { color: #e5383b; font-size: 12.5px; margin-bottom: 10px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --mono: "JetBrains Mono", ui-monospace, monospace;
+           width: 390px; height: 800px; position: relative; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text);
+           border: 1px solid #1d1d21; display: flex; flex-direction: column; font-family: Montserrat, system-ui, sans-serif; }
+  .status { height: 30px; flex: none; }
+  .top { padding: 10px 16px 2px; display: flex; gap: 12px; align-items: center; min-height: 70px; }
+  .ring { width: 56px; height: 56px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-items: center; font: 700 18px var(--mono); }
+  .top .l { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+  .top .t { font-weight: 900; font-size: 18px; letter-spacing: -.2px; }
+  .loadout { flex: 1; margin: 10px 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; position: relative; }
+  .card { flex: 1; min-height: 100px; position: relative; border-radius: 8px; border: 1px solid var(--line); overflow: hidden; background: var(--panel) center top / cover url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg"); display: flex; align-items: flex-end; }
+  .card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(9,9,10,0), rgba(9,9,10,.9)); }
+  .cap { position: relative; z-index: 1; padding: 14px; }
+  .cap .lab { font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--accent); }
+  .cap .nm { font-weight: 900; font-size: 28px; letter-spacing: -.4px; line-height: 1.1; }
+  .spellrow { height: 56px; display: flex; align-items: center; padding: 0 12px; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .spellrow i { margin-left: auto; width: 40px; height: 40px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line-hi); }
+  .spellrow i + i { margin-left: 0; }
+
+  .rune { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; width: 100%; color: inherit; font: inherit; text-align: left; }
+  .rune .ks { width: 44px; height: 44px; border-radius: 50%; background: #000 center / cover; border: 1px solid var(--line-hi); flex: none; }
+  .rune .sub { width: 22px; height: 22px; background: center / contain no-repeat; flex: none; }
+  .rune b { display: block; font-size: 14px; }
+  .rune span { font: 500 10.5px var(--mono); color: var(--dim); }
+  .rune .chev { margin-left: auto; color: var(--dim); font-size: 18px; }
+
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border: 1px solid var(--line-hi); border-radius: 14px 14px 0 0; padding: 12px; box-shadow: 0 -8px 24px #000a; z-index: 5; }
+  .sheet h4 { margin: 0 0 8px; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .pg { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; margin-bottom: 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pg.on { border: 2px solid var(--accent); padding: 7px; }
+  .pg .ks { width: 36px; height: 36px; border-radius: 50%; background: #000 center / cover; flex: none; }
+  .pg .nm { font-weight: 700; font-size: 13px; }
+  .pg .dots { display: flex; gap: 3px; margin-top: 3px; }
+  .pg .dots i { width: 16px; height: 16px; border-radius: 50%; background: #000 center / cover; opacity: .85; }
+  .pg .dots i.gap { background: none; width: 6px; }
+  .pg s { margin-left: auto; text-decoration: none; font: 700 8.5px var(--mono); background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 5px; }
+
+  .editor { flex: 1; margin: 6px 14px 14px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  .editor h4 { margin: 6px 0 0; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .trees { display: flex; gap: 6px; }
+  .tree { flex: 1; height: 38px; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; padding: 0; }
+  .tree i { width: 24px; height: 24px; background: center / contain no-repeat; opacity: .55; }
+  .tree.on { border: 2px solid var(--accent); } .tree.on i { opacity: 1; }
+  .tree:disabled { opacity: .25; cursor: default; }
+  .perks { display: flex; gap: 8px; justify-content: center; padding: 4px 0; }
+  .perk { width: 46px; height: 46px; border-radius: 50%; border: 2px solid transparent; background: #000 center / 90% no-repeat; padding: 0; cursor: pointer; filter: grayscale(1) brightness(.6); }
+  .perk.ks { width: 54px; height: 54px; }
+  .perk.sm { width: 38px; height: 38px; }
+  .perk.on { filter: none; border-color: var(--accent); }
+  .shard { background-color: #1b1b1e; background-size: 70%; }
+  .save { margin-top: auto; height: 42px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font: 800 13px Montserrat; cursor: pointer; }
+  .name { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: 700 13px Montserrat; padding: 8px 10px; }
+  .tip { min-height: 32px; font-size: 11.5px; color: var(--dim); }
+  .tip b { color: var(--text); }
+  .toast { position: absolute; left: 14px; right: 14px; bottom: 70px; background: #000d; border: 1px solid var(--line-hi); border-radius: 8px; padding: 8px 12px; font-size: 12px; opacity: 0; transition: opacity .2s; text-align: center; z-index: 9; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Runes, in the loadout panel</h1>
+  <p class="lead">Both views use the rune page shape the agent already sends: a primary tree, a secondary tree and nine perk ids (4 primary, 2 secondary, 3 stat shards). Trees, perks and icons are loaded from Data Dragon at runtime. Click around to try it.</p>
+  <div id="err"></div>
+  <div class="row">
+    <div class="col">
+      <h2>A: switch between saved pages</h2>
+      <p>The panel shows the current page as a keystone and secondary tree. Tap it and a sheet lists the pages in the client; tapping one selects it at once.</p>
+      <div class="phone" id="phoneA"></div>
+    </div>
+    <div class="col">
+      <h2>B: edit a page</h2>
+      <p>Pick a primary tree, a keystone and one perk per row, then a secondary tree with two perks from different rows, then the shards. Picking a third secondary perk drops the oldest.</p>
+      <div class="phone" id="phoneB"></div>
+    </div>
+  </div>
+</div>
+<script>
+  const IMG = "https://ddragon.leagueoflegends.com/cdn/img/";
+  const SHARDS = [
+    [[5008, "Adaptive Force", "StatModsAdaptiveForceIcon"], [5005, "Attack Speed", "StatModsAttackSpeedIcon"], [5007, "Ability Haste", "StatModsCDRScalingIcon"]],
+    [[5008, "Adaptive Force", "StatModsAdaptiveForceIcon"], [5010, "Move Speed", "StatModsMovementSpeedIcon"], [5001, "Health Scaling", "StatModsHealthScalingIcon"]],
+    [[5011, "Health", "StatModsHealthPlusIcon"], [5013, "Tenacity and Slow Resist", "StatModsTenacityIcon"], [5001, "Health Scaling", "StatModsHealthScalingIcon"]],
+  ];
+  const shardImg = (f) => `${IMG}perk-images/StatMods/${f}.png`;
+  const shardInfo = (id) => SHARDS.flat().find((s) => s[0] === id);
+  const PAGES = [
+    { id: 1, name: "Electrocute burst", primary: 8100, sub: 8200, perks: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011], current: true },
+    { id: 2, name: "Lane control", primary: 8200, sub: 8300, perks: [8229, 8226, 8210, 8237, 8304, 8347, 5008, 5010, 5011] },
+    { id: 3, name: "Safe vs. poke", primary: 8400, sub: 8000, perks: [8437, 8446, 8429, 8451, 9111, 9103, 5007, 5001, 5011] },
+  ];
+
+  let trees = [], perkMap = {}, pageIdx = 0, sheet = false;
+  const edit = { primary: 8100, sub: 8200, perks: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011], name: "New page" };
+
+  const tree = (id) => trees.find((t) => t.id === id);
+  const keystoneOf = (p) => perkMap[p.perks[0]];
+  const url = (p) => IMG + p;
+
+  function toast(v, text) {
+    const t = document.querySelector("#phone" + v + " .toast"); if (!t) return;
+    t.textContent = text; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1400);
+  }
+
+  const shell = `
+    <div class="status"></div>
+    <div class="top"><div class="ring">14</div><div><div class="l">Pick phase</div><div class="t">Waiting for others</div></div></div>`;
+
+  function renderA() {
+    const cur = PAGES[pageIdx], ks = keystoneOf(cur), st = tree(cur.sub);
+    const dots = (p) => p.perks.map((id, i) => {
+      const bg = i >= 6 ? shardImg(shardInfo(id)?.[2]) : url(perkMap[id]?.icon || "");
+      return `${i === 1 || i === 4 || i === 6 ? '<i class="gap"></i>' : ""}<i style="background-image:url(${bg})"></i>`;
+    }).join("");
+    const list = !sheet ? "" : `<div class="sheet"><h4>Rune pages</h4>${PAGES.map((p, i) => `
+      <button class="pg ${i === pageIdx ? "on" : ""}" data-page="${i}"><div class="ks" style="background-image:url(${url(keystoneOf(p)?.icon || "")})"></div>
+        <div><div class="nm">${p.name}</div><div class="dots">${dots(p)}</div></div>${i === pageIdx ? "<s>CURRENT</s>" : ""}</button>`).join("")}</div>`;
+    document.getElementById("phoneA").innerHTML = shell + `<div class="loadout">
+      <div class="card"><div class="cap"><div class="lab">LOCKED IN</div><div class="nm">Ahri</div></div></div>
+      <div class="spellrow">Summoner spells<i></i><i></i></div>
+      <button class="rune" data-open><div class="ks" style="background-image:url(${url(ks?.icon || "")})"></div>
+        <div><b>${cur.name}</b><span>${ks?.name || ""} · ${tree(cur.primary)?.name || ""} / ${st?.name || ""}</span></div>
+        <div class="sub" style="background-image:url(${url(st?.icon || "")});margin-left:auto"></div></button>
+      ${list}</div><div class="toast"></div>`;
+  }
+
+  function renderB() {
+    const e = edit, pt = tree(e.primary), stt = tree(e.sub);
+    const perkBtn = (id, cls, i) => { const p = perkMap[id]; return `<button class="perk ${cls} ${e.perks.includes(id) ? "on" : ""}" data-perk="${id}" title="${p.name}" style="background-image:url(${url(p.icon)})"></button>`; };
+    const subRows = stt.slots.slice(1);
+    const selected = e.perks.slice(4, 6).map((id) => perkMap[id]?.name).filter(Boolean).join(", ");
+    document.getElementById("phoneB").innerHTML = shell + `<div class="editor">
+      <input class="name" value="${e.name}" data-name>
+      <h4>Primary tree</h4>
+      <div class="trees">${trees.map((t) => `<button class="tree ${t.id === e.primary ? "on" : ""}" data-primary="${t.id}" title="${t.name}"><i style="background-image:url(${url(t.icon)})"></i></button>`).join("")}</div>
+      <div class="perks">${pt.slots[0].runes.map((r) => perkBtn(r.id, "ks")).join("")}</div>
+      ${pt.slots.slice(1).map((s) => `<div class="perks">${s.runes.map((r) => perkBtn(r.id, "")).join("")}</div>`).join("")}
+      <h4>Secondary tree</h4>
+      <div class="trees">${trees.map((t) => `<button class="tree ${t.id === e.sub ? "on" : ""}" data-sub="${t.id}" title="${t.name}" ${t.id === e.primary ? "disabled" : ""}><i style="background-image:url(${url(t.icon)})"></i></button>`).join("")}</div>
+      ${subRows.map((s) => `<div class="perks">${s.runes.map((r) => perkBtn(r.id, "sm")).join("")}</div>`).join("")}
+      <h4>Stat shards</h4>
+      ${SHARDS.map((row, ri) => `<div class="perks">${row.map(([id, n, f]) => `<button class="perk sm shard ${e.perks[6 + ri] === id ? "on" : ""}" data-shard="${ri}:${id}" title="${n}" style="background-image:url(${shardImg(f)})"></button>`).join("")}</div>`).join("")}
+      <div class="tip"><b>${perkMap[e.perks[0]]?.name || "Pick a keystone"}</b> · ${selected || "no secondary perks"}</div>
+      <button class="save" data-save>Save page</button></div><div class="toast"></div>`;
+  }
+
+  const render = () => { renderA(); renderB(); };
+
+  function setPrimary(id) {
+    if (id === edit.primary) return;
+    const t = tree(id);
+    edit.primary = id;
+    edit.perks.splice(0, 4, ...t.slots.map((s) => s.runes[0].id));
+    if (edit.sub === id) { edit.sub = trees.find((x) => x.id !== id).id; resetSub(); }
+  }
+  function resetSub() { const t = tree(edit.sub); edit.perks.splice(4, 2, t.slots[1].runes[0].id, t.slots[2].runes[0].id); }
+  function pickPerk(id) {
+    const pt = tree(edit.primary), stt = tree(edit.sub);
+    const pr = pt.slots.findIndex((s) => s.runes.some((r) => r.id === id));
+    if (pr >= 0) { edit.perks[pr] = id; return; }
+    const sr = stt.slots.findIndex((s) => s.runes.some((r) => r.id === id));
+    if (sr < 1 || edit.perks.slice(4, 6).includes(id)) return;
+    const rowOf = (p) => stt.slots.findIndex((s) => s.runes.some((r) => r.id === p));
+    const [a, b] = edit.perks.slice(4, 6);
+    if (rowOf(a) === sr) edit.perks[4] = id;
+    else if (rowOf(b) === sr) edit.perks[5] = id;
+    else { edit.perks[4] = b; edit.perks[5] = id; }
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("[data-open]")) { sheet = true; return render(); }
+    const pg = t.closest("[data-page]");
+    if (pg) { pageIdx = Number(pg.dataset.page); PAGES.forEach((p, i) => (p.current = i === pageIdx)); sheet = false; render(); return toast("A", "Selected " + PAGES[pageIdx].name); }
+    if (sheet && !t.closest(".sheet")) { sheet = false; return render(); }
+    const pr = t.closest("[data-primary]"); if (pr) { setPrimary(Number(pr.dataset.primary)); return render(); }
+    const sb = t.closest("[data-sub]"); if (sb && !sb.disabled) { edit.sub = Number(sb.dataset.sub); resetSub(); return render(); }
+    const pk = t.closest("[data-perk]"); if (pk) { pickPerk(Number(pk.dataset.perk)); return render(); }
+    const sh = t.closest("[data-shard]"); if (sh) { const [r, id] = sh.dataset.shard.split(":").map(Number); edit.perks[6 + r] = id; return render(); }
+    if (t.closest("[data-save]")) { toast("B", `Saved "${edit.name}"`); }
+  });
+  document.addEventListener("input", (e) => { if (e.target.matches("[data-name]")) edit.name = e.target.value; });
+
+  async function boot() {
+    try {
+      const versions = await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json();
+      trees = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${versions[0]}/data/en_US/runesReforged.json`)).json();
+      for (const t of trees) for (const s of t.slots) for (const r of s.runes) perkMap[r.id] = r;
+      render();
+    } catch (err) {
+      document.getElementById("err").textContent = "Could not load rune data from Data Dragon: " + err.message;
+    }
+  }
+  boot();
+</script>
+</body>
+</html>

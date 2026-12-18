@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: summoner spells preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 920px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 640px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; max-width: 380px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --accent-text: #fff; --mono: "JetBrains Mono", ui-monospace, monospace;
+           width: 390px; height: 800px; position: relative; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text);
+           border: 1px solid #1d1d21; display: flex; flex-direction: column; font-family: Montserrat, system-ui, sans-serif; }
+  .status { height: 30px; flex: none; }
+  .top { padding: 10px 16px 2px; display: flex; gap: 12px; align-items: center; min-height: 70px; }
+  .ring { width: 56px; height: 56px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-items: center; font: 700 18px var(--mono); }
+  .top .l { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+  .top .t { font-weight: 900; font-size: 18px; letter-spacing: -.2px; }
+  .boxes { margin: 6px 14px 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--dim); font: 700 10px var(--mono); letter-spacing: 1.2px; display: flex; gap: 14px; }
+  .teams { margin: 6px 14px 0; display: grid; gap: 5px; }
+  .teams div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .teams b { height: 68px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); }
+  .teams b.me { border: 2px solid var(--accent); background: center top / cover url("https://ddragon.leagueoflegends.com/cdn/img/champion/centered/Ahri_0.jpg"); }
+
+  .loadout { flex: 1; margin: 10px 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .card { flex: 1; min-height: 120px; position: relative; border-radius: 8px; border: 1px solid var(--line); overflow: hidden; background: var(--panel) center top / cover url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg"); display: flex; align-items: flex-end; }
+  .card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(9,9,10,0), rgba(9,9,10,.9)); }
+  .cap { position: relative; z-index: 1; padding: 14px; }
+  .cap .lab { font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--accent); }
+  .cap .nm { font-weight: 900; font-size: 28px; letter-spacing: -.4px; line-height: 1.1; }
+  .cap .tt { font-weight: 500; font-size: 13px; color: var(--dim); }
+
+  .tiles { display: flex; gap: 8px; }
+  .tile { flex: 1; height: 56px; padding: 0 12px; display: flex; flex-direction: column; justify-content: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .tile b { font-size: 13px; }
+  .tile span { font: 500 10.5px var(--mono); color: var(--dim); }
+
+  .spells { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .spells > label { font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; flex: 1; }
+  .slot { position: relative; width: 48px; height: 48px; border-radius: 6px; border: 1px solid var(--line-hi); background: var(--panel2) center / cover; cursor: pointer; padding: 0; }
+  .slot.on { border: 2px solid var(--accent); }
+  .slot kbd { position: absolute; left: -1px; bottom: -1px; font: 700 9px var(--mono); background: #000c; color: var(--text); padding: 1px 4px; border-radius: 0 4px 0 6px; }
+
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .sp { position: relative; padding: 0; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; text-align: center; }
+  .sp i { display: block; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2) center / cover; }
+  .sp.on i { border: 2px solid var(--accent); }
+  .sp em { display: block; font: normal 600 10px Montserrat; color: var(--dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sp.on em { color: var(--text); }
+  .sp s { position: absolute; top: 3px; right: 3px; font: 700 8.5px var(--mono); background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 4px; text-decoration: none; }
+
+  .spells { position: relative; }
+  .menu { position: absolute; right: 0; bottom: calc(100% + 8px); width: 252px; padding: 10px; background: var(--panel); border: 1px solid var(--line-hi); border-radius: 10px; box-shadow: 0 8px 24px #000a; z-index: 5; }
+  .menu::after { content: ""; position: absolute; bottom: -6px; width: 10px; height: 10px; background: var(--panel); border-right: 1px solid var(--line-hi); border-bottom: 1px solid var(--line-hi); transform: rotate(45deg); }
+  .menu.s0::after { right: 76px; } .menu.s1::after { right: 18px; }
+  .menu h4 { margin: 0 0 8px; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .menu .grid { grid-template-columns: repeat(3, 1fr); padding: 0; border: 0; background: none; }
+  .keys { margin: 0 0 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .toast { position: absolute; left: 14px; right: 14px; bottom: 120px; background: #000d; border: 1px solid var(--line-hi); border-radius: 8px; padding: 8px 12px; font-size: 12px; opacity: 0; transition: opacity .2s; text-align: center; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Summoner spells, in the loadout panel</h1>
+  <p class="lead">Both options use the same data: the nine Summoner's Rift spells from Data Dragon (Barrier, Cleanse, Exhaust, Flash, Ghost, Heal, Ignite, Smite, Teleport), icons fetched at runtime. A tap sends the choice to the client at once, like the client does. Picking the spell that is already in the other slot swaps the two. The connected bar is hidden here, as it will be during a healthy draft. Click around to try it.</p>
+  <div class="keys">Key labels on the slots:
+    <button data-keys="DF" class="on">default D / F</button>
+    <button data-keys="QSpace">custom bindings (Q / Space)</button>
+    <button data-keys="12">no letters (1 / 2)</button>
+  </div>
+  <div class="row">
+    <div class="col">
+      <h2>A: two slots, a drop-up menu</h2>
+      <p>The panel only shows the two chosen spells. Tap one and a menu opens upward from it with all nine; tapping a spell fills that slot and closes the menu. Tap anywhere else to close it.</p>
+      <div class="phone" id="phoneA"></div>
+    </div>
+    <div class="col">
+      <h2>B: all spells always visible</h2>
+      <p>The two chosen spells sit in the first row, all nine spells are listed right under them. Tap a slot to choose which one you are changing, then tap a spell. Everything on one screen, but it takes more of the splash card.</p>
+      <div class="phone" id="phoneB"></div>
+    </div>
+  </div>
+</div>
+<script>
+  const V = "16.24.1";
+  const SPELLS = [
+    ["Flash", "SummonerFlash"], ["Ignite", "SummonerDot"], ["Heal", "SummonerHeal"], ["Barrier", "SummonerBarrier"], ["Cleanse", "SummonerBoost"],
+    ["Exhaust", "SummonerExhaust"], ["Ghost", "SummonerHaste"], ["Smite", "SummonerSmite"], ["Teleport", "SummonerTeleport"],
+  ];
+  const icon = (id) => `https://ddragon.leagueoflegends.com/cdn/${V}/img/spell/${id}.png`;
+  const shell = `
+    <div class="status"></div>
+    <div class="top"><div class="ring">14</div><div><div class="l">Pick phase</div><div class="t">Waiting for others</div></div></div>
+    <div class="boxes"><span>YOUR BANS</span><span style="margin-left:auto">ENEMY BANS</span></div>
+    <div class="teams"><div><b></b><b></b><b class="me"></b><b></b><b></b></div><div><b></b><b></b><b></b><b></b><b></b></div></div>`;
+  const card = `<div class="card"><div class="cap"><div class="lab">LOCKED IN</div><div class="nm">Ahri</div><div class="tt">the Nine-Tailed Fox</div></div></div>`;
+  const runes = `<div class="tiles"><div class="tile"><b>Runes</b><span>Soon</span></div></div>`;
+  const KEYS = { DF: ["D", "F"], QSpace: ["Q", "Space"], "12": ["1", "2"] };
+  let keys = "DF";
+  const state = { A: { slots: ["Flash", "Ignite"], sheet: null }, B: { slots: ["Flash", "Ignite"], active: 0 } };
+  const find = (n) => SPELLS.find((s) => s[0] === n);
+
+  function choose(v, slot, name) {
+    const s = state[v].slots;
+    if (s[1 - slot] === name) { [s[0], s[1]] = [s[1], s[0]]; toast(v, "Swapped " + s[0] + " and " + s[1]); }
+    else s[slot] = name;
+  }
+  function toast(v, text) {
+    const t = document.querySelector("#phone" + v + " .toast"); if (!t) return;
+    t.textContent = text; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1400);
+  }
+  const slotBtn = (v, i, on) => `<button class="slot ${on ? "on" : ""}" data-v="${v}" data-slot="${i}" style="background-image:url(${icon(find(state[v].slots[i])[1])})"><kbd>${KEYS[keys][i]}</kbd></button>`;
+
+  function renderA() {
+    const st = state.A;
+    const menu = st.sheet === null ? "" : `<div class="menu s${st.sheet}"><h4>${st.sheet === 0 ? "First spell" : "Second spell"} (${KEYS[keys][st.sheet]})</h4>
+      <div class="grid">${SPELLS.map(([n, id]) => `<button class="sp ${st.slots[st.sheet] === n ? "on" : ""}" data-v="A" data-name="${n}"><i style="background-image:url(${icon(id)})"></i><em>${n}</em>${st.slots[1 - st.sheet] === n ? "<s>OTHER</s>" : ""}</button>`).join("")}</div></div>`;
+    document.getElementById("phoneA").innerHTML = shell + `<div class="loadout">${card}
+      <div class="spells"><label>Summoner spells</label>${slotBtn("A", 0, st.sheet === 0)}${slotBtn("A", 1, st.sheet === 1)}${menu}</div>${runes}</div>
+      <div class="toast"></div>`;
+  }
+  function renderB() {
+    const st = state.B;
+    document.getElementById("phoneB").innerHTML = shell + `<div class="loadout">
+      <div class="card" style="min-height:90px;flex:1"><div class="cap"><div class="lab">LOCKED IN</div><div class="nm" style="font-size:24px">Ahri</div></div></div>
+      <div class="spells"><label>Summoner spells</label>${slotBtn("B", 0, st.active === 0)}${slotBtn("B", 1, st.active === 1)}</div>
+      <div class="grid">${SPELLS.map(([n, id]) => `<button class="sp ${st.slots.includes(n) ? "on" : ""}" data-v="B" data-name="${n}"><i style="background-image:url(${icon(id)})"></i><em>${n}</em>${st.slots[0] === n ? `<s>${KEYS[keys][0]}</s>` : st.slots[1] === n ? `<s>${KEYS[keys][1]}</s>` : ""}</button>`).join("")}</div>
+      ${runes}</div><div class="toast"></div>`;
+  }
+  const render = () => { renderA(); renderB(); };
+
+  document.addEventListener("click", (e) => {
+    const slot = e.target.closest(".slot");
+    if (slot) { const v = slot.dataset.v, i = Number(slot.dataset.slot); if (v === "A") state.A.sheet = i; else state.B.active = i; return render(); }
+    const sp = e.target.closest(".sp");
+    if (sp) {
+      const v = sp.dataset.v;
+      if (v === "A") { choose("A", state.A.sheet, sp.dataset.name); state.A.sheet = null; }
+      else { choose("B", state.B.active, sp.dataset.name); state.B.active = 1 - state.B.active; }
+      return render();
+    }
+    const kb = e.target.closest("[data-keys]");
+    if (kb) { keys = kb.dataset.keys; document.querySelectorAll(".keys button").forEach((b) => b.classList.toggle("on", b === kb)); return render(); }
+    if (state.A.sheet !== null && !e.target.closest(".menu")) { state.A.sheet = null; render(); }
+  });
+  render();
+</script>
+</body>
+</html>

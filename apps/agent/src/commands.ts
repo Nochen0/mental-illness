@@ -10,6 +10,7 @@ import {
   translateOwnedChampionIds,
   translateReadyCheck,
   translateRunePages,
+  translateSpellKeys,
 } from "./lcu/translate";
 import type { Logger } from "./log";
 import type { AgentStore } from "./state/store";
@@ -87,6 +88,9 @@ export class CommandHandler {
       }
       case "listChampions":
         return this.listChampions(api, command.kind);
+      case "getSpellKeys":
+        // best effort: when the settings cannot be read the phone just shows no key labels
+        return { ok: true, data: { kind: "spellKeys", keys: translateSpellKeys(await api.getInputSettings().catch(() => null)) } };
       case "listRunePages": {
         const pages = translateRunePages(await api.getRunePages());
         return pages ? { ok: true, data: { kind: "runePages", pages } } : fail("lcuError");
