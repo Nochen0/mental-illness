@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
+import { banSlots, canSelect, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -57,6 +57,20 @@ describe("focusOf", () => {
     expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
     expect(focusOf(cs({ phase: "finalization" }))).toEqual({ kind: "other", label: "Final picks" });
     expect(focusOf(cs({}))).toEqual({ kind: "other", label: "Champ select" });
+  });
+});
+
+describe("lockedPickId", () => {
+  test("is my champion once my pick is completed, in any phase after", () => {
+    const done = { ...action("pick", "completed"), championId: 236 };
+    expect(lockedPickId(cs({ myActions: [action("ban", "completed"), done] }))).toBe(236);
+    expect(lockedPickId(cs({ phase: "finalization", myActions: [done] }))).toBe(236);
+  });
+  test("is null while my pick is pending, in progress, or when nothing is known", () => {
+    expect(lockedPickId(cs({ myActions: [action("pick", "pending")] }))).toBeNull();
+    expect(lockedPickId(cs({ myActions: [action("pick", "inProgress")] }))).toBeNull();
+    expect(lockedPickId(cs({ myActions: [{ ...action("ban", "completed"), championId: 55 }] }))).toBeNull();
+    expect(lockedPickId(cs({ myActions: [action("pick", "completed")] }))).toBeNull();
   });
 });
 
