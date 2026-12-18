@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { LcuApi } from "../src/lcu/api";
+import { LcuAuthError, LcuHttp, LcuHttpError, LcuUnavailableError } from "../src/lcu/rest";
+import { translateChampionIds, translateOwnedChampionIds, translateRunePages } from "../src/lcu/translate";
+import { MockLcu, OWNED_COUNT } from "../mock/server";
+
+let mock: MockLcu;
+const api = (password = mock.password, port = mock.port) =>
+  new LcuApi(new LcuHttp({ port, password, source: "lockfile" }));
+
+beforeEach(async () => {
+  mock = new MockLcu();
+  await mock.start();
+});
+afterEach(() => mock.stop());
+
+describe("LcuHttp", () => {
+  test("talks TLS to a self-signed loopback server with basic auth", async () => {
+    expect(await api().getPhase()).toBe("None");
+  });
+
+  test("a wrong password is an auth error", async () => {
+    await expect(api("nope").getPhase()).rejects.toBeInstanceOf(LcuAuthError);
+  });
+
+  test("a dead port is an unavailable error", async () => {
+    const port = mock.port;
+    mock.stop();
+    await expect(api(mock.password, port).getPhase()).rejects.toBeInstanceOf(LcuUnavailableError);
+  });
+});
+
+describe("reads", () => {
+  test("session and ready check are null outside their phases", async () => {
+    expect(await api().getChampSelectSession()).toBeNull();
+    expect(await api().getReadyCheck()).toBeNull();
+  });
+
+  test("owned champions are not available until the client has loaded them", async () => {
+    mock.ownedReady = false;
+    expect(await api().getOwnedChampions()).toBeNull();
+    mock.ownedReady = true;
+    expect(translateOwnedChampionIds(await api().getOwnedChampions())).toHaveLength(OWNED_COUNT);
+  });
+
+  test("champion id lists parse, including the [-1] the client sends for bannable", async () => {
+    mock.startChampSelect();
+    expect(translateChampionIds(await api().getBannableChampionIds())).toEqual([-1]);
+    expect(translateChampionIds(await api().getPickableChampionIds())).toHaveLength(OWNED_COUNT);
+  });
+});
+
+describe("writes", () => {
+  test("fail with LcuHttpError outside a draft", async () => {
+    await expect(api().hoverAction(2, 119)).rejects.toBeInstanceOf(LcuHttpError);
+    await expect(api().acceptReadyCheck()).rejects.toBeInstanceOf(LcuHttpError);
+  });
+
+  test("hover then lock a ban", async () => {
+    mock.startChampSelect();
+    mock.beginBanPick();
+    await api().hoverAction(2, 119);
+    expect(mock.localAction("ban")).toMatchObject({ championId: 119, completed: false });
+    await api().completeAction(2);
+    expect(mock.localAction("ban")).toMatchObject({ championId: 119, completed: true, isInProgress: false });
+  });
+
+  test("lockIn sends a patch and then a complete", async () => {
+    mock.startChampSelect();
+    await api().lockIn(2, 119);
+    expect(mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
+      "PATCH /lol-champ-select/v1/session/actions/2",
+      "POST /lol-champ-select/v1/session/actions/2/complete",
+    ]);
+  });
+
+  test("the mock refuses a pick that is not in progress, someone else's action, and a taken champion", async () => {
+    mock.startChampSelect();
+    await expect(api().hoverAction(14, 236)).rejects.toMatchObject({ status: 500 });
+    await expect(api().hoverAction(3, 236)).rejects.toMatchObject({ status: 500 });
+    mock.botBans();
+    await expect(api().lockIn(2, 100)).rejects.toMatchObject({ status: 500 });
+  });
+
+  test("spells", async () => {
+    mock.startChampSelect();
+    await api().setSpells(4, 12);
+    expect(mock.session?.myTeam[2]).toMatchObject({ spell1Id: 4, spell2Id: 12 });
+  });
+});
+
+describe("runes", () => {
+  const page = { name: "mid", primaryStyleId: 8100, subStyleId: 8300, selectedPerkIds: [1, 2, 3, 4, 5, 6, 7, 8, 9] };
+
+  test("lists pages", async () => {
+    const pages = translateRunePages(await api().getRunePages());
+    expect(pages?.map((p) => p.id)).toEqual([1001, 1002, 1003]);
+    expect(pages?.filter((p) => p.isCurrent)).toHaveLength(1);
+  });
+
+  test("selects a page", async () => {
+    await api().selectRunePage(1002);
+    expect(translateRunePages(await api().getRunePages())?.find((p) => p.isCurrent)?.id).toBe(1002);
+  });
+
+  test("a full page list refuses a new page until one is deleted", async () => {
+    await expect(api().createRunePage(page)).rejects.toMatchObject({ status: 400 });
+    await api().deleteRunePage(1003);
+    await api().createRunePage(page);
+    const pages = translateRunePages(await api().getRunePages());
+    expect(pages).toHaveLength(3);
+    expect(pages?.find((p) => p.isCurrent)?.name).toBe("mid");
+  });
+
+  test("updates a page in place", async () => {
+    await api().updateRunePage(1001, { ...page, name: "renamed" });
+    expect(translateRunePages(await api().getRunePages())?.[0]?.name).toBe("renamed");
+  });
+});

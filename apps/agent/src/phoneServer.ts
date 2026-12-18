@@ -1,0 +1,178 @@
+import {
+  encodeServerMessage,
+  PAIR_PATH,
+  PairRequest,
+  parseClientMessage,
+  PROTOCOL_VERSION,
+  type PairResponse,
+  type ServerMessage,
+} from "@mental-illness/protocol";
+import type { CommandHandler } from "./commands";
+import type { DeviceStore } from "./config/devices";
+import type { FailureLimiter } from "./limiter";
+import type { Logger } from "./log";
+import type { PairingManager } from "./pairing";
+import type { AgentStore } from "./state/store";
+
+export const DEFAULT_AUTH_TIMEOUT_MS = 2000;
+const MAX_MESSAGE_BYTES = 16 * 1024;
+const MAX_PAIR_BODY_BYTES = 4096;
+
+type SocketData = {
+  ip: string;
+  deviceId: string | null;
+  seq: number;
+  timer: ReturnType<typeof setTimeout> | null;
+  unsubscribe: (() => void) | null;
+};
+
+export type PhoneServerOptions = {
+  port: number;
+  store: AgentStore;
+  devices: DeviceStore;
+  pairing: PairingManager;
+  commands: CommandHandler;
+  limiter: FailureLimiter;
+  logger: Logger;
+  resyncLcu: () => Promise<void>;
+  authTimeoutMs?: number;
+};
+
+// Phones talk to this: POST /pair to get a token, then a WebSocket whose first message must be auth.
+export function startPhoneServer(opts: PhoneServerOptions) {
+  const { store, devices, pairing, commands, limiter, logger } = opts;
+  const authTimeoutMs = opts.authTimeoutMs ?? DEFAULT_AUTH_TIMEOUT_MS;
+  const sockets = new Set<Bun.ServerWebSocket<SocketData>>();
+
+  const send = (ws: Bun.ServerWebSocket<SocketData>, message: ServerMessage): void => {
+    // 0 means the message was dropped: the phone would miss an event, so it is cut off and reconnects with a fresh snapshot
+    if (ws.send(encodeServerMessage(message)) === 0) ws.close(1013, "overloaded");
+  };
+
+  const clearAuthTimer = (ws: Bun.ServerWebSocket<SocketData>) => {
+    if (ws.data.timer) clearTimeout(ws.data.timer);
+    ws.data.timer = null;
+  };
+
+  const sendSnapshot = (ws: Bun.ServerWebSocket<SocketData>) =>
+    send(ws, { type: "state", seq: ws.data.seq, state: store.current });
+
+  async function authenticate(ws: Bun.ServerWebSocket<SocketData>, message: { protocol: number; deviceId: string; token: string }) {
+    if (message.protocol !== PROTOCOL_VERSION) {
+      send(ws, { type: "authResult", ok: false, reason: "badVersion", protocol: PROTOCOL_VERSION });
+      ws.close(1008, "bad version");
+      return;
+    }
+    if (limiter.blocked(ws.data.ip) || !devices.verify(message.deviceId, message.token)) {
+      limiter.fail(ws.data.ip);
+      send(ws, { type: "authResult", ok: false, reason: "badCredentials", protocol: PROTOCOL_VERSION });
+      ws.close(1008, "unauthorized");
+      return;
+    }
+    clearAuthTimer(ws);
+    ws.data.deviceId = message.deviceId;
+    send(ws, { type: "authResult", ok: true, protocol: PROTOCOL_VERSION });
+    // the client may have changed while nobody watched: re-read it, then snapshot and subscribe in the same tick
+    await opts.resyncLcu().catch(() => {});
+    if (!sockets.has(ws)) return;
+    ws.data.seq = 0;
+    sendSnapshot(ws);
+    ws.data.unsubscribe = store.subscribe((events) => {
+      for (const event of events) {
+        ws.data.seq += 1;
+        send(ws, { type: "event", seq: ws.data.seq, event });
+      }
+    });
+  }
+
+  async function handlePair(req: Request, ip: string): Promise<Response> {
+    if (limiter.blocked(ip)) return new Response("too many attempts", { status: 429 });
+    const declared = Number(req.headers.get("content-length") ?? 0);
+    if (declared > MAX_PAIR_BODY_BYTES) return new Response("too large", { status: 413 });
+    let body: unknown;
+    try {
+      const text = await req.text();
+      if (text.length > MAX_PAIR_BODY_BYTES) return new Response("too large", { status: 413 });
+      body = JSON.parse(text);
+    } catch {
+      return new Response("bad request", { status: 400 });
+    }
+    const parsed = PairRequest.safeParse(body);
+    if (!parsed.success) return new Response("bad request", { status: 400 });
+    if (!pairing.attempt(parsed.data.secret)) {
+      limiter.fail(ip);
+      logger.warn("pairing attempt rejected", { ip });
+      return new Response("pairing not available", { status: 403 });
+    }
+    const { deviceId, token } = await devices.add(parsed.data.deviceName);
+    logger.info("device paired", { deviceId, name: parsed.data.deviceName });
+    const response: PairResponse = { protocol: PROTOCOL_VERSION, deviceId, token };
+    return Response.json(response);
+  }
+
+  const server = Bun.serve<SocketData>({
+    port: opts.port,
+    hostname: "0.0.0.0",
+    async fetch(req, srv) {
+      const ip = srv.requestIP(req)?.address ?? "unknown";
+      const url = new URL(req.url);
+      if (req.method === "POST" && url.pathname === PAIR_PATH) return handlePair(req, ip);
+      if (url.pathname === "/" && srv.upgrade(req, { data: { ip, deviceId: null, seq: 0, timer: null, unsubscribe: null } })) return;
+      return new Response("not found", { status: 404 });
+    },
+    websocket: {
+      maxPayloadLength: MAX_MESSAGE_BYTES,
+      open(ws) {
+        sockets.add(ws);
+        ws.data.timer = setTimeout(() => {
+          if (ws.data.deviceId !== null) return;
+          send(ws, { type: "authResult", ok: false, reason: "timeout", protocol: PROTOCOL_VERSION });
+          ws.close(1008, "auth timeout");
+        }, authTimeoutMs);
+      },
+      async message(ws, raw) {
+        const parsed = parseClientMessage(typeof raw === "string" ? raw : raw.toString());
+        if (ws.data.deviceId === null) {
+          if (!parsed.ok || parsed.message.type !== "auth") {
+            limiter.fail(ws.data.ip);
+            ws.close(1008, "auth required");
+            return;
+          }
+          await authenticate(ws, parsed.message);
+          return;
+        }
+        if (!parsed.ok) {
+          ws.close(1003, "invalid message");
+          return;
+        }
+        const message = parsed.message;
+        if (message.type === "auth") return;
+        if (message.type === "resync") {
+          if (ws.data.unsubscribe) sendSnapshot(ws);
+          return;
+        }
+        const result = await commands.run(message.command);
+        send(ws, { type: "commandResult", id: message.id, ...result });
+      },
+      close(ws) {
+        clearAuthTimer(ws);
+        ws.data.unsubscribe?.();
+        sockets.delete(ws);
+      },
+    },
+  });
+
+  const offRevoked = devices.onRevoked((ids) => {
+    for (const ws of sockets) if (ws.data.deviceId && ids.includes(ws.data.deviceId)) ws.close(1008, "revoked");
+  });
+
+  return {
+    port: server.port as number,
+    connectionCount: () => sockets.size,
+    stop() {
+      offRevoked();
+      for (const ws of sockets) ws.close(1001, "shutting down");
+      server.stop(true);
+    },
+  };
+}

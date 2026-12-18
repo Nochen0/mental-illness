@@ -1,0 +1,505 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Server, ServerWebSocket } from "bun";
+
+// Mock League client. Shapes follow what a recorded ranked draft looked like; anything marked "assumed" was
+// never seen from the real client (error bodies, page cap, rune write bodies) and is a guess.
+
+export const CS_URI = "/lol-champ-select/v1/session";
+export const TEAM_BUILDER_URI = "/lol-lobby-team-builder/champ-select/v1/session";
+export const PHASE_URI = "/lol-gameflow/v1/gameflow-phase";
+export const READY_URI = "/lol-matchmaking/v1/ready-check";
+
+const TLS_DIR = join(import.meta.dir, "tls");
+const POSITIONS = ["utility", "top", "bottom", "middle", "jungle"];
+const MAX_RUNE_PAGES = 3;
+
+// internals are deliberately loose: the agent's zod schemas are what is under test
+type Obj = Record<string, any>;
+
+export type MockOptions = { password?: string; localCell?: number; queueId?: number; ownedReady?: boolean };
+export type WriteRecord = { method: string; path: string; body: unknown; status: number };
+
+const json = (data: unknown, status = 200) => Response.json(data, { status });
+const empty = () => new Response(null, { status: 204 });
+const fail = (status: number, message: string) =>
+  json({ errorCode: "RPC_ERROR", httpStatus: status, implementationDetails: {}, message }, status);
+
+function buildSession(local: number, queueId: number): Obj {
+  const act = (id: number, cell: number, type: string, over: Obj = {}): Obj => ({
+    id,
+    actorCellId: cell,
+    type,
+    championId: 0,
+    completed: false,
+    isInProgress: false,
+    isAllyAction: cell >= 0 && cell < 5,
+    pickTurn: 0,
+    duration: 0,
+    ...over,
+  });
+  const player = (cell: number): Obj => ({
+    cellId: cell,
+    championId: 0,
+    championPickIntent: 0,
+    assignedPosition: cell < 5 ? POSITIONS[cell] : "",
+    spell1Id: 4,
+    spell2Id: 14,
+    gameName: cell === local ? "Me" : "",
+    tagLine: cell === local ? "EUW" : "",
+    nameVisibilityType: cell === local ? "UNHIDDEN" : "HIDDEN",
+    team: cell < 5 ? 1 : 2,
+  });
+  return {
+    localPlayerCellId: local,
+    queueId,
+    isCustomGame: false,
+    disallowBanningTeammateHoveredChampions: true,
+    hasSimultaneousBans: true,
+    hasSimultaneousPicks: false,
+    allowDuplicatePicks: false,
+    benchEnabled: false,
+    counter: 0,
+    bans: { myTeamBans: [], theirTeamBans: [], numBans: 0 },
+    trades: [],
+    pickOrderSwaps: [],
+    positionSwaps: [],
+    benchChampions: [],
+    actions: [
+      Array.from({ length: 10 }, (_, i) => act(i, i, "ban", { isInProgress: true })),
+      [act(102, -1, "ten_bans_reveal")],
+      [act(10, 0, "pick")],
+      [act(11, 5, "pick"), act(12, 6, "pick")],
+      [act(13, 1, "pick"), act(14, 2, "pick")],
+      [act(15, 7, "pick"), act(16, 8, "pick")],
+      [act(17, 3, "pick"), act(18, 4, "pick")],
+      [act(19, 9, "pick")],
+    ],
+    myTeam: [0, 1, 2, 3, 4].map(player),
+    theirTeam: [5, 6, 7, 8, 9].map(player),
+    timer: { phase: "PLANNING", adjustedTimeLeftInPhase: 12000, totalTimeInPhase: 12000, isInfinite: false, internalNowInEpochMs: Date.now() },
+  };
+}
+
+const initialPages = (): Obj[] =>
+  [1001, 1002, 1003].map((id, i) => ({
+    id,
+    name: `Page ${i + 1}`,
+    primaryStyleId: 8000,
+    subStyleId: 8300,
+    selectedPerkIds: [8005, 8009, 9103, 8014, 8345, 8304, 5005, 5008, 5001],
+    current: i === 0,
+    isActive: i === 0,
+    isValid: true,
+    isEditable: true,
+    isDeletable: true,
+  }));
+
+// the account owns champions 1..120 out of a pool of 172: picks need ownership, bans do not
+export const OWNED_COUNT = 120;
+export const POOL_COUNT = 172;
+const OWNED = Array.from({ length: OWNED_COUNT }, (_, i) => ({ id: i + 1, name: `Champion ${i + 1}`, freeToPlay: false, ownership: { owned: true } }));
+// the real payload of all-grid-champions is unknown; this guesses an array of objects with an id
+const POOL = Array.from({ length: POOL_COUNT }, (_, i) => ({ id: i + 1, name: `Champion ${i + 1}` }));
+
+export class MockLcu {
+  password: string;
+  port = 0;
+  phase = "None";
+  readyCheck: Obj | null = null;
+  session: Obj | null = null;
+  pages: Obj[] = initialPages();
+  ownedReady: boolean;
+  readonly writes: WriteRecord[] = [];
+  readonly localCell: number;
+  private readonly queueId: number;
+  private nextPageId = 2000;
+  private server: Server<undefined> | null = null;
+  private readonly subscribers = new Set<ServerWebSocket<undefined>>();
+  private readonly hiddenBans = new Map<number, number>();
+  private waiters: Array<() => void> = [];
+
+  constructor(opts: MockOptions = {}) {
+    this.password = opts.password ?? "mock-password";
+    this.localCell = opts.localCell ?? 2;
+    this.queueId = opts.queueId ?? 420;
+    this.ownedReady = opts.ownedReady ?? true;
+  }
+
+  async start(): Promise<void> {
+    this.server = Bun.serve<undefined>({
+      port: 0,
+      hostname: "127.0.0.1",
+      tls: { cert: Bun.file(join(TLS_DIR, "cert.pem")), key: Bun.file(join(TLS_DIR, "key.pem")) },
+      fetch: (req, server) => this.handle(req, server),
+      websocket: {
+        message: (ws, message) => {
+          try {
+            const frame = JSON.parse(String(message));
+            if (Array.isArray(frame) && frame[0] === 5 && frame[1] === "OnJsonApiEvent") this.subscribers.add(ws);
+          } catch {
+            // ignore junk
+          }
+        },
+        close: (ws) => {
+          this.subscribers.delete(ws);
+        },
+      },
+    });
+    this.port = this.server.port ?? 0;
+  }
+
+  stop(): void {
+    this.server?.stop(true);
+    this.server = null;
+    this.subscribers.clear();
+  }
+
+  // a client restart: new port, new password, every socket dropped
+  async restart(password: string): Promise<void> {
+    this.stop();
+    this.password = password;
+    await this.start();
+  }
+
+  async writeLockfile(path: string): Promise<void> {
+    await writeFile(path, `LeagueClient:${process.pid}:${this.port}:${this.password}:https`);
+  }
+
+  emit(uri: string, eventType: "Create" | "Update" | "Delete", data: unknown): void {
+    const frame = JSON.stringify([8, "OnJsonApiEvent", { data, eventType, uri }]);
+    for (const ws of this.subscribers) ws.send(frame);
+  }
+
+  waitFor(predicate: () => boolean, timeoutMs = 5000): Promise<boolean> {
+    if (predicate()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const check = () => {
+        if (!predicate()) return;
+        cleanup();
+        resolve(true);
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve(false);
+      }, timeoutMs);
+      const cleanup = () => {
+        clearTimeout(timer);
+        this.waiters = this.waiters.filter((w) => w !== check);
+      };
+      this.waiters.push(check);
+    });
+  }
+
+  private notify(): void {
+    for (const waiter of [...this.waiters]) waiter();
+  }
+
+  // the client publishes every session change on both URIs
+  private emitSession(eventType: "Create" | "Update" | "Delete"): void {
+    const session = this.session;
+    if (!session) return;
+    session.counter += 1;
+    session.timer.internalNowInEpochMs = Date.now();
+    for (const uri of [TEAM_BUILDER_URI, CS_URI]) this.emit(uri, eventType, structuredClone(session));
+    this.notify();
+  }
+
+  private setPhase(phase: string): void {
+    this.phase = phase;
+    this.emit(PHASE_URI, "Update", phase);
+    this.notify();
+  }
+
+  // ---- scripted draft: each method is one observable step ----
+
+  enterLobby(): void {
+    this.setPhase("Lobby");
+  }
+
+  startSearch(): void {
+    this.setPhase("Matchmaking");
+  }
+
+  foundMatch(): void {
+    this.readyCheck = { state: "InProgress", playerResponse: "None", timer: 0, dodgeWarning: "None", declinerIds: [], suppressUx: false };
+    this.setPhase("ReadyCheck");
+    this.emit(READY_URI, "Update", { ...this.readyCheck });
+  }
+
+  tickReadyCheck(): void {
+    if (!this.readyCheck) return;
+    this.readyCheck.timer += 1;
+    this.emit(READY_URI, "Update", { ...this.readyCheck });
+  }
+
+  botsAccept(): void {
+    if (!this.readyCheck) return;
+    this.readyCheck.state = "EveryoneReady";
+    this.emit(READY_URI, "Update", { ...this.readyCheck });
+    this.readyCheck = null;
+    this.emit(READY_URI, "Delete", null);
+    this.notify();
+  }
+
+  startChampSelect(): void {
+    this.hiddenBans.clear();
+    this.session = buildSession(this.localCell, this.queueId);
+    this.emitSession("Create");
+    this.setPhase("ChampSelect");
+  }
+
+  setTimer(phase: string, ms: number): void {
+    const session = this.session;
+    if (!session) return;
+    session.timer = { ...session.timer, phase, adjustedTimeLeftInPhase: ms, totalTimeInPhase: ms };
+    this.emitSession("Update");
+  }
+
+  beginBanPick(): void {
+    this.setTimer("BAN_PICK", 30000);
+  }
+
+  // a teammate previews a champion for their pick
+  botHover(cell: number, championId: number): void {
+    const player = this.findPlayer(cell);
+    if (!player) return;
+    player.championPickIntent = championId;
+    this.emitSession("Update");
+  }
+
+  // allies lock visibly; enemy bans stay hidden (completed false, championId 0) until finishBans
+  botBans(): void {
+    const session = this.session;
+    if (!session) return;
+    for (const ban of session.actions[0] as Obj[]) {
+      if (ban.actorCellId === this.localCell) continue;
+      const champion = 100 + ban.actorCellId;
+      if (ban.isAllyAction) Object.assign(ban, { championId: champion, completed: true, isInProgress: false });
+      else this.hiddenBans.set(ban.actorCellId, champion);
+      this.emitSession("Update");
+    }
+  }
+
+  // the ban timer ends: unlocked bans complete (enemy ones reveal their champion) and the reveal begins
+  finishBans(): void {
+    const session = this.session;
+    if (!session) return;
+    for (const ban of session.actions[0] as Obj[]) {
+      if (ban.completed) continue;
+      Object.assign(ban, { championId: this.hiddenBans.get(ban.actorCellId) ?? ban.championId, completed: true, isInProgress: false });
+    }
+    session.actions[1][0].isInProgress = true;
+    this.emitSession("Update");
+  }
+
+  endReveal(): void {
+    const session = this.session;
+    if (!session) return;
+    Object.assign(session.actions[1][0], { isInProgress: false, completed: true });
+    this.emitSession("Update");
+  }
+
+  startPickRound(round: number): void {
+    const group = this.session?.actions[2 + round] as Obj[] | undefined;
+    if (!group) return;
+    for (const pick of group) pick.isInProgress = true;
+    this.emitSession("Update");
+  }
+
+  botPicks(round: number): void {
+    const session = this.session;
+    const group = session?.actions[2 + round] as Obj[] | undefined;
+    if (!session || !group) return;
+    for (const pick of group) {
+      if (pick.actorCellId === this.localCell || pick.completed) continue;
+      const champion = 150 + pick.actorCellId;
+      Object.assign(pick, { championId: champion, completed: true, isInProgress: false });
+      this.findPlayer(pick.actorCellId)!.championId = champion;
+      this.emitSession("Update");
+    }
+  }
+
+  pickRoundDone(round: number): boolean {
+    const group = this.session?.actions[2 + round] as Obj[] | undefined;
+    return !!group && group.every((a) => a.completed);
+  }
+
+  toFinalization(): void {
+    this.setTimer("FINALIZATION", 30000);
+  }
+
+  startGame(): void {
+    this.setTimer("GAME_STARTING", 0);
+    this.emitSession("Delete");
+    this.session = null;
+    this.setPhase("GameStart");
+    this.setPhase("InProgress");
+  }
+
+  // someone dodged in champ select: the session ends and the queue restarts
+  dodge(): void {
+    this.emitSession("Delete");
+    this.session = null;
+    this.setPhase("Matchmaking");
+  }
+
+  // the local player ran out of time without acting
+  expireAccept(): void {
+    if (this.readyCheck?.playerResponse === "None") this.accept();
+  }
+
+  expireLocal(type: "ban" | "pick"): void {
+    const action = this.localAction(type);
+    if (!action || action.completed || !action.isInProgress) return;
+    Object.assign(action, { championId: action.championId > 0 ? action.championId : 190 + this.localCell, completed: true, isInProgress: false });
+    if (type === "pick") Object.assign(this.findPlayer(this.localCell)!, { championId: action.championId, championPickIntent: 0 });
+    this.emitSession("Update");
+  }
+
+  localAction(type: "ban" | "pick"): Obj | undefined {
+    return (this.session?.actions as Obj[][] | undefined)?.flat().find((a) => a.actorCellId === this.localCell && a.type === type);
+  }
+
+  // ---- HTTP ----
+
+  private findPlayer(cell: number): Obj | undefined {
+    return [...(this.session?.myTeam ?? []), ...(this.session?.theirTeam ?? [])].find((p: Obj) => p.cellId === cell);
+  }
+
+  private async handle(req: Request, server: Server<undefined>): Promise<Response | undefined> {
+    const expected = "Basic " + Buffer.from(`riot:${this.password}`).toString("base64");
+    if (req.headers.get("authorization") !== expected) return json({ errorCode: "UNAUTHORIZED", httpStatus: 401 }, 401);
+    const path = new URL(req.url).pathname;
+    if (path === "/" && req.headers.get("upgrade")?.toLowerCase() === "websocket") {
+      return server.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+    }
+    let body: unknown;
+    const text = req.method === "GET" ? "" : await req.text();
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
+    }
+    const res = this.route(req.method, path, body);
+    if (req.method !== "GET") this.writes.push({ method: req.method, path, body, status: res.status });
+    return res;
+  }
+
+  private route(method: string, path: string, body: unknown): Response {
+    const key = `${method} ${path}`;
+    if (key === `GET ${PHASE_URI}`) return json(this.phase);
+    if (key === `GET ${READY_URI}`) return this.readyCheck ? json(this.readyCheck) : fail(404, "Not attached to a matchmaking queue.");
+    if (key === `POST ${READY_URI}/accept`) return this.accept();
+    if (key === `GET ${CS_URI}`) return this.session ? json(this.session) : fail(404, "No active delegate");
+    if (key === "GET /lol-champ-select/v1/pickable-champion-ids") return this.session ? json(OWNED.map((c) => c.id)) : fail(404, "No active delegate");
+    // the real client answered [-1] to this most of the time
+    if (key === "GET /lol-champ-select/v1/bannable-champion-ids") return this.session ? json([-1]) : fail(404, "No active delegate");
+    if (key === "GET /lol-champ-select/v1/all-grid-champions") return this.session ? json(POOL) : fail(404, "No active delegate");
+    if (key === "GET /lol-champions/v1/owned-champions-minimal") {
+      return this.ownedReady ? json(OWNED) : fail(404, "Champion data has not yet been received.");
+    }
+    if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSpells(body);
+
+    const action = /^(PATCH|POST) \/lol-champ-select\/v1\/session\/actions\/(\d+)(\/complete)?$/.exec(key);
+    if (action) return this.actOn(action[1]!, Number(action[2]), action[3] !== undefined, body);
+
+    return this.perks(method, path, body) ?? fail(404, `Unknown endpoint ${key}`);
+  }
+
+  private accept(): Response {
+    if (!this.readyCheck || this.readyCheck.playerResponse !== "None") return fail(500, "Not in a ready check"); // assumed
+    this.readyCheck.playerResponse = "Accepted";
+    this.emit(READY_URI, "Update", { ...this.readyCheck });
+    this.notify();
+    return empty();
+  }
+
+  private actOn(method: string, actionId: number, complete: boolean, body: unknown): Response {
+    const session = this.session;
+    if (!session) return fail(404, "No active delegate");
+    const action = (session.actions as Obj[][]).flat().find((a) => a.id === actionId);
+    // error statuses and messages below are assumed
+    if (!action) return fail(404, "Unknown action");
+    if (action.actorCellId !== this.localCell) return fail(500, "Not your action");
+    if (!action.isInProgress || action.completed) return fail(500, "Action is not in progress");
+
+    if (!complete) {
+      const championId = (body as Obj | undefined)?.championId;
+      if (method !== "PATCH" || !Number.isInteger(championId) || championId <= 0) return fail(400, "Bad champion");
+      action.championId = championId;
+      if (action.type === "pick") this.findPlayer(this.localCell)!.championPickIntent = championId;
+      this.emitSession("Update");
+      return empty();
+    }
+
+    const champion = action.championId;
+    const taken = (session.actions as Obj[][]).flat().some((a) => a.completed && a.championId === champion && champion > 0);
+    if (champion <= 0 || taken) return fail(500, "Champion not available");
+    if (action.type === "pick" && champion > OWNED_COUNT) return fail(500, "Champion not owned"); // assumed
+    if (action.type === "ban" && champion > POOL_COUNT) return fail(500, "Unknown champion"); // assumed
+    const teammateHovered = (session.myTeam as Obj[]).some((p) => p.cellId !== this.localCell && p.championPickIntent === champion);
+    if (action.type === "ban" && session.disallowBanningTeammateHoveredChampions && teammateHovered) {
+      return fail(500, "Champion is hovered by a teammate"); // assumed
+    }
+    Object.assign(action, { completed: true, isInProgress: false });
+    if (action.type === "pick") Object.assign(this.findPlayer(this.localCell)!, { championId: champion, championPickIntent: 0 });
+    this.emitSession("Update");
+    return empty();
+  }
+
+  private setSpells(body: unknown): Response {
+    const me = this.session && this.findPlayer(this.localCell);
+    const { spell1Id, spell2Id } = (body ?? {}) as Obj;
+    if (!this.session || !me) return fail(404, "No active delegate");
+    if (!Number.isInteger(spell1Id) || !Number.isInteger(spell2Id)) return fail(400, "Bad spells");
+    Object.assign(me, { spell1Id, spell2Id });
+    this.emitSession("Update");
+    return empty();
+  }
+
+  private perks(method: string, path: string, body: unknown): Response | null {
+    const current = () => this.pages.find((p) => p.current);
+    const publish = () => {
+      this.emit("/lol-perks/v1/pages", "Update", this.pages);
+      this.emit("/lol-perks/v1/currentpage", "Update", current() ?? null);
+      this.notify();
+    };
+    if (path === "/lol-perks/v1/pages" && method === "GET") return json(this.pages);
+    if (path === "/lol-perks/v1/currentpage" && method === "GET") return current() ? json(current()) : fail(404, "No current page");
+    if (path === "/lol-perks/v1/currentpage" && method === "PUT") {
+      if (!this.pages.some((p) => p.id === body)) return fail(404, "Unknown page");
+      for (const p of this.pages) Object.assign(p, { current: p.id === body, isActive: p.id === body });
+      publish();
+      return empty();
+    }
+    if (path === "/lol-perks/v1/pages" && method === "POST") {
+      const page = body as Obj;
+      if (this.pages.length >= MAX_RUNE_PAGES) return fail(400, "Max pages reached"); // assumed cap
+      if (!Array.isArray(page?.selectedPerkIds) || page.selectedPerkIds.length !== 9) return fail(400, "Invalid page");
+      const created = { ...page, id: this.nextPageId++, isValid: true, isEditable: true, isDeletable: true, isActive: false, current: false };
+      if (page.current) for (const p of this.pages) Object.assign(p, { current: false, isActive: false });
+      this.pages.push(Object.assign(created, page.current ? { current: true, isActive: true } : {}));
+      publish();
+      return json(created);
+    }
+    const one = /^\/lol-perks\/v1\/pages\/(\d+)$/.exec(path);
+    if (one) {
+      const page = this.pages.find((p) => p.id === Number(one[1]));
+      if (!page) return fail(404, "Unknown page");
+      if (method === "PUT") {
+        Object.assign(page, body as Obj);
+        publish();
+        return json(page);
+      }
+      if (method === "DELETE") {
+        this.pages = this.pages.filter((p) => p !== page);
+        publish();
+        return empty();
+      }
+    }
+    return null;
+  }
+}

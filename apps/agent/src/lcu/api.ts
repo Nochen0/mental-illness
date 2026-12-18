@@ -1,0 +1,55 @@
+import type { RunePageInput } from "@mental-illness/protocol";
+import { LcuHttp, LcuHttpError } from "./rest";
+
+const CS = "/lol-champ-select/v1";
+const PERKS = "/lol-perks/v1";
+
+// reads return the raw body (or null when the client answers non-2xx, e.g. 404 outside of a draft);
+// writes throw LcuHttpError on non-2xx. Raw bodies are translated elsewhere.
+export class LcuApi {
+  constructor(private readonly http: LcuHttp) {}
+
+  private async read(path: string): Promise<unknown | null> {
+    const res = await this.http.request("GET", path);
+    return res.status >= 200 && res.status < 300 ? res.body : null;
+  }
+
+  private async write(method: string, path: string, body?: unknown): Promise<unknown> {
+    const res = await this.http.request(method, path, body);
+    if (res.status < 200 || res.status >= 300) throw new LcuHttpError(method, path, res.status, res.body);
+    return res.body;
+  }
+
+  getPhase = () => this.read("/lol-gameflow/v1/gameflow-phase");
+  getReadyCheck = () => this.read("/lol-matchmaking/v1/ready-check");
+  getChampSelectSession = () => this.read(`${CS}/session`);
+  getPickableChampionIds = () => this.read(`${CS}/pickable-champion-ids`);
+  getBannableChampionIds = () => this.read(`${CS}/bannable-champion-ids`);
+  getAllGridChampions = () => this.read(`${CS}/all-grid-champions`);
+  getOwnedChampions = () => this.read("/lol-champions/v1/owned-champions-minimal");
+  getRunePages = () => this.read(`${PERKS}/pages`);
+
+  acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
+
+  hoverAction = (actionId: number, championId: number) =>
+    this.write("PATCH", `${CS}/session/actions/${actionId}`, { championId });
+
+  completeAction = (actionId: number) => this.write("POST", `${CS}/session/actions/${actionId}/complete`);
+
+  async lockIn(actionId: number, championId: number): Promise<void> {
+    await this.hoverAction(actionId, championId);
+    await this.completeAction(actionId);
+  }
+
+  setSpells = (spell1Id: number, spell2Id: number) =>
+    this.write("PATCH", `${CS}/session/my-selection`, { spell1Id, spell2Id });
+
+  // the body is the bare page id
+  selectRunePage = (pageId: number) => this.write("PUT", `${PERKS}/currentpage`, pageId);
+
+  createRunePage = (page: RunePageInput) => this.write("POST", `${PERKS}/pages`, { ...page, current: true });
+
+  updateRunePage = (pageId: number, page: RunePageInput) => this.write("PUT", `${PERKS}/pages/${pageId}`, page);
+
+  deleteRunePage = (pageId: number) => this.write("DELETE", `${PERKS}/pages/${pageId}`);
+}

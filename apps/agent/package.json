@@ -1,0 +1,17 @@
+{
+  "name": "@mental-illness/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "bun src/main.ts",
+    "mock": "bun mock/run.ts"
+  },
+  "dependencies": {
+    "@mental-illness/protocol": "workspace:*",
+    "qrcode-generator": "^2.0.4",
+    "zod": "^3.23.8"
+  }
+}

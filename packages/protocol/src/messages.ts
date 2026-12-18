@@ -1,0 +1,133 @@
+import { z } from "zod";
+import { StateEvent } from "./events";
+import { AgentState, PROTOCOL_VERSION } from "./state";
+
+export const PAIR_PATH = "/pair";
+
+// what the pairing QR code carries; the phone posts the secret to pairUrl(url)
+export const PairingPayload = z.object({
+  v: z.literal(1),
+  url: z.string().regex(/^wss?:\/\//),
+  secret: z.string().min(1),
+});
+export type PairingPayload = z.infer<typeof PairingPayload>;
+
+export const pairUrl = (wsUrl: string): string => wsUrl.replace(/^ws/, "http").replace(/\/+$/, "") + PAIR_PATH;
+
+export const PairRequest = z.object({
+  secret: z.string().min(1),
+  deviceName: z.string().min(1).max(64),
+});
+export type PairRequest = z.infer<typeof PairRequest>;
+
+export const PairResponse = z.object({
+  protocol: z.literal(PROTOCOL_VERSION),
+  deviceId: z.string().min(1),
+  token: z.string().min(1),
+});
+export type PairResponse = z.infer<typeof PairResponse>;
+
+const championId = z.number().int().positive();
+const actionId = z.number().int().nonnegative();
+const spellId = z.number().int().positive();
+
+export const RunePageInput = z.object({
+  name: z.string().min(1).max(32),
+  primaryStyleId: z.number().int().positive(),
+  subStyleId: z.number().int().positive(),
+  selectedPerkIds: z.array(z.number().int().positive()).length(9),
+});
+export type RunePageInput = z.infer<typeof RunePageInput>;
+
+export const Command = z.discriminatedUnion("name", [
+  z.object({ name: z.literal("accept") }),
+  z.object({ name: z.literal("hover"), actionId, championId }),
+  z.object({ name: z.literal("pick"), actionId, championId }),
+  z.object({ name: z.literal("ban"), actionId, championId }),
+  z.object({ name: z.literal("setSpells"), spell1Id: spellId, spell2Id: spellId }),
+  z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
+  z.object({ name: z.literal("listRunePages") }),
+  z.object({ name: z.literal("selectRunePage"), pageId: z.number().int() }),
+  z.object({ name: z.literal("saveRunePage"), pageId: z.number().int().optional(), page: RunePageInput }),
+]);
+export type Command = z.infer<typeof Command>;
+
+export const ClientMessage = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("auth"),
+    protocol: z.number().int(),
+    deviceId: z.string().min(1),
+    token: z.string().min(1),
+  }),
+  z.object({ type: z.literal("command"), id: z.string().min(1).max(64), command: Command }),
+  z.object({ type: z.literal("resync") }),
+]);
+export type ClientMessage = z.infer<typeof ClientMessage>;
+
+export const CommandErrorCode = z.enum([
+  "unauthenticated",
+  "invalid",
+  "lcuUnavailable",
+  "lcuError",
+  "notReadyCheck",
+  "notInChampSelect",
+  "unsupportedMode",
+  "actionNotFound",
+  "notYourTurn",
+  "typeMismatch",
+  "championUnavailable",
+]);
+export type CommandErrorCode = z.infer<typeof CommandErrorCode>;
+
+export const RunePage = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  primaryStyleId: z.number().int(),
+  subStyleId: z.number().int(),
+  selectedPerkIds: z.array(z.number().int()),
+  isCurrent: z.boolean(),
+  isValid: z.boolean(),
+  isEditable: z.boolean(),
+});
+export type RunePage = z.infer<typeof RunePage>;
+
+export const CommandData = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
+  z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
+]);
+export type CommandData = z.infer<typeof CommandData>;
+
+export const ServerMessage = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("authResult"),
+    ok: z.boolean(),
+    reason: z.enum(["badCredentials", "badVersion", "timeout"]).optional(),
+    protocol: z.number().int(),
+  }),
+  // seq is per connection: a snapshot sets it, each event is snapshot seq + n; a gap means the phone should send resync
+  z.object({ type: z.literal("state"), seq: z.number().int().nonnegative(), state: AgentState }),
+  z.object({ type: z.literal("event"), seq: z.number().int().positive(), event: StateEvent }),
+  z.object({
+    type: z.literal("commandResult"),
+    id: z.string(),
+    ok: z.boolean(),
+    error: CommandErrorCode.optional(),
+    data: CommandData.optional(),
+  }),
+]);
+export type ServerMessage = z.infer<typeof ServerMessage>;
+
+export type ParseResult = { ok: true; message: ClientMessage } | { ok: false; error: string };
+
+export function parseClientMessage(text: string): ParseResult {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "not json" };
+  }
+  const parsed = ClientMessage.safeParse(json);
+  return parsed.success ? { ok: true, message: parsed.data } : { ok: false, error: parsed.error.message };
+}
+
+export const encodeServerMessage = (message: ServerMessage): string => JSON.stringify(message);

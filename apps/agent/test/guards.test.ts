@@ -1,0 +1,65 @@
+import { describe, expect, test } from "bun:test";
+import type { ChampSelect } from "@mental-illness/protocol";
+import { checkAction } from "../src/champSelect/guards";
+import { translateChampSelect } from "../src/lcu/translate";
+import { patchAction, rankedDraft } from "./sessions";
+
+const cs = (raw: unknown): ChampSelect => translateChampSelect(raw) as ChampSelect;
+
+describe("checkAction", () => {
+  test("allows a ban on my in-progress ban", () => {
+    const r = checkAction(cs(rankedDraft()), { kind: "ban", actionId: 2, championId: 119 });
+    expect(r.ok).toBe(true);
+  });
+
+  test("allows a hover on my in-progress action", () => {
+    expect(checkAction(cs(rankedDraft()), { kind: "hover", actionId: 2, championId: 119 }).ok).toBe(true);
+  });
+
+  test("rejects a pick while only the ban is in progress", () => {
+    expect(checkAction(cs(rankedDraft()), { kind: "pick", actionId: 14, championId: 236 })).toEqual({
+      ok: false,
+      error: "notYourTurn",
+    });
+  });
+
+  test("rejects hovering a pending pick for now", () => {
+    expect(checkAction(cs(rankedDraft()), { kind: "hover", actionId: 14, championId: 236 })).toEqual({
+      ok: false,
+      error: "notYourTurn",
+    });
+  });
+
+  test("rejects an action that is already completed", () => {
+    const s = patchAction(rankedDraft(), 2, { completed: true, isInProgress: false, championId: 119 });
+    expect(checkAction(cs(s), { kind: "ban", actionId: 2, championId: 91 })).toEqual({ ok: false, error: "notYourTurn" });
+  });
+
+  test("rejects an action id that is not mine", () => {
+    expect(checkAction(cs(rankedDraft()), { kind: "ban", actionId: 3, championId: 1 })).toEqual({
+      ok: false,
+      error: "actionNotFound",
+    });
+  });
+
+  test("rejects the wrong type for the action", () => {
+    expect(checkAction(cs(rankedDraft()), { kind: "pick", actionId: 2, championId: 1 })).toEqual({
+      ok: false,
+      error: "typeMismatch",
+    });
+  });
+
+  test("rejects a champion that is already banned or picked", () => {
+    const s = patchAction(rankedDraft(), 1, { completed: true, isInProgress: false, championId: 17 });
+    expect(checkAction(cs(s), { kind: "ban", actionId: 2, championId: 17 })).toEqual({
+      ok: false,
+      error: "championUnavailable",
+    });
+  });
+
+  test("rejects outside champ select and in unsupported modes", () => {
+    expect(checkAction(null, { kind: "ban", actionId: 2, championId: 1 })).toEqual({ ok: false, error: "notInChampSelect" });
+    const blind = cs(rankedDraft({ queueId: 430 }));
+    expect(checkAction(blind, { kind: "ban", actionId: 2, championId: 1 })).toEqual({ ok: false, error: "unsupportedMode" });
+  });
+});
