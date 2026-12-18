@@ -1,5 +1,6 @@
 import type { Command, CommandData, CommandErrorCode, RunePageInput } from "@mental-illness/protocol";
 import { checkAction } from "./champSelect/guards";
+import { redact } from "./debugDump";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { LcuApi } from "./lcu/api";
 import type { LcuConnection } from "./lcu/connection";
@@ -122,8 +123,20 @@ export class CommandHandler {
     if (!cs.supported) return fail("unsupportedMode");
     const me = cs.myTeam.find((p) => p.isLocal);
     // without a champion and a role there is nothing to ask for; the phone then only offers the player's own pages
-    if (!me || me.championId <= 0 || !me.position) return { ok: true, data: { kind: "recommendedRunes", pages: [] } };
-    const pages = translateRecommendedRunePages(await api.getRecommendedRunePages(me.championId, me.position, SUMMONERS_RIFT_MAP_ID));
+    if (!me || me.championId <= 0 || !me.position) {
+      this.logger.info("recommended runes skipped", { championId: me?.championId, position: me?.position });
+      return { ok: true, data: { kind: "recommendedRunes", pages: [] } };
+    }
+    const raw = await api.getRecommendedRunePages(me.championId, me.position, SUMMONERS_RIFT_MAP_ID);
+    const pages = translateRecommendedRunePages(raw);
+    // the client's real response has not been recorded: this line is how to find out what it sends
+    this.logger.info("recommended runes", {
+      championId: me.championId,
+      position: me.position,
+      answered: raw !== null,
+      translated: pages?.length ?? 0,
+      raw: JSON.stringify(redact(raw))?.slice(0, 800),
+    });
     return { ok: true, data: { kind: "recommendedRunes", pages: pages ?? [] } };
   }
 
