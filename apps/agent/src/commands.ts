@@ -1,6 +1,5 @@
 import type { Command, CommandData, CommandErrorCode, RunePageInput } from "@mental-illness/protocol";
 import { checkAction } from "./champSelect/guards";
-import { redact } from "./debugDump";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { LcuApi } from "./lcu/api";
 import type { LcuConnection } from "./lcu/connection";
@@ -23,6 +22,17 @@ export type CommandResult = { ok: true; data?: CommandData } | { ok: false; erro
 export const SCRATCH_PAGE_NAME = "Mobile";
 // recommendations are only asked for on Summoner's Rift
 const SUMMONERS_RIFT_MAP_ID = 11;
+
+// Keys and value types of a response with long text cut short, for logging a payload whose shape is not known yet.
+function shapeOf(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return value.length > 40 ? `${value.slice(0, 40)}…` : value;
+  if (Array.isArray(value)) return depth >= 3 ? `[${value.length}]` : { length: value.length, first: shapeOf(value[0], depth + 1), last: value.length > 1 ? shapeOf(value[value.length - 1], depth + 1) : undefined };
+  if (value && typeof value === "object") {
+    if (depth >= 3) return "{…}";
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shapeOf(v, depth + 1)]));
+  }
+  return value;
+}
 
 const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 
@@ -135,7 +145,7 @@ export class CommandHandler {
       position: me.position,
       answered: raw !== null,
       translated: pages?.length ?? 0,
-      raw: JSON.stringify(redact(raw))?.slice(0, 800),
+      shape: Array.isArray(raw) ? shapeOf(raw[0]) : shapeOf(raw),
     });
     return { ok: true, data: { kind: "recommendedRunes", pages: pages ?? [] } };
   }

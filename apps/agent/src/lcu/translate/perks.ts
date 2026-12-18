@@ -30,6 +30,10 @@ export function translateRunePages(raw: unknown): RunePage[] | null {
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const firstOf = (o: Record<string, unknown>, keys: string[]) => keys.map((k) => o[k]).find((v) => v !== undefined);
 
+// perks arrive either as ids or as perk objects that carry an id
+const perkIdsOf = (value: unknown): unknown =>
+  Array.isArray(value) ? value.map((v) => (isRecord(v) ? v.id : v)) : value;
+
 // The shape of the client's recommended pages has not been recorded, so the field names are tried in turn and anything
 // that does not give two styles and nine perks is dropped.
 export function translateRecommendedRunePages(raw: unknown): RecommendedRunePage[] | null {
@@ -41,7 +45,7 @@ export function translateRecommendedRunePages(raw: unknown): RecommendedRunePage
       name: typeof name === "string" && name.trim() ? name.trim() : null,
       primaryStyleId: firstOf(entry, ["primaryStyleId", "primaryPerkStyleId"]),
       subStyleId: firstOf(entry, ["subStyleId", "subPerkStyleId"]),
-      selectedPerkIds: firstOf(entry, ["selectedPerkIds", "perkIds", "perks"]),
+      selectedPerkIds: perkIdsOf(firstOf(entry, ["selectedPerkIds", "perkIds", "perks"])),
     });
     return parsed.success ? [parsed.data] : [];
   });
