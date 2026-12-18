@@ -41,6 +41,12 @@ export function focusOf(cs: SupportedChampSelect): Focus {
   return waitingOnBans(cs) ? { kind: "waitBans" } : { kind: "waitPick", cellIds: cs.activeCellIds };
 }
 
+// The champion I have locked in, once my pick is done: the screen then moves on to the loadout (spells and runes).
+export function lockedPickId(cs: SupportedChampSelect): number | null {
+  const pick = cs.myActions.find((a) => a.type === "pick");
+  return pick && pick.status === "completed" && pick.championId > 0 ? pick.championId : null;
+}
+
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
 // Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
