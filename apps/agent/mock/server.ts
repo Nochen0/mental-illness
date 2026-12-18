@@ -495,6 +495,13 @@ export class MockLcu {
       publish();
       return json(created);
     }
+    // the payload shape is a guess: the real client's has not been recorded
+    if (method === "GET" && /^\/lol-perks\/v1\/recommended-pages\/champion\/\d+\/position\/[^/]+\/map\/\d+$/.test(path)) {
+      return json([
+        { name: "Ability damage & mana", primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011] },
+        { primaryStyleId: 8200, subStyleId: 8300, selectedPerkIds: [8229, 8226, 8210, 8237, 8304, 8347, 5008, 5010, 5011] },
+      ]);
+    }
     const one = /^\/lol-perks\/v1\/pages\/(\d+)$/.exec(path);
     if (one) {
       const page = this.pages.find((p) => p.id === Number(one[1]));

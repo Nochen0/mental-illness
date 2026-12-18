@@ -95,4 +95,35 @@ describe("phone drives a full ranked draft", () => {
     await phone.until(() => phone.state.champSelect !== null);
     expect(await phone.command({ name: "ban", actionId: 14, championId: 5 })).toMatchObject({ ok: false });
   });
+
+  test("scratch rune page: created once, then updated and selected, the player's pages untouched", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    const page = { name: "ignored", primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011] };
+
+    // all three slots are taken, so the agent will not make room by deleting one
+    expect(await phone.command({ name: "setScratchRunePage", page })).toMatchObject({ ok: false, error: "lcuError" });
+    expect(h.mock.pages.map((p) => p.id)).toEqual([1001, 1002, 1003]);
+
+    h.mock.pages = h.mock.pages.slice(0, 2);
+    expect(await phone.command({ name: "setScratchRunePage", page })).toMatchObject({ ok: true });
+    expect(await phone.command({ name: "setScratchRunePage", page: { ...page, primaryStyleId: 8200 } })).toMatchObject({ ok: true });
+    const scratch = h.mock.pages.filter((p) => p.name === "Mobile");
+    expect(scratch).toHaveLength(1);
+    expect(scratch[0]).toMatchObject({ primaryStyleId: 8200, current: true });
+    expect(h.mock.pages.filter((p) => p.name !== "Mobile").map((p) => p.id)).toEqual([1001, 1002]);
+
+    await phone.command({ name: "selectRunePage", pageId: 1001 });
+    await phone.command({ name: "setScratchRunePage", page });
+    expect(h.mock.pages.find((p) => p.name === "Mobile")).toMatchObject({ primaryStyleId: 8100, current: true });
+  });
+
+  test("recommended runes are only listed in a draft, and empty until the champion and role are known", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "listRecommendedRunes" })).toMatchObject({ ok: false, error: "notInChampSelect" });
+    h.mock.startChampSelect();
+    await phone.until(() => phone.state.champSelect !== null);
+    expect(await phone.command({ name: "listRecommendedRunes" })).toMatchObject({ ok: true, data: { kind: "recommendedRunes", pages: [] } });
+  });
 });
