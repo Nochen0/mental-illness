@@ -79,6 +79,13 @@ describe("phone drives a full ranked draft", () => {
     expect(ban).toMatchObject({ ok: false, error: "championUnavailable" });
   });
 
+  test("spell keys are read from the client's input settings", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    const r = await phone.command({ name: "getSpellKeys" });
+    expect(r).toMatchObject({ ok: true, data: { kind: "spellKeys", keys: ["D", "F"] } });
+  });
+
   test("rune pages list and out-of-turn commands are refused", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

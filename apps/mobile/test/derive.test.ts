@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -57,6 +57,24 @@ describe("focusOf", () => {
     expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
     expect(focusOf(cs({ phase: "finalization" }))).toEqual({ kind: "other", label: "Final picks" });
     expect(focusOf(cs({}))).toEqual({ kind: "other", label: "Champ select" });
+  });
+});
+
+describe("banned ids", () => {
+  test("encodes completed bans of both teams, skipping empty ones, and decodes them back", () => {
+    const bans = [{ cellId: 0, championId: 55, isAlly: true }, { cellId: 1, championId: 0, isAlly: true }, { cellId: 5, championId: 11, isAlly: false }];
+    const key = encodeBannedIds(cs({ bans }));
+    expect(key).toBe("55,11");
+    expect([...decodeBannedIds(key)]).toEqual([55, 11]);
+    expect(decodeBannedIds("").size).toBe(0);
+  });
+});
+
+describe("countdownOf", () => {
+  test("every phase is shortened by a second, and never goes below zero", () => {
+    expect(countdownOf(cs({ phase: "planning", msLeft: 12000, totalMs: 12000 }))).toEqual({ msLeft: 11000, totalMs: 11000 });
+    expect(countdownOf(cs({ phase: "banPick", msLeft: 25000, totalMs: 25000 }))).toEqual({ msLeft: 24000, totalMs: 24000 });
+    expect(countdownOf(cs({ phase: "banPick", msLeft: 400, totalMs: 25000 }))).toEqual({ msLeft: 0, totalMs: 24000 });
   });
 });
 

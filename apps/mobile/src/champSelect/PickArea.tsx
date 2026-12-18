@@ -6,12 +6,12 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSelectableIds } from "../hooks/useSelectableIds";
 import { useTurnActions } from "../hooks/useTurnActions";
 import { ActionDock } from "./ActionDock";
-import { canSelect, decodeHoverMarks, listKind, type Focus } from "./derive";
+import { canSelect, decodeBannedIds, decodeHoverMarks, listKind, type Focus } from "./derive";
 
-type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; blockHovers: boolean };
+type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; bannedKey: string; blockHovers: boolean };
 
 // Owns my selection, so tapping a champion rerenders the grid and dock but not the header, bans or teams.
-export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, blockHovers }: Props) {
+export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, bannedKey, blockHovers }: Props) {
   const { data } = useChampionData();
   const selecting = canSelect(focus);
   const kind = listKind(focus);
@@ -21,21 +21,25 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, bl
   const { selectedId, busy, error, select, confirm } = useTurnActions(focus);
   useChampSelectBackdrop(focus.kind, selectedId, actingChampionId);
 
+  const banned = useMemo(() => decodeBannedIds(bannedKey), [bannedKey]);
+
   const selected = selectedId !== null ? data?.champions[selectedId] : undefined;
   const selectedName = selectedId === null ? null : (selected?.name ?? `Champion #${selectedId}`);
 
   return (
     <>
-      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} />
-      <ActionDock
-        focus={focus}
-        name={selecting ? selectedName : null}
-        subtitle={selected?.title ?? null}
-        iconUrl={selecting && data && selected ? championIconUrl(data.version, selected) : null}
-        busy={busy}
-        error={error}
-        onConfirm={() => void confirm()}
-      />
+      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} />
+      {selecting ? (
+        <ActionDock
+          focus={focus}
+          name={selectedName}
+          subtitle={selected?.title ?? null}
+          iconUrl={data && selected ? championIconUrl(data.version, selected) : null}
+          busy={busy}
+          error={error}
+          onConfirm={() => void confirm()}
+        />
+      ) : null}
     </>
   );
 }

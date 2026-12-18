@@ -16,15 +16,17 @@ type Props = {
   // Champions a teammate is hovering (id -> their role), when banning. They are dimmed and not tappable if `blockMarked`.
   marks: ReadonlyMap<number, string> | null;
   blockMarked: boolean;
+  // Banned champions are shown greyed and slashed, in place among the rest, and cannot be tapped.
+  banned: ReadonlySet<number>;
 };
 
-type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null };
+type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null; banned: boolean };
 const COLUMNS = 5;
 const FADE_COLORS = ["rgba(9,9,10,0)", colors.bg] as const;
 const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
-export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked }: Props) {
+export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned }: Props) {
   const { data } = useChampionData();
   const [query, setQuery] = useState("");
 
@@ -34,13 +36,14 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked }
   }, [ids, data?.version]);
 
   const entries = useMemo<Entry[]>(() => {
-    const known = (ids ?? []).map((id): Entry => {
+    const shown = ids ? [...new Set([...ids, ...banned])] : [];
+    const known = shown.map((id): Entry => {
       const champion = data?.champions[id];
-      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null };
+      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id) };
     });
     const q = query.trim().toLowerCase();
     return known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-  }, [ids, data, query, marks]);
+  }, [ids, data, query, marks, banned]);
 
   return (
     <View style={styles.root}>
@@ -60,7 +63,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked }
         contentContainerStyle={styles.gridContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
-        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} blocked={blockMarked && item.mark !== null} onSelect={onSelect} />}
+        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={onSelect} />}
         ListFooterComponent={Footer}
       />
       <LinearGradient colors={FADE_COLORS} style={styles.fadeBottom} pointerEvents="none" />

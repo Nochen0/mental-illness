@@ -81,6 +81,18 @@ export function decodeHoverMarks(key: string): ReadonlyMap<number, string> {
   return marks;
 }
 
+// Completed bans of both teams (enemy bans only once revealed), as "id,id,..." so a rerender with the same bans keeps the same string.
+export function encodeBannedIds(cs: SupportedChampSelect): string {
+  return cs.bans
+    .filter((b) => b.championId > 0)
+    .map((b) => b.championId)
+    .join(",");
+}
+
+export function decodeBannedIds(key: string): ReadonlySet<number> {
+  return new Set(key === "" ? [] : key.split(",").map(Number));
+}
+
 // Names are only known for the local player, so everyone else is labelled by role (teammates) or by number (enemies).
 export function playerLabel(player: Player, index: number, ally: boolean): string {
   if (player.name) return player.name;
@@ -95,6 +107,14 @@ export const queueName = (queueId: number | null): string => (queueId === null ?
 // Assumption: the ready check runs 12 seconds. The agent only tells us how many have elapsed.
 export const READY_CHECK_SECONDS = 12;
 export const readyCheckLeft = (secondsElapsed: number): number => Math.max(0, READY_CHECK_SECONDS - Math.floor(secondsElapsed));
+
+// The first real-client run showed every phase's countdown a second ahead of the League client's, so the display is
+// shortened by that much (measured only by eye so far). Only the display changes; the phase still switches when the client says so.
+export const COUNTDOWN_OFFSET_MS = 1000;
+
+export function countdownOf(cs: SupportedChampSelect): { msLeft: number; totalMs: number } {
+  return { msLeft: Math.max(0, cs.msLeft - COUNTDOWN_OFFSET_MS), totalMs: Math.max(0, cs.totalMs - COUNTDOWN_OFFSET_MS) };
+}
 
 export const remainingMs = (endAt: number, now: number): number => Math.max(0, endAt - now);
 

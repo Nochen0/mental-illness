@@ -1,0 +1,60 @@
+import { useRef, useState, type ComponentRef } from "react";
+import { StyleSheet, View } from "react-native";
+import { useChampionData } from "../hooks/useChampionData";
+import { useSpellKeys } from "../hooks/useSpellKeys";
+import { useSummonerSpells } from "../hooks/useSummonerSpells";
+import { spellById, spellIconUrl } from "../spells/spells";
+import { colors } from "../theme/tokens";
+import { AppText } from "./AppText";
+import { SpellMenu, type Anchor } from "./SpellMenu";
+import { SpellSlotButton } from "./SpellSlotButton";
+
+const SLOT_NAMES = ["First summoner spell", "Second summoner spell"] as const;
+
+// My two summoner spells. Tapping one opens a menu above it with all the spells.
+export function SpellSlots() {
+  const { data } = useChampionData();
+  const keys = useSpellKeys();
+  const { slots, choose, error } = useSummonerSpells();
+  const [open, setOpen] = useState<{ slot: 0 | 1; anchor: Anchor } | null>(null);
+  const row = useRef<ComponentRef<typeof View>>(null);
+
+  const version = data?.version ?? null;
+  const iconOf = (slot: 0 | 1) => {
+    const spell = spellById(slots[slot]);
+    return version && spell ? spellIconUrl(version, spell) : null;
+  };
+  const show = (slot: 0 | 1) =>
+    row.current?.measureInWindow((x, y, width, height) => setOpen({ slot, anchor: { x, y, width, height } }));
+
+  return (
+    <View ref={row} collapsable={false} style={styles.row}>
+      <AppText variant="mono" style={[styles.label, error ? styles.error : null]} numberOfLines={1}>
+        {error ?? "SUMMONER SPELLS"}
+      </AppText>
+      {([0, 1] as const).map((slot) => (
+        <SpellSlotButton key={slot} iconUrl={iconOf(slot)} keyLabel={keys[slot]} label={SLOT_NAMES[slot]} open={open?.slot === slot} onPress={() => show(slot)} />
+      ))}
+      {open ? (
+        <SpellMenu
+          anchor={open.anchor}
+          slot={open.slot}
+          slots={slots}
+          keyLabel={keys[open.slot]}
+          version={version}
+          onChoose={(spellId) => {
+            choose(open.slot, spellId);
+            setOpen(null);
+          }}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
+  label: { flex: 1, fontSize: 10, letterSpacing: 1.2 },
+  error: { color: colors.errorText },
+});

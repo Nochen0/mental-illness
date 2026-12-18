@@ -1,0 +1,31 @@
+import { describe, expect, test } from "bun:test";
+import { chooseSpell, spellById, SPELLS, spellIconUrl } from "../src/spells/spells";
+
+describe("chooseSpell", () => {
+  test("replaces the spell in the chosen slot", () => {
+    expect(chooseSpell([4, 14], 0, 7)).toEqual([7, 14]);
+    expect(chooseSpell([4, 14], 1, 12)).toEqual([4, 12]);
+  });
+  test("choosing the other slot's spell swaps the two", () => {
+    expect(chooseSpell([4, 14], 0, 14)).toEqual([14, 4]);
+    expect(chooseSpell([4, 14], 1, 4)).toEqual([14, 4]);
+  });
+  test("choosing what the slot already has changes nothing", () => {
+    expect(chooseSpell([4, 14], 0, 4)).toEqual([4, 14]);
+  });
+  test("an unknown other slot is filled so both ids are valid", () => {
+    expect(chooseSpell([0, 0], 0, 4)).toEqual([4, 14]);
+    expect(chooseSpell([0, 0], 1, 14)).toEqual([4, 14]);
+    const [a, b] = chooseSpell([0, 14], 1, 14);
+    expect(a).toBeGreaterThan(0);
+    expect(a).not.toBe(b);
+  });
+});
+
+describe("spells", () => {
+  test("ids are unique and icons come from the current version", () => {
+    expect(new Set(SPELLS.map((s) => s.id)).size).toBe(SPELLS.length);
+    expect(spellIconUrl("16.24.1", spellById(4)!)).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png");
+    expect(spellById(999)).toBeUndefined();
+  });
+});

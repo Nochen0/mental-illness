@@ -9,8 +9,8 @@ type Props = { focus: Focus; name: string | null; subtitle: string | null; iconU
 export function ActionDock({ focus, name, subtitle, iconUrl, busy, error, onConfirm }: Props) {
   const mine = isMyTurn(focus);
   const verb = focus.kind === "myPick" ? "Lock in" : "Ban";
-  const hint = focus.kind === "intent" ? "Tap a champion to declare your intent" : mine ? `Tap a champion to ${focus.kind === "myPick" ? "hover" : "choose a ban"}` : "Browse while you wait";
-  const label = mine ? (name ? `${verb} ${name}` : "Select a champion") : focus.kind === "intent" ? (name ? "Intent declared" : "Declare your intent") : "Not your turn";
+  const hint = focus.kind === "intent" ? "Tap a champion to declare your intent" : `Tap a champion to ${focus.kind === "myPick" ? "hover" : "choose a ban"}`;
+  const label = mine ? (name ? `${verb} ${name}` : "Select a champion") : name ? "Intent declared" : "Declare your intent";
   return (
     <View style={styles.root}>
       <View style={styles.sel}>
