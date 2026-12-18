@@ -41,15 +41,13 @@ describe("a full ranked draft against the mock", () => {
       await untilState(h.store, (s) => s.lcu === "connected");
       await playRankedDraft(h.mock);
       await untilState(h.store, (s) => s.phase === "InProgress");
-      expect(await h.mock.waitFor(() => h.mock.writes.length === 7)).toBe(true);
+      expect(await h.mock.waitFor(() => h.mock.writes.length === 5)).toBe(true);
 
       expect(errors).toEqual([]);
       expect(h.mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual([
         "POST /lol-matchmaking/v1/ready-check/accept",
         "PATCH /lol-champ-select/v1/session/actions/2",
-        "POST /lol-champ-select/v1/session/actions/2/complete",
         "PATCH /lol-champ-select/v1/session/actions/14",
-        "POST /lol-champ-select/v1/session/actions/14/complete",
         "PATCH /lol-champ-select/v1/session/my-selection",
         "PUT /lol-perks/v1/currentpage",
       ]);

@@ -51,7 +51,8 @@ export class CommandHandler {
     }
     if (err instanceof LcuUnavailableError) return fail("lcuUnavailable");
     // the client's error body is logged, never sent to the phone
-    this.logger.warn("command failed", { command: command.name, error: err instanceof LcuHttpError ? `${err.message}` : String(err) });
+    const body = err instanceof LcuHttpError ? JSON.stringify(err.body)?.slice(0, 300) : undefined;
+    this.logger.warn("command failed", { command: command.name, error: err instanceof LcuHttpError ? err.message : String(err), body });
     return fail("lcuError");
   }
 

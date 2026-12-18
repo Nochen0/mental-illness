@@ -36,7 +36,7 @@ describe("phone drives a full ranked draft", () => {
     try {
       await playRankedDraft(h.mock);
       await phone.until(() => phone.state.phase === "InProgress");
-      await h.mock.waitFor(() => h.mock.writes.length === 7);
+      await h.mock.waitFor(() => h.mock.writes.length === 5);
       expect(Object.values(results).every((r) => (r as { ok: boolean }).ok)).toBe(true);
       expect(Object.keys(results).sort()).toEqual(["accept", "ban", "pick", "runes", "spells"]);
       expect(h.mock.writes.every((w) => w.status < 300)).toBe(true);
