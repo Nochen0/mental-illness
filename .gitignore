@@ -2,3 +2,4 @@ node_modules/
 dist/
 probe-output*
 .mock-lockfile
+.claude/worktrees/
