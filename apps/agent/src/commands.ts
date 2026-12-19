@@ -41,6 +41,7 @@ const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 // Commands run one at a time, so two phones (or one double tap) cannot interleave their LCU calls.
 export class CommandHandler {
   private queue: Promise<unknown> = Promise.resolve();
+  private poolLogged = false;
 
   constructor(
     private readonly conn: LcuConnection,
@@ -181,6 +182,14 @@ export class CommandHandler {
     }
   }
 
+  // The grid payload was never recorded: its entry shape and every id with the client's name for it, once, to see what it holds.
+  private logPoolOnce(raw: unknown): void {
+    if (this.poolLogged || !Array.isArray(raw)) return;
+    this.poolLogged = true;
+    const names = raw.map((e) => `${(e as { id?: unknown })?.id}:${(e as { name?: unknown })?.name ?? ""}`);
+    this.logger.info("ban pool", { count: raw.length, entry: shapeOf(raw[0]), champions: names.join(",") });
+  }
+
   private async listChampions(api: LcuApi, kind: "owned" | "pickable" | "bannable"): Promise<CommandResult> {
     const done = (championIds: number[]): CommandResult => ({ ok: true, data: { kind: "champions", championIds } });
     if (kind === "owned") {
@@ -195,7 +204,9 @@ export class CommandHandler {
       return ids ? done(pickableChampionIds(cs, ids)) : fail("lcuError");
     }
     // bans come from the all-champions grid, never from the owned list
-    const pool = translateChampionPool(await api.getAllGridChampions());
+    const rawPool = await api.getAllGridChampions();
+    this.logPoolOnce(rawPool);
+    const pool = translateChampionPool(rawPool);
     return pool ? done(bannableChampionIds(cs, pool)) : fail("lcuError");
   }
 }

@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Keyboard } from "react-native";
 import { championIconUrl } from "../champions/ddragon";
 import { ChampionPicker } from "../components/ChampionPicker";
 import { useChampSelectBackdrop } from "../hooks/useChampSelectBackdrop";
@@ -6,7 +7,7 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSelectableIds } from "../hooks/useSelectableIds";
 import { useTurnActions } from "../hooks/useTurnActions";
 import { ActionDock } from "./ActionDock";
-import { canSelect, decodeBannedIds, decodeHoverMarks, listKind, type Focus } from "./derive";
+import { canSelect, decodeBannedIds, decodeHoverMarks, listKind, withoutNonChampions, type Focus } from "./derive";
 
 type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; bannedKey: string; blockHovers: boolean };
 
@@ -15,10 +16,17 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
   const { data } = useChampionData();
   const selecting = canSelect(focus);
   const kind = listKind(focus);
-  const ids = useSelectableIds(kind, unavailableKey);
+  const allIds = useSelectableIds(kind, unavailableKey);
+  // only the ban list can hold entries that are not champions; the pick lists come from what I own
+  const ids = useMemo(() => (kind === "bannable" && allIds && data ? withoutNonChampions(allIds, (id) => id in data.champions) : allIds), [kind, allIds, data]);
   // Teammates' hovers only matter when banning. The map is a dependency of the picker's list, so its identity is kept.
   const marks = useMemo(() => (kind === "bannable" ? decodeHoverMarks(hoverKey) : null), [kind, hoverKey]);
   const { selectedId, busy, error, select, confirm } = useTurnActions(focus);
+  const [confirmed, setConfirmed] = useState(0);
+  const onConfirm = async () => {
+    Keyboard.dismiss();
+    if (await confirm()) setConfirmed((n) => n + 1);
+  };
   useChampSelectBackdrop(focus.kind, selectedId, actingChampionId);
 
   const banned = useMemo(() => decodeBannedIds(bannedKey), [bannedKey]);
@@ -28,7 +36,7 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
 
   return (
     <>
-      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} />
+      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} />
       {selecting ? (
         <ActionDock
           focus={focus}
@@ -37,7 +45,7 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
           iconUrl={data && selected ? championIconUrl(data.version, selected) : null}
           busy={busy}
           error={error}
-          onConfirm={() => void confirm()}
+          onConfirm={() => void onConfirm()}
         />
       ) : null}
     </>

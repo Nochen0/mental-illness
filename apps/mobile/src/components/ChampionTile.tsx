@@ -35,7 +35,8 @@ export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, sele
 });
 
 const styles = StyleSheet.create({
-  cell: { flex: 1, paddingHorizontal: 3.5 },
+  // a fixed fifth of the row, so a short last row does not stretch its tiles
+  cell: { width: "20%", paddingHorizontal: 3.5 },
   grey: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#000", mixBlendMode: "saturation" },
   dim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.4)" },
   cross: { position: "absolute", width: 90, height: 2, backgroundColor: colors.bad, transform: [{ rotate: "-45deg" }] },

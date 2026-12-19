@@ -68,11 +68,11 @@ export function RunePageSelect({ entries, selectedKey, edited, perks, trees, onS
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, minHeight: 0 },
+  root: {},
   button: { height: BUTTON_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.lineHi, borderRadius: 8 },
   buttonOpen: { borderColor: colors.text, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   chevron: { fontSize: 11 },
-  page: { flex: 1, minHeight: 0, marginTop: 8 },
+  page: { marginTop: 8 },
   list: { position: "absolute", left: 0, right: 0, top: BUTTON_HEIGHT, maxHeight: 330, zIndex: 5, elevation: 5, backgroundColor: colors.panel, borderWidth: 1, borderTopWidth: 0, borderColor: colors.text, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
   group: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, fontSize: 10, letterSpacing: 1.2 },
   option: { paddingHorizontal: 12, paddingVertical: 7, borderLeftWidth: 3, borderLeftColor: "transparent" },

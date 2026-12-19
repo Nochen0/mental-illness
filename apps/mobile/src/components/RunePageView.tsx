@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { pickPerk, pickShard, setPrimary, setSub, treeById, type RuneDraft, type RuneTree } from "../runes/runes";
 import { colors, fonts } from "../theme/tokens";
 import { AppText } from "./AppText";
@@ -24,7 +24,7 @@ export function RunePageView({ draft, trees, canSave, dirty, saving, error, onCh
   if (!primary || !sub) return null;
 
   return (
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <View style={styles.content}>
       <RuneTreeSection role="primary" tree={primary} trees={trees} draft={draft} onTree={(id) => onChange((d) => setPrimary(d, trees, id))} onPerk={(id) => onChange((d) => pickPerk(d, trees, id))} onShard={(row, id) => onChange((d) => pickShard(d, row, id))} />
       <RuneTreeSection role="sub" tree={sub} trees={trees} draft={draft} onTree={(id) => onChange((d) => setSub(d, trees, id))} onPerk={(id) => onChange((d) => pickPerk(d, trees, id))} onShard={(row, id) => onChange((d) => pickShard(d, row, id))} />
       {error ? <AppText variant="mono" style={styles.error}>{error}</AppText> : null}
@@ -38,12 +38,12 @@ export function RunePageView({ draft, trees, canSave, dirty, saving, error, onCh
           </Pressable>
         ) : null}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 14, paddingTop: 6, paddingBottom: 10 },
+  content: { gap: 14, paddingTop: 6 },
   error: { color: colors.errorText, textAlign: "center" },
   actions: { flexDirection: "row", gap: 8 },
   button: { flex: 1, height: 38, borderRadius: 8, alignItems: "center", justifyContent: "center" },
