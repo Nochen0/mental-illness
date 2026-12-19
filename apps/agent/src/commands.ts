@@ -107,6 +107,18 @@ export class CommandHandler {
         await api.startSearch();
         return { ok: true };
       }
+      case "setPositions": {
+        if (this.store.current.phase !== "Lobby") return fail("notInLobby");
+        const lobby = translateLobby(await api.getLobby());
+        if (!lobby) return fail("notInLobby");
+        if (!lobby.positions) return fail("unsupportedMode");
+        const { first, second } = command;
+        // the client refuses the same lane twice, and a fill as the first choice leaves no second one
+        if (first !== null && first === second && first !== "fill") return fail("invalid");
+        if (first === "fill" && second !== "fill") return fail("invalid");
+        await api.setPositions(first, second);
+        return { ok: true };
+      }
       case "cancelQueue":
         if (this.store.current.phase !== "Matchmaking") return fail("notInQueue");
         await api.cancelSearch();

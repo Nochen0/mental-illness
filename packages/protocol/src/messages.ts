@@ -52,10 +52,14 @@ export const RecommendedRunePage = z.object({
 });
 export type RecommendedRunePage = z.infer<typeof RecommendedRunePage>;
 
+export const LobbyRole = z.enum(["top", "jungle", "middle", "bottom", "utility", "fill"]);
+export type LobbyRole = z.infer<typeof LobbyRole>;
+
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
   z.object({ name: z.literal("startQueue") }),
   z.object({ name: z.literal("cancelQueue") }),
+  z.object({ name: z.literal("setPositions"), first: LobbyRole.nullable(), second: LobbyRole.nullable() }),
   z.object({ name: z.literal("hover"), actionId, championId: z.union([championId, noBan]) }),
   z.object({ name: z.literal("pick"), actionId, championId }),
   z.object({ name: z.literal("ban"), actionId, championId: z.union([championId, noBan]) }),

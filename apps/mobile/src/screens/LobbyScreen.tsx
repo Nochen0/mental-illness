@@ -3,7 +3,7 @@ import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
 import { PcLink } from "../components/PcLink";
-import { RoleIcon } from "../components/RoleIcon";
+import { RoleSlots } from "../components/RoleSlots";
 import { lobbyTitle, startBlocker } from "../champSelect/derive";
 import { useQueueCommand } from "../hooks/useQueueCommand";
 import { useSessionSelector } from "../hooks/useSessionSelector";
@@ -33,14 +33,7 @@ export function LobbyScreen() {
             </View>
           ))}
         </View>
-        {lobby.positions ? (
-          <View style={styles.positions}>
-            <AppText variant="dim">Roles</AppText>
-            {lobby.positions.map((p, i) =>
-              p ? <RoleIcon key={i} position={p} size={22} color={i === 0 ? colors.text : colors.dim} /> : <AppText key={i} variant="dim">–</AppText>,
-            )}
-          </View>
-        ) : null}
+        {lobby.positions ? <RoleSlots positions={lobby.positions} /> : null}
       </View>
       <View style={styles.footer}>
         {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
@@ -59,7 +52,6 @@ const styles = StyleSheet.create({
   members: { gap: 6, alignItems: "flex-start", marginTop: 8 },
   member: { flexDirection: "row", alignItems: "center", gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  positions: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
   footer: { alignItems: "center", gap: 10, paddingBottom: 22, paddingHorizontal: 20 },
   start: { alignSelf: "stretch" },
   hint: { textAlign: "center", fontSize: 13 },

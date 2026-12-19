@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, queueName, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, queueName, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -170,5 +170,24 @@ describe("lobby text", () => {
     expect(startBlocker({ ...lobby, isLeader: false })).toContain("leader");
     expect(startBlocker({ ...lobby, canStart: false })).toContain("can't start");
     expect(startBlocker({ ...lobby, isCustom: true })).toContain("custom");
+  });
+});
+
+describe("pickRole", () => {
+  test("sets each slot", () => {
+    expect(pickRole([null, null], 0, "top")).toEqual(["top", null]);
+    expect(pickRole(["top", null], 1, "middle")).toEqual(["top", "middle"]);
+  });
+  test("the same lane swaps instead of doubling", () => {
+    expect(pickRole(["top", "middle"], 0, "middle")).toEqual(["middle", "top"]);
+    expect(pickRole(["top", "middle"], 1, "top")).toEqual(["top", "middle"]);
+  });
+  test("fill first fills both, and leaving fill clears the second", () => {
+    expect(pickRole(["top", "middle"], 0, "fill")).toEqual(["fill", "fill"]);
+    expect(pickRole(["fill", "fill"], 0, "jungle")).toEqual(["jungle", null]);
+  });
+  test("a second choice of fill is allowed, and none is taken when the first is fill", () => {
+    expect(pickRole(["top", null], 1, "fill")).toEqual(["top", "fill"]);
+    expect(pickRole(["fill", "fill"], 1, "top")).toEqual(["fill", "fill"]);
   });
 });

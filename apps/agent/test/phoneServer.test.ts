@@ -221,4 +221,29 @@ describe("the lobby", () => {
     expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "unsupportedMode" });
     expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
   });
+  test("setPositions changes my lane preferences and the phone sees them", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby();
+    await phone.until(() => phone.state.lobby?.positions?.[0] === "middle");
+    expect(await phone.command({ name: "setPositions", first: "top", second: "fill" })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.lobby?.positions?.[0] === "top");
+    expect(phone.state.lobby?.positions).toEqual(["top", "fill"]);
+    expect(h.mock.writes.at(-1)).toMatchObject({ method: "PUT", body: { firstPreference: "TOP", secondPreference: "FILL" } });
+    expect(await phone.command({ name: "setPositions", first: "top", second: null })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.lobby?.positions?.[1] === null);
+  });
+  test("setPositions refuses the same lane twice, a lone fill, modes without roles, and no lobby", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "notInLobby" });
+    h.mock.enterLobby();
+    await phone.until(() => phone.state.lobby !== null);
+    expect(await phone.command({ name: "setPositions", first: "top", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
+    expect(await phone.command({ name: "setPositions", first: "fill", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
+    h.mock.enterLobby({ queueId: 450, gameMode: "ARAM", showPositionSelector: false });
+    await phone.until(() => phone.state.lobby?.positions === null);
+    expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "unsupportedMode" });
+    expect(h.mock.writes.filter((w) => w.method === "PUT")).toHaveLength(0);
+  });
 });

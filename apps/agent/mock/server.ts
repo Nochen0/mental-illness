@@ -446,6 +446,14 @@ export class MockLcu {
       this.startSearch();
       return empty();
     }
+    if (key === `PUT ${LOBBY_URI}/members/localMember/position-preferences`) {
+      const { firstPreference, secondPreference } = (body ?? {}) as Obj;
+      if (!this.lobby || typeof firstPreference !== "string" || typeof secondPreference !== "string") return fail(400, "Bad preferences"); // assumed
+      this.updateLobby((l) => {
+        for (const m of [l.localMember, l.members[0]]) Object.assign(m, { firstPositionPreference: firstPreference, secondPositionPreference: secondPreference });
+      });
+      return empty();
+    }
     if (key === `DELETE ${LOBBY_URI}/matchmaking/search`) {
       if (this.phase !== "Matchmaking") return fail(404, "Not attached to a matchmaking queue.");
       this.cancelSearch();

@@ -73,7 +73,7 @@ export const withoutNonChampions = (ids: readonly number[], isKnown: (id: number
 export const findPlayer = (cs: SupportedChampSelect, cellId: number): Player | undefined =>
   [...cs.myTeam, ...cs.theirTeam].find((p) => p.cellId === cellId);
 
-const ROLE_NAME: Record<string, string> = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support" };
+const ROLE_NAME: Record<string, string> = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support", fill: "Fill" };
 export const roleName = (position: string): string | null => ROLE_NAME[position] ?? null;
 
 // Champions my teammates are hovering, as "championId:position,..." so a rerender with the same hovers keeps the same string.
@@ -171,3 +171,19 @@ export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; e
   const allyCells = cs.myTeam.map((p) => p.cellId).sort((a, b) => a - b);
   return { ally: bySide(cs.myTeam, true), enemy: bySide(cs.theirTeam, false), mySlot: allyCells.indexOf(cs.localCellId) };
 }
+
+export type RolePair = readonly [string | null, string | null];
+
+// The pair after tapping a role in one slot. Fill as the first choice fills both; the same lane never sits in both slots.
+export function pickRole(current: RolePair, slot: 0 | 1, role: string): RolePair {
+  const [first, second] = current;
+  if (slot === 0) {
+    if (role === "fill") return ["fill", "fill"];
+    if (second === role) return [role, first === "fill" ? null : first];
+    return [role, second === "fill" ? null : second];
+  }
+  if (first === "fill" || role === first) return current;
+  return [first, role];
+}
+
+export const ROLES = ["top", "jungle", "middle", "bottom", "utility", "fill"] as const;

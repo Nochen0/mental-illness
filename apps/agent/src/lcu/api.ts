@@ -37,6 +37,12 @@ export class LcuApi {
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
 
   startSearch = () => this.write("POST", `${LOBBY}/matchmaking/search`);
+  // the client's own words for no preference is UNSELECTED
+  setPositions = (first: string | null, second: string | null) =>
+    this.write("PUT", `${LOBBY}/members/localMember/position-preferences`, {
+      firstPreference: (first ?? "UNSELECTED").toUpperCase(),
+      secondPreference: (second ?? "UNSELECTED").toUpperCase(),
+    });
   cancelSearch = () => this.write("DELETE", `${LOBBY}/matchmaking/search`);
 
   hoverAction = (actionId: number, championId: number) =>
