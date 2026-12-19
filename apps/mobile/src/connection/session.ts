@@ -209,7 +209,11 @@ export class Session {
     if (auth?.ok && client.seq >= 0) {
       this.failures = 0;
       const { state } = client;
-      const queueStartedAt = state.phase !== "Matchmaking" ? null : (this.snapshot.queueStartedAt ?? Date.now() - (state.queueSeconds ?? 0) * 1000);
+      // kept through a ready check, so a declined match doesn't restart the clock
+      const queueStartedAt =
+        state.phase === "Matchmaking" || state.phase === "ReadyCheck"
+          ? (this.snapshot.queueStartedAt ?? (state.phase === "Matchmaking" ? Date.now() - (state.queueSeconds ?? 0) * 1000 : null))
+          : null;
       this.set({ status: CONNECTED, state, queueStartedAt });
     }
   }

@@ -17,15 +17,16 @@ export class AgentStore {
     return () => this.listeners.delete(listener);
   }
 
-  // whole seconds since the phase became Matchmaking, null when not queueing
+  // whole seconds since the queue started (a ready check doesn't reset it), null when not queueing
   queueSeconds(): number | null {
     return this.queuedAt === null ? null : Math.max(0, Math.floor((Date.now() - this.queuedAt) / 1000));
   }
 
   update(patch: Partial<AgentState>): void {
     const next = { ...this.state, ...patch };
-    if (next.phase !== "Matchmaking") this.queuedAt = null;
-    else if (this.queuedAt === null) this.queuedAt = Date.now();
+    // a ready check keeps the clock: if someone declines, the client goes back to searching with the same time in queue
+    if (next.phase !== "Matchmaking" && next.phase !== "ReadyCheck") this.queuedAt = null;
+    else if (next.phase === "Matchmaking" && this.queuedAt === null) this.queuedAt = Date.now();
     const events = diffState(this.state, next);
     if (events.length === 0) return;
     this.state = next;
