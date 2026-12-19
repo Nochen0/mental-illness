@@ -28,7 +28,7 @@ export function useTurnActions(focus: Focus) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" || (focus.kind === "waitPick" && focus.action) ? focus : null;
+  const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" || ((focus.kind === "waitPick" || focus.kind === "waitBans") && focus.action) ? focus : null;
   const action = turn?.action;
   const actionId = action?.actionId;
   const reported = action && action.championId !== 0 ? action.championId : null;

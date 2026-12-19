@@ -235,16 +235,19 @@ describe("banSlots hovers", () => {
 });
 
 describe("swaps", () => {
+  const team = [1, 2, 3, 4].map((cellId) => player({ cellId }));
+  const early = { myTeam: team, myActions: [action("pick", "pending")] };
   const swapCs = cs({
+    ...early,
     trades: [{ id: 0, cellId: 1, state: "invalid" }, { id: 1, cellId: 3, state: "available" }],
     pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }, { id: 1, cellId: 3, state: "received" }, { id: 2, cellId: 4, state: "sent" }],
   });
 
   test("swapWith offers an available or sent swap, a pick-order swap before a trade", () => {
     expect(swapWith(swapCs, 1)).toEqual({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } });
-    const both = cs({ trades: [{ id: 5, cellId: 2, state: "available" }], pickOrderSwaps: [{ id: 6, cellId: 2, state: "available" }] });
+    const both = cs({ ...early, trades: [{ id: 5, cellId: 2, state: "available" }], pickOrderSwaps: [{ id: 6, cellId: 2, state: "available" }] });
     expect(swapWith(both, 2)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ trades: both.trades }), 2)?.kind).toBe("trade");
+    expect(swapWith(cs({ ...early, trades: both.trades }), 2)?.kind).toBe("trade");
     expect(swapWith(swapCs, 4)?.swap.state).toBe("sent");
     expect(swapWith(swapCs, 9)).toBeNull();
   });
@@ -255,10 +258,10 @@ describe("swaps", () => {
   });
 
   test("swapById keeps naming the tapped kind and drops out once the swap closes", () => {
-    const open = cs({ trades: [{ id: 0, cellId: 1, state: "invalid" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }] });
+    const open = cs({ ...early, trades: [{ id: 0, cellId: 1, state: "invalid" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }] });
     expect(swapById(open, "pickOrder", 0)?.kind).toBe("pickOrder");
     expect(swapById(open, "trade", 0)).toBeNull();
-    const closed = cs({ trades: [{ id: 0, cellId: 1, state: "available" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "invalid" }] });
+    const closed = cs({ ...early, trades: [{ id: 0, cellId: 1, state: "available" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "invalid" }] });
     expect(swapById(closed, "pickOrder", 0)).toBeNull();
   });
 
@@ -266,5 +269,26 @@ describe("swaps", () => {
     expect(swapTagOf({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } })).toBe("ORDER");
     expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "available" } })).toBe("TRADE");
     expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "sent" } })).toBe("SENT");
+  });
+
+  test("a pick-order swap is not offered once I or the teammate has picked, or someone is mid-turn", () => {
+    const offer = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" as const }] };
+    expect(swapWith(cs({ ...early, ...offer }), 1)?.kind).toBe("pickOrder");
+    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54 })] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, activeCellIds: [1] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "inProgress")] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "completed")] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, phase: "finalization" }), 1)).toBeNull();
+  });
+
+  test("a trade follows the client's state alone, a picked teammate included", () => {
+    const trade = { trades: [{ id: 0, cellId: 1, state: "available" as const }] };
+    const picked = { myTeam: [player({ cellId: 1, championId: 54 })], myActions: [action("pick", "completed")] };
+    expect(swapWith(cs({ ...picked, ...trade }), 1)?.kind).toBe("trade");
+  });
+
+  test("a swap I already sent can still be cancelled", () => {
+    const sent = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "sent" as const }] };
+    expect(swapWith(cs({ myTeam: [player({ cellId: 1, championId: 54 })], ...sent }), 1)?.swap.state).toBe("sent");
   });
 });

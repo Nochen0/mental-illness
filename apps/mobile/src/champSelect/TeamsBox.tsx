@@ -14,7 +14,7 @@ const SLOTS = [0, 1, 2, 3, 4];
 
 // What the cards draw: both rosters, who I am, and who is acting. Anything else in the session changing (the timer) is ignored.
 const actingCells = (focus: Focus): readonly number[] => (focus.kind === "waitPick" ? focus.cellIds : []);
-const cardsKey = ({ cs, focus }: Props): string => JSON.stringify([cs.myTeam, cs.theirTeam, cs.localCellId, cs.trades, cs.pickOrderSwaps, focus.kind, actingCells(focus)]);
+const cardsKey = ({ cs, focus }: Props): string => JSON.stringify([cs.myTeam, cs.theirTeam, cs.localCellId, cs.trades, cs.pickOrderSwaps, cs.myActions, cs.activeCellIds, cs.phase, focus.kind, actingCells(focus)]);
 const sameProps = (a: Props, b: Props): boolean => cardsKey(a) === cardsKey(b);
 
 export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {

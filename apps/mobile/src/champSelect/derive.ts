@@ -5,7 +5,7 @@ export type Focus =
   | { kind: "intent"; action: MyAction }
   | { kind: "myBan"; action: MyAction }
   | { kind: "myPick"; action: MyAction }
-  | { kind: "waitBans" }
+  | { kind: "waitBans"; action?: MyAction }
   | { kind: "waitPick"; cellIds: number[]; action?: MyAction }
   | { kind: "other"; label: string };
 
@@ -39,9 +39,9 @@ export function focusOf(cs: SupportedChampSelect): Focus {
   const mine = cs.myActions.find((a) => a.status === "inProgress");
   if (mine) return mine.type === "ban" ? { kind: "myBan", action: mine } : { kind: "myPick", action: mine };
   if (cs.phase !== "banPick" || cs.activeCellIds.length === 0) return { kind: "other", label: OTHER_LABEL[cs.phase] };
-  if (waitingOnBans(cs)) return { kind: "waitBans" };
   // Not my turn yet, but my pick can already hover a champion.
   const action = cs.myActions.find((a) => a.type === "pick" && a.status === "pending");
+  if (waitingOnBans(cs)) return { kind: "waitBans", ...(action && { action }) };
   return { kind: "waitPick", cellIds: cs.activeCellIds, ...(action && { action }) };
 }
 
@@ -60,13 +60,13 @@ export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
 // Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
-export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent" || (focus.kind === "waitPick" && !!focus.action);
+export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent" || ((focus.kind === "waitPick" || focus.kind === "waitBans") && !!focus.action);
 
 export const phaseLabel = (focus: Focus): string =>
   focus.kind === "intent" ? "Declare intent" : focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
 
 export const listKind = (focus: Focus): "bannable" | "pickable" =>
-  focus.kind === "myBan" || focus.kind === "waitBans" ? "bannable" : "pickable";
+  focus.kind === "myBan" || (focus.kind === "waitBans" && !focus.action) ? "bannable" : "pickable";
 
 // Champion ids are all below 1000, but the client's all-champions grid (the ban list) also holds ids such as 6001 that are not
 // champions and that Data Dragon has nothing for. An unknown id below 1000 is kept: it is a champion newer than our data.
@@ -84,14 +84,26 @@ const offers = (cs: SupportedChampSelect): SwapOffer[] => [
   ...cs.trades.map((swap) => ({ kind: "trade" as const, swap })),
 ];
 
+// The client keeps pick-order swaps `available` after a teammate has locked in, so we check that neither of us has picked
+// and that nobody is mid-turn. A trade is left to the client's own state.
+const canSwapOrder = (cs: SupportedChampSelect, cellId: number): boolean => {
+  const mine = cs.myActions.find((a) => a.type === "pick");
+  const mate = cs.myTeam.find((p) => p.cellId === cellId);
+  return cs.phase !== "finalization" && mine?.status === "pending" && !!mate && mate.championId === 0 && !cs.activeCellIds.includes(cellId);
+};
+
+const startable = (cs: SupportedChampSelect, o: SwapOffer): boolean =>
+  o.swap.state === "sent" || (o.swap.state === "available" && (o.kind === "trade" || canSwapOrder(cs, o.swap.cellId)));
+
 // The swap I can start or cancel with this teammate; a pick-order swap wins over a trade: it is only open early, and the trade takes over once it closes.
 export const swapWith = (cs: SupportedChampSelect, cellId: number): SwapOffer | null =>
-  offers(cs).find((o) => o.swap.cellId === cellId && (o.swap.state === "available" || o.swap.state === "sent")) ?? null;
+  offers(cs).find((o) => o.swap.cellId === cellId && startable(cs, o)) ?? null;
 
 // The swap I tapped, looked up again by kind and id so the sheet keeps naming the same swap; null once it can no longer be started or cancelled.
 export const swapById = (cs: SupportedChampSelect, kind: SwapKind, id: number): SwapOffer | null => {
   const swap = (kind === "trade" ? cs.trades : cs.pickOrderSwaps).find((x) => x.id === id);
-  return swap && (swap.state === "available" || swap.state === "sent") ? { kind, swap } : null;
+  const offer = swap ? { kind, swap } : null;
+  return offer && startable(cs, offer) ? offer : null;
 };
 
 export const swapTagOf = ({ kind, swap }: SwapOffer): string => (swap.state === "sent" ? "SENT" : kind === "trade" ? "TRADE" : "ORDER");
