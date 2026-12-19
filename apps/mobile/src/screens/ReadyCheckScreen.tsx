@@ -1,32 +1,36 @@
-import { StyleSheet, Text, View } from "react-native";
-import { Pressable } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AnimatedCheck } from "../components/AnimatedCheck";
 import { AppText } from "../components/AppText";
-import { Ring } from "../components/Ring";
-import { READY_CHECK_SECONDS, readyCheckLeft } from "../champSelect/derive";
+import { ReadyCountdown } from "../components/ReadyCountdown";
+import { TicketCard, type TicketTone } from "../components/TicketCard";
+import { queueName } from "../champSelect/derive";
 import { useAccept } from "../hooks/useAccept";
 import { useSessionSelector } from "../hooks/useSessionSelector";
-import { colors, fonts } from "../theme/tokens";
+import { colors, fonts, radius } from "../theme/tokens";
 
-const SIZE = 190;
+const LABELS: Record<TicketTone, string> = { pending: "Match found", accepted: "Accepted", declined: "Declined" };
+const NOTES: Record<TicketTone, string | null> = { pending: null, accepted: "Waiting for the others", declined: "Back to the lobby" };
 
 export function ReadyCheckScreen() {
-  const elapsed = useSessionSelector((s) => s.state.readyCheck?.secondsElapsed ?? 0);
+  const response = useSessionSelector((s) => s.state.readyCheck?.playerResponse);
   const canAccept = useSessionSelector((s) => s.state.readyCheck?.canAccept ?? false);
+  const queueId = useSessionSelector((s) => s.state.queueId);
   const { accept, decline, pending, error } = useAccept();
-  const left = readyCheckLeft(elapsed);
+  const tone: TicketTone = response === "accepted" ? "accepted" : response === "declined" ? "declined" : "pending";
+  const locked = !canAccept || pending;
+  const stub = (
+    <>
+      {tone === "pending" ? <ReadyCountdown /> : <View style={styles.numberSpace} />}
+      <Pressable accessibilityRole="button" disabled={locked} onPress={() => void accept()} style={({ pressed }) => [styles.accept, tone !== "pending" && styles.answered, pressed && styles.pressed]}>
+        {tone === "accepted" ? <AnimatedCheck /> : <Text style={[styles.acceptText, tone === "declined" && styles.acceptTextOff]}>Accept</Text>}
+      </Pressable>
+    </>
+  );
   return (
     <View style={styles.root}>
-      <AppText variant="title">Match found</AppText>
-      <View style={styles.ringBox}>
-        <View style={styles.ring}>
-          <Ring size={SIZE} stroke={5} progress={left / READY_CHECK_SECONDS} />
-        </View>
-        <Pressable accessibilityRole="button" disabled={!canAccept || pending} onPress={() => void accept()} style={({ pressed }) => [styles.accept, (!canAccept || pending) && styles.acceptOff, pressed && styles.pressed]}>
-          <Text style={styles.acceptText}>Accept</Text>
-        </Pressable>
-      </View>
-      <AppText variant="dim">{left} seconds left</AppText>
-      <Pressable accessibilityRole="button" disabled={!canAccept || pending} onPress={() => void decline()} style={({ pressed }) => [styles.decline, (!canAccept || pending) && styles.declineOff, pressed && styles.pressed]}>
+      <TicketCard label={LABELS[tone]} title={tone === "declined" ? "You left" : queueName(queueId)} tone={tone} stub={stub} />
+      {NOTES[tone] ? <AppText variant="mono" style={styles.note}>{NOTES[tone]}</AppText> : null}
+      <Pressable accessibilityRole="button" disabled={locked || tone !== "pending"} onPress={() => void decline()} style={[styles.decline, tone !== "pending" && styles.hidden]}>
         <Text style={styles.declineText}>Decline</Text>
       </Pressable>
       {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
@@ -35,15 +39,16 @@ export function ReadyCheckScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
-  ringBox: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
-  ring: { position: "absolute", left: 0, top: 0 },
-  accept: { width: 140, height: 140, borderRadius: 70, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
-  acceptOff: { backgroundColor: colors.panel2 },
+  root: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
+  numberSpace: { width: 78 },
+  accept: { flex: 1, height: 52, borderRadius: radius.r, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
+  answered: { backgroundColor: colors.panel2, borderWidth: 1.5, borderColor: colors.accent },
   pressed: { opacity: 0.85 },
-  acceptText: { fontFamily: fonts.black, fontSize: 22, color: colors.accentText },
-  decline: { paddingHorizontal: 24, paddingVertical: 10 },
-  declineOff: { opacity: 0.4 },
-  declineText: { fontFamily: fonts.black, fontSize: 15, color: colors.errorText },
-  error: { color: colors.errorText, fontSize: 13 },
+  acceptText: { fontFamily: fonts.black, fontSize: 16, letterSpacing: 0.3, color: colors.accentText },
+  acceptTextOff: { color: colors.dim },
+  note: { textTransform: "uppercase", letterSpacing: 1.2 },
+  decline: { paddingHorizontal: 24, paddingVertical: 12 },
+  hidden: { opacity: 0 },
+  declineText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.dim },
+  error: { color: colors.errorText, fontSize: 13, textAlign: "center" },
 });

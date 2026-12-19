@@ -5,7 +5,6 @@ import { CreateLobbyButton } from "../components/CreateLobbyButton";
 import { PcLink } from "../components/PcLink";
 import { ChampSelectView } from "../champSelect/ChampSelectView";
 import { useSessionSelector } from "../hooks/useSessionSelector";
-import { AcceptedScreen } from "../screens/AcceptedScreen";
 import { IdleScreen } from "../screens/IdleScreen";
 import { LobbyScreen } from "../screens/LobbyScreen";
 import { MessageScreen } from "../screens/MessageScreen";
@@ -36,9 +35,9 @@ const IDLE_COPY: Record<string, { title: string; subtitle: string }> = {
 export function Router() {
   const status = useSessionSelector((s) => s.status);
   const phase = useSessionSelector((s) => s.state.phase);
-  const accepted = useSessionSelector((s) => s.state.readyCheck?.playerResponse === "accepted");
   const activeId = useSessionSelector((s) => s.activeId);
   const champSelect = useSessionSelector((s) => s.state.champSelect);
+  const lcu = useSessionSelector((s) => s.state.lcu);
   const hasLobby = useSessionSelector((s) => s.state.lobby !== null);
 
   switch (status.kind) {
@@ -73,13 +72,16 @@ export function Router() {
 
   if (phase === "Lobby" && hasLobby) return <LobbyScreen />;
   if (phase === "Matchmaking") return <QueueScreen />;
-  if (phase === "ReadyCheck") return accepted ? <AcceptedScreen /> : <ReadyCheckScreen />;
+  if (phase === "ReadyCheck") return <ReadyCheckScreen />;
   if (phase === "ChampSelect" && champSelect) {
     return champSelect.supported ? (
       <ChampSelectView cs={champSelect} />
     ) : (
       <MessageScreen title="Champ select" body="This game mode isn't supported yet. Only draft queues work for now. Use the League client on your PC." />
     );
+  }
+  if (phase === "None" && lcu === "disconnected") {
+    return <IdleScreen title="Open the League client" subtitle="Start League on your PC, then create a lobby from here." />;
   }
   if (phase === "None") {
     return (
