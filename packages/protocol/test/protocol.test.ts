@@ -31,6 +31,9 @@ describe("client messages", () => {
       { name: "hover", actionId: 3, championId: 266 },
       { name: "pick", actionId: 14, championId: 236 },
       { name: "ban", actionId: 2, championId: 119 },
+      // champion 0 skips a ban, and clears a hover
+      { name: "ban", actionId: 2, championId: 0 },
+      { name: "hover", actionId: 2, championId: 0 },
       { name: "setSpells", spell1Id: 4, spell2Id: 14 },
       { name: "listChampions", kind: "owned" },
       { name: "listRunePages" },
@@ -45,7 +48,8 @@ describe("client messages", () => {
 
   test("rejects malformed commands", () => {
     expect(cmd({ name: "hover", actionId: 3 }).ok).toBe(false);
-    expect(cmd({ name: "hover", actionId: 3, championId: 0 }).ok).toBe(false);
+    expect(cmd({ name: "hover", actionId: 3, championId: -1 }).ok).toBe(false);
+    expect(cmd({ name: "pick", actionId: 3, championId: 0 }).ok).toBe(false);
     expect(cmd({ name: "hover", actionId: -1, championId: 1 }).ok).toBe(false);
     expect(cmd({ name: "lock", actionId: 1 }).ok).toBe(false);
     expect(cmd({ name: "listChampions", kind: "everything" }).ok).toBe(false);

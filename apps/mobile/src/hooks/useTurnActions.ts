@@ -48,8 +48,7 @@ export function useTurnActions(focus: Focus) {
       if (actionId === undefined) return;
       setPending((prev) => ({ ...prev, [actionId]: id }));
       setError(null);
-      // skipping a ban is only chosen here; there is nothing to hover in the client
-      if (id === NO_BAN_ID) return;
+      // choosing "No ban" clears my hover in the client (championId 0)
       void send({ name: "hover", actionId, championId: id }, setError).then((ok) => {
         if (!ok) setPending((prev) => withoutKey(prev, actionId));
       });

@@ -50,7 +50,8 @@ export type RecommendedRunePage = z.infer<typeof RecommendedRunePage>;
 
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
-  z.object({ name: z.literal("hover"), actionId, championId }),
+  // championId 0 clears the hover (choosing "No ban")
+  z.object({ name: z.literal("hover"), actionId, championId: z.number().int().nonnegative() }),
   z.object({ name: z.literal("pick"), actionId, championId }),
   // championId 0 skips the ban
   z.object({ name: z.literal("ban"), actionId, championId: z.number().int().nonnegative() }),
