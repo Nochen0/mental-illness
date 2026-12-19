@@ -42,7 +42,6 @@ export class LcuApi {
   // One PATCH with completed: true is the usual way to lock in. The separate hover and POST .../complete is the fallback:
   // the first real-client run showed hover working while the bare complete call did not, and the cause was not visible.
   async lockIn(actionId: number, championId: number, log: (message: string, data?: unknown) => void = () => {}): Promise<void> {
-    if (championId === 0) return this.skipAction(actionId, log);
     try {
       log("lockIn: PATCH completed", { actionId, championId });
       await this.write("PATCH", `${CS}/session/actions/${actionId}`, { championId, completed: true });
@@ -55,20 +54,6 @@ export class LcuApi {
       await this.completeAction(actionId);
       log("lockIn: complete ok");
     }
-  }
-
-  // Skipping a ban. The client answered a PATCH with championId 0 and completed: true with 200 but left the action in progress,
-  // so this clears the hover and completes the action as two plain calls. What each call answered and what the action looks
-  // like afterwards is logged, since whether the client takes a skip this way has not been confirmed.
-  private async skipAction(actionId: number, log: (message: string, data?: unknown) => void): Promise<void> {
-    const cut = (body: unknown) => JSON.stringify(body)?.slice(0, 300);
-    log("skip: clearing hover", { actionId });
-    log("skip: hover answered", { body: cut(await this.hoverAction(actionId, 0)) });
-    log("skip: completing", { actionId });
-    log("skip: complete answered", { body: cut(await this.completeAction(actionId)) });
-    const session = (await this.getChampSelectSession()) as { actions?: Array<Array<{ id?: number }>> } | null;
-    const after = session?.actions?.flat().find((a) => a.id === actionId);
-    log("skip: action afterwards", { action: after });
   }
 
   setSpells = (spell1Id: number, spell2Id: number) =>

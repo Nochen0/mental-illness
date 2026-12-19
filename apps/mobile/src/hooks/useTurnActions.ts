@@ -30,7 +30,7 @@ export function useTurnActions(focus: Focus) {
 
   const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" ? focus : null;
   const actionId = turn?.action.actionId;
-  const reported = turn && turn.action.championId > 0 ? turn.action.championId : null;
+  const reported = turn && turn.action.championId !== 0 ? turn.action.championId : null;
   // On my ban turn "No ban" is the default choice until I tap a champion (or the client reports a hover).
   const selectedId = actionId === undefined ? null : (pending[actionId] ?? reported ?? (focus.kind === "myBan" ? NO_BAN_ID : null));
 
@@ -48,7 +48,7 @@ export function useTurnActions(focus: Focus) {
       if (actionId === undefined) return;
       setPending((prev) => ({ ...prev, [actionId]: id }));
       setError(null);
-      // choosing "No ban" clears my hover in the client (championId 0)
+      // "No ban" is hovered like a champion: the client takes it as championId -1
       void send({ name: "hover", actionId, championId: id }, setError).then((ok) => {
         if (!ok) setPending((prev) => withoutKey(prev, actionId));
       });

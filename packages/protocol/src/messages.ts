@@ -28,6 +28,8 @@ export const PairResponse = z.object({
 export type PairResponse = z.infer<typeof PairResponse>;
 
 const championId = z.number().int().positive();
+// what the League client uses for "no ban": hovering it and locking it in both carry -1 (seen in a real client recording)
+const noBan = z.literal(-1);
 const actionId = z.number().int().nonnegative();
 const spellId = z.number().int().positive();
 
@@ -50,11 +52,9 @@ export type RecommendedRunePage = z.infer<typeof RecommendedRunePage>;
 
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
-  // championId 0 clears the hover (choosing "No ban")
-  z.object({ name: z.literal("hover"), actionId, championId: z.number().int().nonnegative() }),
+  z.object({ name: z.literal("hover"), actionId, championId: z.union([championId, noBan]) }),
   z.object({ name: z.literal("pick"), actionId, championId }),
-  // championId 0 skips the ban
-  z.object({ name: z.literal("ban"), actionId, championId: z.number().int().nonnegative() }),
+  z.object({ name: z.literal("ban"), actionId, championId: z.union([championId, noBan]) }),
   z.object({ name: z.literal("setSpells"), spell1Id: spellId, spell2Id: spellId }),
   z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
   z.object({ name: z.literal("getSpellKeys") }),

@@ -47,7 +47,8 @@ export function lockedPickId(cs: SupportedChampSelect): number | null {
   return pick && pick.status === "completed" && pick.championId > 0 ? pick.championId : null;
 }
 
-export const NO_BAN_ID = 0;
+// The League client's own value for "no ban" (it hovers and locks in -1).
+export const NO_BAN_ID = -1;
 
 export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
   focus.kind === "myBan" || focus.kind === "waitBans" ? "ban" : focus.kind === "myPick" || focus.kind === "waitPick" ? "pick" : null;
