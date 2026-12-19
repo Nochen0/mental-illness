@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { session } from "./services";
 import { Button } from "../components/Button";
+import { CreateLobbyButton } from "../components/CreateLobbyButton";
 import { PcLink } from "../components/PcLink";
 import { ChampSelectView } from "../champSelect/ChampSelectView";
 import { useSessionSelector } from "../hooks/useSessionSelector";
@@ -78,6 +79,13 @@ export function Router() {
       <ChampSelectView cs={champSelect} />
     ) : (
       <MessageScreen title="Champ select" body="This game mode isn't supported yet. Only draft queues work for now. Use the League client on your PC." />
+    );
+  }
+  if (phase === "None") {
+    return (
+      <IdleScreen title="Ready when you are" subtitle="Create a lobby to get started.">
+        <CreateLobbyButton label="Create lobby" />
+      </IdleScreen>
     );
   }
   const copy = IDLE_COPY[phase];

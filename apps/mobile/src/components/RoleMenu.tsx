@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { ROLES, roleName } from "../champSelect/derive";
+import { roleName } from "../champSelect/derive";
 import { colors, fonts, radius } from "../theme/tokens";
 import { RoleGlyph } from "./RoleGlyph";
 import type { Anchor } from "./SpellMenu";
 
-type Props = { anchor: Anchor; title: string; current: string | null; other: string | null; onChoose: (role: string) => void; onClose: () => void };
+type Props = { anchor: Anchor; title: string; roles: readonly string[]; current: string | null; other: string | null; onChoose: (role: string) => void; onClose: () => void };
 
 const WIDTH = 228;
 const PADDING = 10;
@@ -13,7 +13,7 @@ const GAP = 8;
 const OPTION = (WIDTH - PADDING * 2 - GAP * 2) / 3;
 
 // Opens upward from the slot button. In a Modal because Android does not deliver touches to views outside their parent's bounds.
-export function RoleMenu({ anchor, title, current, other, onChoose, onClose }: Props) {
+export function RoleMenu({ anchor, title, roles, current, other, onChoose, onClose }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const [height, setHeight] = useState<number | null>(null);
 
@@ -31,7 +31,7 @@ export function RoleMenu({ anchor, title, current, other, onChoose, onClose }: P
         >
           <Text style={styles.title}>{title}</Text>
           <View style={styles.grid}>
-            {ROLES.map((role) => (
+            {roles.map((role) => (
               <Pressable key={role} accessibilityRole="button" accessibilityLabel={roleName(role) ?? role} onPress={() => onChoose(role)} style={{ width: OPTION }}>
                 <View style={[styles.option, { height: OPTION }, role === current && styles.current]}>
                   <RoleGlyph role={role} size={24} color={role === current ? colors.text : colors.dim} />

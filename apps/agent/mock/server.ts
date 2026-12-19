@@ -102,6 +102,14 @@ function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
   };
 }
 
+// per-mode lobby settings, from the recording (assumed where it had no lobby for the mode)
+const MODE_CONFIG: Record<number, Obj> = {
+  450: { gameMode: "ARAM", mapId: 12, showPositionSelector: false },
+  480: { gameMode: "SWIFTPLAY", showPositionSelector: false },
+  1750: { gameMode: "CHERRY", mapId: 30, maxLobbySize: 18, showPositionSelector: false },
+  2400: { gameMode: "KIWI", mapId: 12, showPositionSelector: false },
+};
+
 const initialPages = (): Obj[] =>
   [1001, 1002, 1003].map((id, i) => ({
     id,
@@ -440,6 +448,15 @@ export class MockLcu {
     if (key === `GET ${READY_URI}`) return this.readyCheck ? json(this.readyCheck) : fail(404, "Not attached to a matchmaking queue.");
     if (key === `POST ${READY_URI}/accept`) return this.accept();
     if (key === `GET ${LOBBY_URI}`) return this.lobby ? json(this.lobby) : fail(404, "Invalid URI format");
+    if (key === `POST ${LOBBY_URI}`) {
+      const queueId = (body as Obj | undefined)?.queueId;
+      if (!Number.isInteger(queueId)) return fail(400, "Bad queue"); // assumed
+      if (this.phase !== "None" && this.phase !== "Lobby") return fail(400, "Cannot create a lobby now"); // assumed
+      const config = { queueId, ...MODE_CONFIG[queueId] };
+      if (this.lobby) this.updateLobby((l) => Object.assign(l.gameConfig, { gameMode: "CLASSIC", mapId: 11, maxLobbySize: 5, showPositionSelector: true, ...config }));
+      else this.enterLobby(config);
+      return json(this.lobby);
+    }
     if (key === `POST ${LOBBY_URI}/matchmaking/search`) {
       // errors are assumed
       if (!this.lobby || !this.lobby.canStartActivity || !this.lobby.localMember.isLeader) return fail(400, "Cannot start the activity");

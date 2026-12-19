@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { pickRole } from "../champSelect/derive";
+import { PRIMARY_ROLES, pickRole, ROLES } from "../champSelect/derive";
 import { useSetPositions } from "../hooks/useSetPositions";
 import { colors } from "../theme/tokens";
 import { AppText } from "./AppText";
@@ -20,7 +20,7 @@ export function RoleSlots({ positions }: Props) {
     <View style={styles.root}>
       <View style={styles.row}>
         {([0, 1] as const).map((slot) => (
-          <RoleSlotButton key={slot} label={LABELS[slot]} role={positions[slot]} open={open?.slot === slot} disabled={slot === 1 && positions[0] === "fill"} onPress={(anchor) => setOpen({ slot, anchor })} />
+          <RoleSlotButton key={slot} label={LABELS[slot]} role={positions[slot]} open={open?.slot === slot} onPress={(anchor) => setOpen({ slot, anchor })} />
         ))}
       </View>
       {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
@@ -28,6 +28,7 @@ export function RoleSlots({ positions }: Props) {
         <RoleMenu
           anchor={open.anchor}
           title={`${LABELS[open.slot]} role`}
+          roles={open.slot === 0 ? PRIMARY_ROLES : ROLES}
           current={positions[open.slot]}
           other={positions[open.slot === 0 ? 1 : 0]}
           onChoose={(role) => {

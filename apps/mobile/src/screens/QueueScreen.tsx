@@ -19,7 +19,7 @@ export function QueueScreen() {
       <AppText variant="title">In queue</AppText>
       <AppText variant="dim">{subtitle}</AppText>
       <Chip label={`Time in queue ${formatClock(elapsed)}`} />
-      {lobby?.isLeader ? <Button label={pending ? "Cancelling…" : "Cancel"} variant="ghost" disabled={pending} onPress={() => void run()} style={styles.cancel} /> : null}
+      <Button label={pending ? "Cancelling…" : "Cancel"} variant="ghost" disabled={pending} onPress={() => void run()} style={styles.cancel} />
       {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
     </View>
   );

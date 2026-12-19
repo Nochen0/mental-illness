@@ -1,3 +1,4 @@
+import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
 
 export type Focus =
@@ -116,7 +117,7 @@ export function playerLabel(player: Player, index: number, ally: boolean): strin
 const QUEUE_NAMES: Record<number, string> = { 400: "Normal Draft", 420: "Ranked Solo/Duo", 440: "Ranked Flex", 3110: "Custom Draft" };
 export const queueName = (queueId: number | null): string => (queueId === null ? "Queue" : (QUEUE_NAMES[queueId] ?? `Queue ${queueId}`));
 
-const MORE_QUEUE_NAMES: Record<number, string> = { 430: "Normal Blind", 450: "ARAM", 480: "Swiftplay", 2400: "ARAM Mayhem", 3100: "Custom Game" };
+const MORE_QUEUE_NAMES: Record<number, string> = { ...Object.fromEntries(CREATABLE_QUEUES.map((q) => [q.queueId, q.name])), 3100: "Custom Game" };
 // the client's own mode names, for lobbies whose queue id is not known here
 const MODE_NAMES: Record<string, string> = { CLASSIC: "Summoner's Rift", ARAM: "ARAM", CHERRY: "Arena", SWIFTPLAY: "Swiftplay", KIWI: "ARAM Mayhem" };
 
@@ -174,16 +175,15 @@ export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; e
 
 export type RolePair = readonly [string | null, string | null];
 
-// The pair after tapping a role in one slot. Fill as the first choice fills both; the same lane never sits in both slots.
+// The pair after tapping a role in one slot. Fill can only be the second choice, and the same lane never sits in both slots.
 export function pickRole(current: RolePair, slot: 0 | 1, role: string): RolePair {
   const [first, second] = current;
   if (slot === 0) {
-    if (role === "fill") return ["fill", "fill"];
-    if (second === role) return [role, first === "fill" ? null : first];
-    return [role, second === "fill" ? null : second];
+    if (role === "fill") return current;
+    return [role, second === role ? first : second];
   }
-  if (first === "fill" || role === first) return current;
-  return [first, role];
+  return role === first ? current : [first, role];
 }
 
 export const ROLES = ["top", "jungle", "middle", "bottom", "utility", "fill"] as const;
+export const PRIMARY_ROLES = ROLES.filter((r) => r !== "fill");

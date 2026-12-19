@@ -233,7 +233,7 @@ describe("the lobby", () => {
     expect(await phone.command({ name: "setPositions", first: "top", second: null })).toMatchObject({ ok: true });
     await phone.until(() => phone.state.lobby?.positions?.[1] === null);
   });
-  test("setPositions refuses the same lane twice, a lone fill, modes without roles, and no lobby", async () => {
+  test("setPositions refuses the same lane twice, fill as the first role, modes without roles, and no lobby", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "notInLobby" });
@@ -241,9 +241,50 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby !== null);
     expect(await phone.command({ name: "setPositions", first: "top", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
     expect(await phone.command({ name: "setPositions", first: "fill", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
+    expect(await phone.command({ name: "setPositions", first: "fill", second: "fill" })).toMatchObject({ ok: false, error: "invalid" });
     h.mock.enterLobby({ queueId: 450, gameMode: "ARAM", showPositionSelector: false });
     await phone.until(() => phone.state.lobby?.positions === null);
     expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "unsupportedMode" });
     expect(h.mock.writes.filter((w) => w.method === "PUT")).toHaveLength(0);
+  });
+  test("a member who is not the leader can cancel the queue", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({}, 2);
+    h.mock.updateLobby((l) => {
+      l.localMember.isLeader = false;
+    });
+    h.mock.startSearch();
+    await phone.until(() => phone.state.phase === "Matchmaking" && phone.state.lobby?.isLeader === false);
+    expect(await phone.command({ name: "cancelQueue" })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.phase === "Lobby");
+  });
+  test("createLobby opens a lobby for a mode, and the leader can change the mode", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "createLobby", queueId: 420 })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.phase === "Lobby" && phone.state.lobby?.queueId === 420);
+    expect(h.mock.writes.at(-1)).toMatchObject({ method: "POST", path: "/lol-lobby/v2/lobby", body: { queueId: 420 } });
+    expect(await phone.command({ name: "createLobby", queueId: 450 })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.lobby?.queueId === 450);
+    expect(phone.state.lobby).toMatchObject({ gameMode: "ARAM", draft: false, positions: null });
+  });
+  test("createLobby refuses modes off the list, non-leaders, and a queue in progress", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "createLobby", queueId: 3110 })).toMatchObject({ ok: false, error: "unsupportedMode" });
+    h.mock.enterLobby({}, 2);
+    h.mock.updateLobby((l) => {
+      l.localMember.isLeader = false;
+    });
+    await phone.until(() => phone.state.lobby?.isLeader === false);
+    expect(await phone.command({ name: "createLobby", queueId: 440 })).toMatchObject({ ok: false, error: "cannotCreateLobby" });
+    h.mock.updateLobby((l) => {
+      l.localMember.isLeader = true;
+    });
+    h.mock.startSearch();
+    await phone.until(() => phone.state.phase === "Matchmaking");
+    expect(await phone.command({ name: "createLobby", queueId: 440 })).toMatchObject({ ok: false, error: "cannotCreateLobby" });
+    expect(h.mock.writes.filter((w) => w.method === "POST" && w.path === "/lol-lobby/v2/lobby")).toHaveLength(0);
   });
 });

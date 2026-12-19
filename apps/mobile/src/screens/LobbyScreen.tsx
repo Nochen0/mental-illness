@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
+import { CreateLobbyButton } from "../components/CreateLobbyButton";
 import { PcLink } from "../components/PcLink";
 import { RoleSlots } from "../components/RoleSlots";
 import { lobbyTitle, startBlocker } from "../champSelect/derive";
@@ -38,6 +39,7 @@ export function LobbyScreen() {
       <View style={styles.footer}>
         {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
         {blocker ? <AppText variant="dim" style={styles.hint}>{blocker}</AppText> : null}
+        {lobby.isLeader && !lobby.isCustom ? <CreateLobbyButton label="Change mode" variant="ghost" current={lobby.queueId} /> : null}
         <Button label={pending ? "Starting…" : "Find match"} disabled={blocker !== null || pending} onPress={() => void run()} style={styles.start} />
         <PcLink />
       </View>

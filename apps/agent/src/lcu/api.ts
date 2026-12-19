@@ -36,6 +36,8 @@ export class LcuApi {
 
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
 
+  // also what the client does to change the mode of the lobby you are in
+  createLobby = (queueId: number) => this.write("POST", LOBBY, { queueId });
   startSearch = () => this.write("POST", `${LOBBY}/matchmaking/search`);
   // the client's own words for no preference is UNSELECTED
   setPositions = (first: string | null, second: string | null) =>

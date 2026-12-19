@@ -52,11 +52,24 @@ export const RecommendedRunePage = z.object({
 });
 export type RecommendedRunePage = z.infer<typeof RecommendedRunePage>;
 
+// The modes a phone may open a lobby for. Custom games and rotating modes are left to the League client.
+export const CREATABLE_QUEUES = [
+  { queueId: 420, name: "Ranked Solo/Duo" },
+  { queueId: 440, name: "Ranked Flex" },
+  { queueId: 400, name: "Normal Draft" },
+  { queueId: 430, name: "Normal Blind" },
+  { queueId: 450, name: "ARAM" },
+  { queueId: 480, name: "Swiftplay" },
+  { queueId: 1750, name: "Arena" },
+  { queueId: 2400, name: "ARAM Mayhem" },
+] as const;
+
 export const LobbyRole = z.enum(["top", "jungle", "middle", "bottom", "utility", "fill"]);
 export type LobbyRole = z.infer<typeof LobbyRole>;
 
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
+  z.object({ name: z.literal("createLobby"), queueId: z.number().int().positive() }),
   z.object({ name: z.literal("startQueue") }),
   z.object({ name: z.literal("cancelQueue") }),
   z.object({ name: z.literal("setPositions"), first: LobbyRole.nullable(), second: LobbyRole.nullable() }),
@@ -94,6 +107,7 @@ export const CommandErrorCode = z.enum([
   "lcuError",
   "notReadyCheck",
   "notInLobby",
+  "cannotCreateLobby",
   "notInQueue",
   "cannotStartQueue",
   "notInChampSelect",

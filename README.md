@@ -6,7 +6,7 @@ mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opi
 
 ## What it is
 
-A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to see the lobby, start and cancel the queue, accept the match, ban, pick, and change summoner spells and runes during champ select.
+A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to see the lobby, create a lobby, start and cancel the queue, accept the match, ban, pick, and change summoner spells and runes during champ select.
 
 ```
 phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  League client (LCU)
@@ -119,7 +119,7 @@ These come from reading the client's behavior in recordings, not from documentat
 - **Which events:** only the gameflow phase, the ready check, the lobby (`/lol-lobby/v2/lobby`) and the champ select session are watched, from the single `OnJsonApiEvent` subscription. The client publishes the session on two URIs, and only `/lol-champ-select/v1/session` is used. The queue ID comes from that session, so it's null outside champ select.
 - **Free champions:** the owned list counts free-to-play champions as available. Unverified.
 - **Bannable champions:** the agent derives them as every champion in the game (`/lol-champ-select/v1/all-grid-champions`) minus completed bans and picks. Champions teammates are hovering stay in the list: the phone dims them when the session says banning them is not allowed (`disallowBanningTeammateHoveredChampions`), and the ban command refuses them. If the grid is unavailable the command fails; it never falls back to the owned list, because you can only pick owned champions but may ban any. **The grid's payload shape is unverified; the mock's version is a guess.**
-- **Commands run one at a time**, and accepting re-reads the ready check from the client first. Starting the queue re-reads the lobby the same way; it works in any non-custom lobby (not only draft) and only for the party leader. Starting a custom game is left to the League client. The start and cancel calls (`POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`) are not yet checked against a real client.
+- **Commands run one at a time**, and accepting re-reads the ready check from the client first. Starting the queue re-reads the lobby the same way; it works in any non-custom lobby (not only draft) and only for the party leader; any member can cancel the queue. Fill is only accepted as a second role. A lobby can be created (or its mode changed by the leader) for the modes in `CREATABLE_QUEUES` (`POST /lol-lobby/v2/lobby` with a `queueId`, also not yet checked against a real client). Starting a custom game is left to the League client. The start and cancel calls (`POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`) are not yet checked against a real client.
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
 - **Credential fallback:** instead of `--app-port`/`--remoting-auth-token` flags, the agent reads the same values from the running client's command line when the lockfile is missing.

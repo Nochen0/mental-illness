@@ -1,4 +1,4 @@
-import type { Command, CommandData, CommandErrorCode, RunePageInput } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type RunePageInput } from "@mental-illness/protocol";
 import { checkAction } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { LcuApi } from "./lcu/api";
@@ -36,6 +36,8 @@ function shapeOf(value: unknown, depth = 0): unknown {
 }
 
 const isPageCap = (err: unknown): boolean => err instanceof LcuHttpError && /max pages/i.test(JSON.stringify(err.body) ?? "");
+
+const CREATABLE_QUEUE_IDS: ReadonlySet<number> = new Set(CREATABLE_QUEUES.map((q) => q.queueId));
 
 const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 
@@ -96,6 +98,15 @@ export class CommandHandler {
         await api.acceptReadyCheck();
         return { ok: true };
       }
+      case "createLobby": {
+        const { phase, lobby } = this.store.current;
+        if (!CREATABLE_QUEUE_IDS.has(command.queueId)) return fail("unsupportedMode");
+        // from no lobby, or the leader changing the mode of the one they are in; never while queueing or in a game
+        if (phase !== "None" && phase !== "Lobby") return fail("cannotCreateLobby");
+        if (phase === "Lobby" && !lobby?.isLeader) return fail("cannotCreateLobby");
+        await api.createLobby(command.queueId);
+        return { ok: true };
+      }
       case "startQueue": {
         if (this.store.current.phase !== "Lobby") return fail("notInLobby");
         // like accept: the cached lobby may be a second old, so ask the client again before pressing play
@@ -113,9 +124,8 @@ export class CommandHandler {
         if (!lobby) return fail("notInLobby");
         if (!lobby.positions) return fail("unsupportedMode");
         const { first, second } = command;
-        // the client refuses the same lane twice, and a fill as the first choice leaves no second one
-        if (first !== null && first === second && first !== "fill") return fail("invalid");
-        if (first === "fill" && second !== "fill") return fail("invalid");
+        // fill is only ever a second choice, and the same lane cannot be both
+        if (first === "fill" || (first !== null && first === second)) return fail("invalid");
         await api.setPositions(first, second);
         return { ok: true };
       }
