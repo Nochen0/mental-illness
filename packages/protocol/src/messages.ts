@@ -57,6 +57,7 @@ export const CREATABLE_QUEUES = [
   { queueId: 420, name: "Ranked Solo/Duo" },
   { queueId: 440, name: "Ranked Flex" },
   { queueId: 400, name: "Normal Draft" },
+  { queueId: 430, name: "Normal Blind" },
   { queueId: 450, name: "ARAM" },
   { queueId: 1750, name: "Arena" },
   { queueId: 2400, name: "ARAM Mayhem" },

@@ -269,10 +269,18 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby?.queueId === 450);
     expect(phone.state.lobby).toMatchObject({ gameMode: "ARAM", draft: false, positions: null });
   });
+  test("createLobby opens a normal blind lobby, which is not a draft", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "createLobby", queueId: 430 })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.lobby?.queueId === 430);
+    expect(phone.state.lobby).toMatchObject({ draft: false });
+  });
   test("createLobby refuses modes off the list, non-leaders, and a queue in progress", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     expect(await phone.command({ name: "createLobby", queueId: 3110 })).toMatchObject({ ok: false, error: "unsupportedMode" });
+    expect(await phone.command({ name: "createLobby", queueId: 480 })).toMatchObject({ ok: false, error: "unsupportedMode" });
     h.mock.enterLobby({}, 2);
     h.mock.updateLobby((l) => {
       l.localMember.isLeader = false;

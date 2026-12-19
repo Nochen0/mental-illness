@@ -166,11 +166,11 @@ describe("lobby text", () => {
     expect(lobbyTitle({ ...lobby, queueId: null, gameMode: "" })).toBe("Lobby");
     expect(lobbyTitle({ ...lobby, queueId: 5, isCustom: true })).toBe("Custom Game");
   });
-  test("modes that cannot be created still have a title", () => {
+  test("swiftplay has a title but cannot be created, blind can be created", () => {
     expect(lobbyTitle({ ...lobby, queueId: 480, gameMode: "SWIFTPLAY" })).toBe("Swiftplay");
-    expect(lobbyTitle({ ...lobby, queueId: 430 })).toBe("Normal Blind");
     expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(480);
-    expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(430);
+    expect(CREATABLE_QUEUES.map((q) => q.queueId)).toContain(430);
+    expect(lobbyTitle({ ...lobby, queueId: 430 })).toBe("Normal Blind");
   });
   test("what blocks starting", () => {
     expect(startBlocker(lobby)).toBeNull();
