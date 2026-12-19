@@ -22,6 +22,13 @@ describe("focusOf", () => {
     expect(phaseLabel(f)).toBe("Ban phase");
     expect(listKind(f)).toBe("bannable");
   });
+  test("after my ban is locked, my pending pick can already hover from the pick list", () => {
+    const f = focusOf(cs({ myActions: [action("ban", "completed"), { ...action("pick", "pending"), actionId: 2 }], activeCellIds: [1, 2, 3, 5] }));
+    expect(f).toMatchObject({ kind: "waitBans", action: { type: "pick" } });
+    expect(canSelect(f)).toBe(true);
+    expect(isMyTurn(f)).toBe(false);
+    expect(listKind(f)).toBe("pickable");
+  });
   test("after the ban reveal, active cells are a pick turn (a pair of enemy picks counts too)", () => {
     const team = (cells: number[]) => cells.map((cellId) => player({ cellId }));
     const revealed = [{ cellId: 5, championId: 11, isAlly: false }];
