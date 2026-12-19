@@ -495,11 +495,19 @@ export class MockLcu {
       publish();
       return json(created);
     }
-    // the payload shape is a guess: the real client's has not been recorded
+    // shaped like the real client's answer (fields it sends that the agent does not read are left out)
     if (method === "GET" && /^\/lol-perks\/v1\/recommended-pages\/champion\/\d+\/position\/[^/]+\/map\/\d+$/.test(path)) {
+      const page = (ids: number[], primaryPerkStyleId: number, secondaryPerkStyleId: number, descriptor: string, attribute: string) => ({
+        isDefaultPosition: true,
+        keystone: { id: ids[0], recommendationDescriptor: descriptor },
+        perks: ids.map((id) => ({ id, name: `Perk ${id}` })),
+        primaryPerkStyleId,
+        secondaryPerkStyleId,
+        primaryRecommendationAttribute: attribute,
+      });
       return json([
-        { name: "Ability damage & mana", primaryStyleId: 8100, subStyleId: 8200, selectedPerkIds: [8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011] },
-        { primaryStyleId: 8200, subStyleId: 8300, selectedPerkIds: [8229, 8226, 8210, 8237, 8304, 8347, 5008, 5010, 5011] },
+        page([8112, 8126, 8140, 8106, 8226, 8237, 5008, 5008, 5011], 8100, 8200, "Combo Damage", "kMana"),
+        page([8229, 8226, 8210, 8237, 8304, 8347, 5008, 5010, 5011], 8200, 8300, "", ""),
       ]);
     }
     const one = /^\/lol-perks\/v1\/pages\/(\d+)$/.exec(path);

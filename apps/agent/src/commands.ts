@@ -139,13 +139,13 @@ export class CommandHandler {
     }
     const raw = await api.getRecommendedRunePages(me.championId, me.position, SUMMONERS_RIFT_MAP_ID);
     const pages = translateRecommendedRunePages(raw);
-    // the client's real response has not been recorded: this line is how to find out what it sends
+    // when nothing translates the shape is logged, to see what the client sent
     this.logger.info("recommended runes", {
       championId: me.championId,
       position: me.position,
       answered: raw !== null,
       translated: pages?.length ?? 0,
-      shape: Array.isArray(raw) ? shapeOf(raw[0]) : shapeOf(raw),
+      shape: pages?.length ? undefined : shapeOf(Array.isArray(raw) ? raw[0] : raw),
     });
     return { ok: true, data: { kind: "recommendedRunes", pages: pages ?? [] } };
   }
