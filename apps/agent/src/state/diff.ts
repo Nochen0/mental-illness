@@ -41,6 +41,9 @@ function diffChampSelect(a: AgentState["champSelect"], b: AgentState["champSelec
     if (!deepEqual(a.theirTeam[i], p)) out.push({ name: "player", side: "their", player: p });
   });
   if (!deepEqual(a.myActions, b.myActions)) out.push({ name: "myActions", myActions: b.myActions });
+  if (!deepEqual(a.trades, b.trades) || !deepEqual(a.pickOrderSwaps, b.pickOrderSwaps)) {
+    out.push({ name: "swaps", trades: b.trades, pickOrderSwaps: b.pickOrderSwaps });
+  }
   if (!deepEqual(a.activeCellIds, b.activeCellIds)) out.push({ name: "activeCells", activeCellIds: b.activeCellIds });
   const added = b.bans.filter((ban) => !hasBan(a.bans, ban));
   if (added.length > 0) out.push({ name: "bansAdded", bans: added });

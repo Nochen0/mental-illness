@@ -1,15 +1,15 @@
 import { Image } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RoleIcon } from "../components/RoleIcon";
 import { colors, fonts, radius } from "../theme/tokens";
 import { usePalette } from "../theme/mode";
 
-type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; acting: boolean; placeholder: string };
+type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; acting: boolean; placeholder: string; swapTag?: "swap" | "sent" | null; onPress?: () => void };
 
-export function PlayerCard({ label, position, artUrl, isMe, acting, placeholder }: Props) {
+export function PlayerCard({ label, position, artUrl, isMe, acting, placeholder, swapTag = null, onPress }: Props) {
   const palette = usePalette();
   return (
-    <View style={[styles.card, { borderColor: palette.line, backgroundColor: palette.panel2 }, isMe && [styles.me, { borderColor: palette.accent }], acting && styles.acting]}>
+    <Pressable disabled={!onPress} onPress={onPress} style={[styles.card, { borderColor: palette.line, backgroundColor: palette.panel2 }, isMe && [styles.me, { borderColor: palette.accent }], acting && styles.acting]}>
       {artUrl ? <Image source={{ uri: artUrl }} style={styles.art} contentFit="cover" contentPosition="top" transition={200} /> : <Text style={styles.placeholder}>{placeholder}</Text>}
       <View style={styles.shade} />
       <View style={styles.role}>
@@ -20,10 +20,15 @@ export function PlayerCard({ label, position, artUrl, isMe, acting, placeholder 
           <Text style={[styles.youText, { color: palette.accentText }]}>YOU</Text>
         </View>
       ) : null}
+      {swapTag ? (
+        <View style={[styles.swap, swapTag === "sent" && styles.swapSent]}>
+          <Text style={styles.swapText}>{swapTag === "sent" ? "SENT" : "SWAP"}</Text>
+        </View>
+      ) : null}
       <Text style={[styles.name, isMe && styles.nameMe]} numberOfLines={1}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -37,6 +42,9 @@ const styles = StyleSheet.create({
   role: { position: "absolute", left: 4, top: 4 },
   you: { position: "absolute", right: 4, top: 4, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 3 },
   youText: { fontFamily: fonts.monoBold, fontSize: 8.5, letterSpacing: 0.9 },
+  swap: { position: "absolute", right: 4, top: 4, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 3, backgroundColor: colors.warn },
+  swapSent: { backgroundColor: colors.dim },
+  swapText: { fontFamily: fonts.monoBold, fontSize: 8.5, letterSpacing: 0.9, color: "#000" },
   name: { position: "absolute", left: 3, right: 3, bottom: 4, textAlign: "center", fontFamily: fonts.semibold, fontSize: 10.5, color: "#a9a9b1", textShadowColor: "#000", textShadowRadius: 4 },
   nameMe: { color: "#dcdce1", fontFamily: fonts.bold },
 });

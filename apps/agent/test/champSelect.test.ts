@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { translateChampSelect } from "../src/lcu/translate";
-import { blindPick, patchAction, patchPlayer, rankedDraft, withTimer } from "./sessions";
+import { blindPick, patchAction, patchPlayer, rankedDraft, withSwaps, withTimer } from "./sessions";
 
 const supported = (raw: unknown): SupportedChampSelect => {
   const cs = translateChampSelect(raw);
@@ -116,6 +116,31 @@ describe("timer", () => {
 
   test("a negative time left is clamped to zero", () => {
     expect(supported(withTimer(rankedDraft(), "BAN_PICK", -50)).msLeft).toBe(0);
+  });
+});
+
+describe("swaps", () => {
+  test("states are mapped, unknown ones are invalid, malformed entries skipped", () => {
+    let s = withSwaps(rankedDraft(), "trades", [
+      { id: 0, cellId: 1, state: "AVAILABLE" },
+      { id: 1, cellId: 3, state: "RECEIVED" },
+      { id: 2, cellId: 4, state: "WHATEVER" },
+    ]);
+    (s.trades as unknown[]).push({ id: "x" }, null);
+    const cs = supported(s);
+    expect(cs.trades).toEqual([
+      { id: 0, cellId: 1, state: "available" },
+      { id: 1, cellId: 3, state: "received" },
+      { id: 2, cellId: 4, state: "invalid" },
+    ]);
+    expect(cs.pickOrderSwaps).toEqual([]);
+  });
+
+  test("a session without swap fields has none", () => {
+    const s = rankedDraft() as Record<string, unknown>;
+    delete s.trades;
+    delete s.pickOrderSwaps;
+    expect(supported(s as never).trades).toEqual([]);
   });
 });
 

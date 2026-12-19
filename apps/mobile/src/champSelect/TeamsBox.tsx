@@ -1,10 +1,12 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { Player, SupportedChampSelect } from "@mental-illness/protocol";
 import { championCenteredUrl } from "../champions/ddragon";
 import { useChampionData } from "../hooks/useChampionData";
-import { playerLabel, type Focus } from "./derive";
+import { useSwap } from "../hooks/useSwap";
+import { playerLabel, swapWith, type Focus } from "./derive";
 import { PlayerCard } from "./PlayerCard";
+import { SwapConfirm } from "./SwapConfirm";
 
 type Props = { cs: SupportedChampSelect; focus: Focus };
 
@@ -12,11 +14,13 @@ const SLOTS = [0, 1, 2, 3, 4];
 
 // What the cards draw: both rosters, who I am, and who is acting. Anything else in the session changing (the timer) is ignored.
 const actingCells = (focus: Focus): readonly number[] => (focus.kind === "waitPick" ? focus.cellIds : []);
-const cardsKey = ({ cs, focus }: Props): string => JSON.stringify([cs.myTeam, cs.theirTeam, cs.localCellId, focus.kind, actingCells(focus)]);
+const cardsKey = ({ cs, focus }: Props): string => JSON.stringify([cs.myTeam, cs.theirTeam, cs.localCellId, cs.trades, cs.pickOrderSwaps, focus.kind, actingCells(focus)]);
 const sameProps = (a: Props, b: Props): boolean => cardsKey(a) === cardsKey(b);
 
 export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
+  const [target, setTarget] = useState<{ cellId: number; label: string } | null>(null);
+  const { busy, error, send } = useSwap();
   const art = (p: Player | undefined) => {
     // Allies also show the champion they are hovering or have declared; enemy intents are never sent.
     const id = p ? (p.championId > 0 ? p.championId : p.pickIntent) : 0;
@@ -24,11 +28,24 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
     return champion ? championCenteredUrl(champion) : null;
   };
   const acting = focus.kind === "waitPick" ? focus.cellIds : focus.kind === "myPick" ? [cs.localCellId] : [];
+  const offer = target ? swapWith(cs, target.cellId) : null;
   const row = (team: Player[], ally: boolean) =>
     SLOTS.map((i) => {
       const p = team[i];
+      const label = p ? playerLabel(p, i, ally) : "";
+      const swap = p && ally && !p.isLocal ? swapWith(cs, p.cellId) : null;
       return p ? (
-        <PlayerCard key={p.cellId} label={playerLabel(p, i, ally)} position={p.position} artUrl={art(p)} isMe={p.isLocal} acting={acting.includes(p.cellId)} placeholder={ally ? "+" : "?"} />
+        <PlayerCard
+          key={p.cellId}
+          label={label}
+          position={p.position}
+          artUrl={art(p)}
+          isMe={p.isLocal}
+          acting={acting.includes(p.cellId)}
+          placeholder={ally ? "+" : "?"}
+          swapTag={swap ? (swap.swap.state === "sent" ? "sent" : "swap") : null}
+          onPress={swap ? () => setTarget({ cellId: p.cellId, label }) : undefined}
+        />
       ) : (
         <PlayerCard key={`empty-${i}`} label={ally ? "" : `Enemy ${i + 1}`} position="" artUrl={null} isMe={false} acting={false} placeholder={ally ? "+" : "?"} />
       );
@@ -37,6 +54,16 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
     <View style={styles.root}>
       <View style={styles.row}>{row(cs.myTeam, true)}</View>
       <View style={styles.row}>{row(cs.theirTeam, false)}</View>
+      {target && offer ? (
+        <SwapConfirm
+          offer={offer}
+          label={target.label}
+          busy={busy}
+          error={error}
+          onClose={() => setTarget(null)}
+          onConfirm={() => void send(offer.kind, offer.swap.state === "sent" ? "cancel" : "request", offer.swap.id).then((ok) => ok && setTarget(null))}
+        />
+      ) : null}
     </View>
   );
 }, sameProps);

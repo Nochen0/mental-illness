@@ -419,6 +419,40 @@ export class MockLcu {
 
   // ---- HTTP ----
 
+  // a teammate sends me a swap offer (or withdraws it with state "available")
+  botSwap(kind: "trade" | "pickOrder", cell: number, state: "available" | "received" | "invalid"): void {
+    const swap = this.swapList(kind)?.find((x) => x.cellId === cell);
+    if (!swap) return;
+    swap.state = state.toUpperCase();
+    this.emitSession("Update");
+  }
+
+  // makes every teammate swappable, as in the recordings (picks with ids 0..3 for cells 0-4 minus mine)
+  openSwaps(kind: "trade" | "pickOrder", state = "AVAILABLE"): void {
+    const session = this.session;
+    if (!session) return;
+    session[kind === "trade" ? "trades" : "pickOrderSwaps"] = session.myTeam
+      .filter((p: Obj) => p.cellId !== this.localCell)
+      .map((p: Obj, i: number) => ({ cellId: p.cellId, id: i, state }));
+    this.emitSession("Update");
+  }
+
+  private swapList(kind: "trade" | "pickOrder"): Obj[] | undefined {
+    return this.session?.[kind === "trade" ? "trades" : "pickOrderSwaps"];
+  }
+
+  // errors are assumed; transitions are the obvious ones: request -> SENT, cancel -> AVAILABLE, accept completes, decline -> AVAILABLE
+  private swapOp(kind: "trade" | "pickOrder", id: number, op: string): Response {
+    const swap = this.swapList(kind)?.find((x) => x.id === id);
+    if (!swap) return fail(404, "No such swap");
+    const next: Record<string, [string, string]> = { request: ["AVAILABLE", "SENT"], cancel: ["SENT", "AVAILABLE"], accept: ["RECEIVED", "BUSY"], decline: ["RECEIVED", "AVAILABLE"] };
+    const step = next[op];
+    if (!step || swap.state !== step[0]) return fail(500, "Swap is not in the right state");
+    swap.state = step[1];
+    this.emitSession("Update");
+    return empty();
+  }
+
   private findPlayer(cell: number): Obj | undefined {
     return [...(this.session?.myTeam ?? []), ...(this.session?.theirTeam ?? [])].find((p: Obj) => p.cellId === cell);
   }
@@ -496,6 +530,9 @@ export class MockLcu {
     // the payload shape is a guess: the real client's has not been recorded
     if (key === "GET /lol-game-settings/v1/input-settings") return json({ GameEvents: { evtCastAvatarSpell1: "[D]", evtCastAvatarSpell2: "[F]" } });
     if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSpells(body);
+
+    const swap = /^POST \/lol-champ-select\/v1\/session\/(champion-swaps|pick-order-swaps)\/(\d+)\/(request|cancel|accept|decline)$/.exec(key);
+    if (swap) return this.swapOp(swap[1] === "champion-swaps" ? "trade" : "pickOrder", Number(swap[2]), swap[3]!);
 
     const action = /^(PATCH|POST) \/lol-champ-select\/v1\/session\/actions\/(\d+)(\/complete)?$/.exec(key);
     if (action) return this.actOn(action[1]!, Number(action[2]), action[3] !== undefined, body);

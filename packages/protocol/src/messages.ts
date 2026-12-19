@@ -78,6 +78,12 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("hover"), actionId, championId: z.union([championId, noBan]) }),
   z.object({ name: z.literal("pick"), actionId, championId }),
   z.object({ name: z.literal("ban"), actionId, championId: z.union([championId, noBan]) }),
+  z.object({
+    name: z.literal("swap"),
+    kind: z.enum(["trade", "pickOrder"]),
+    op: z.enum(["request", "cancel", "accept", "decline"]),
+    id: z.number().int().nonnegative(),
+  }),
   z.object({ name: z.literal("setSpells"), spell1Id: spellId, spell2Id: spellId }),
   z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
   z.object({ name: z.literal("getSpellKeys") }),
@@ -118,6 +124,7 @@ export const CommandErrorCode = z.enum([
   "notYourTurn",
   "typeMismatch",
   "championUnavailable",
+  "swapUnavailable",
   "runePagesFull",
 ]);
 export type CommandErrorCode = z.infer<typeof CommandErrorCode>;

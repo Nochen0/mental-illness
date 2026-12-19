@@ -71,6 +71,10 @@ export class LcuApi {
     }
   }
 
+  // the client's own path for a champion trade is champion-swaps
+  swap = (kind: "trade" | "pickOrder", id: number, op: "request" | "cancel" | "accept" | "decline") =>
+    this.write("POST", `${CS}/session/${kind === "trade" ? "champion-swaps" : "pick-order-swaps"}/${id}/${op}`);
+
   setSpells = (spell1Id: number, spell2Id: number) =>
     this.write("PATCH", `${CS}/session/my-selection`, { spell1Id, spell2Id });
 

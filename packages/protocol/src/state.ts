@@ -66,6 +66,18 @@ export const Ban = z.object({
 });
 export type Ban = z.infer<typeof Ban>;
 
+// "sent" is my own outgoing request, "received" a teammate's offer to me, "busy" a swap blocked by another one in flight
+export const SwapState = z.enum(["available", "sent", "received", "busy", "invalid"]);
+export type SwapState = z.infer<typeof SwapState>;
+
+// id is what the client's swap endpoints take; cellId is the teammate it is with
+export const Swap = z.object({
+  id: z.number().int().nonnegative(),
+  cellId: z.number().int(),
+  state: SwapState,
+});
+export type Swap = z.infer<typeof Swap>;
+
 export const SupportedChampSelect = z.object({
   supported: z.literal(true),
   localCellId: z.number().int(),
@@ -80,6 +92,9 @@ export const SupportedChampSelect = z.object({
   unavailableChampionIds: z.array(z.number().int()),
   // from the session: when true a champion a teammate is hovering cannot be banned
   bansBlockTeammateHovers: z.boolean(),
+  // agents that predate swaps leave these out
+  trades: z.array(Swap).default([]),
+  pickOrderSwaps: z.array(Swap).default([]),
 });
 
 export const UnsupportedChampSelect = z.object({

@@ -6,6 +6,8 @@ import type {
   ChampSelectPhase,
   MyAction,
   Player,
+  Swap,
+  SwapState,
 } from "@mental-illness/protocol";
 import { isDraftQueue } from "../../draftQueues";
 
@@ -31,11 +33,19 @@ const RawPlayer = z.object({
   nameVisibilityType: z.string().default(""),
 });
 
+const RawSwap = z.object({
+  id: z.number().int().nonnegative(),
+  cellId: z.number().int(),
+  state: z.string().default(""),
+});
+
 const RawSession = z.object({
   localPlayerCellId: z.number().int(),
   queueId: z.number().int().default(0),
   disallowBanningTeammateHoveredChampions: z.boolean().default(false),
   actions: z.array(z.array(z.unknown())).default([]),
+  trades: z.array(z.unknown()).default([]),
+  pickOrderSwaps: z.array(z.unknown()).default([]),
   myTeam: z.array(z.unknown()).default([]),
   theirTeam: z.array(z.unknown()).default([]),
   timer: z
@@ -64,10 +74,22 @@ export type Session = {
   queueId: number;
   bansBlockTeammateHovers: boolean;
   actions: Action[];
+  trades: Swap[];
+  pickOrderSwaps: Swap[];
   myTeam: RawPlayerT[];
   theirTeam: RawPlayerT[];
   timer: { phase: string; msLeft: number; totalMs: number };
 };
+
+// only AVAILABLE and INVALID were ever recorded; the rest are the client's usual names, assumed. Anything unknown is
+// invalid so the phone never acts on a state it does not understand
+const SWAP_STATES: Record<string, SwapState> = { AVAILABLE: "available", SENT: "sent", RECEIVED: "received", BUSY: "busy" };
+
+const swaps = (list: unknown[]): Swap[] =>
+  list.flatMap((item) => {
+    const r = RawSwap.safeParse(item);
+    return r.success ? [{ id: r.data.id, cellId: r.data.cellId, state: SWAP_STATES[r.data.state] ?? "invalid" }] : [];
+  });
 
 // bad entries are skipped one by one; types other than ban/pick (e.g. ten_bans_reveal) are dropped
 export function parseSession(raw: unknown): Session | null {
@@ -102,6 +124,8 @@ export function parseSession(raw: unknown): Session | null {
     queueId: s.queueId,
     bansBlockTeammateHovers: s.disallowBanningTeammateHoveredChampions,
     actions,
+    trades: swaps(s.trades),
+    pickOrderSwaps: swaps(s.pickOrderSwaps),
     myTeam: players(s.myTeam),
     theirTeam: players(s.theirTeam),
     timer: { phase: s.timer.phase, msLeft: s.timer.adjustedTimeLeftInPhase, totalMs: s.timer.totalTimeInPhase },
@@ -180,6 +204,8 @@ export function toChampSelect(s: Session): ChampSelect {
     bans: revealedBans(s),
     unavailableChampionIds: unavailableChampionIds(s),
     bansBlockTeammateHovers: s.bansBlockTeammateHovers,
+    trades: s.trades,
+    pickOrderSwaps: s.pickOrderSwaps,
   };
 }
 

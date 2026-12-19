@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { applyEvent, initialState, type AgentState, type StateEvent } from "@mental-illness/protocol";
 import { translateChampSelect } from "../src/lcu/translate";
 import { diffState } from "../src/state/diff";
-import { patchAction, patchPlayer, rankedDraft, withTimer, type RawSession } from "./sessions";
+import { patchAction, patchPlayer, rankedDraft, withSwaps, withTimer, type RawSession } from "./sessions";
 
 const inSelect = (raw: RawSession): AgentState => ({
   ...initialState,
@@ -30,6 +30,14 @@ describe("diffState", () => {
     const a = inSelect(rankedDraft());
     const b = inSelect(patchAction(rankedDraft(), 2, { championId: 119 }));
     expect(names(diffState(a, b))).toEqual(["myActions"]);
+  });
+
+  test("a swap changing state sends only a swaps event, and it round-trips", () => {
+    const a = inSelect(withSwaps(rankedDraft(), "pickOrderSwaps", [{ id: 0, cellId: 1, state: "AVAILABLE" }]));
+    const b = inSelect(withSwaps(rankedDraft(), "pickOrderSwaps", [{ id: 0, cellId: 1, state: "SENT" }]));
+    const events = diffState(a, b);
+    expect(names(events)).toEqual(["swaps"]);
+    expect(events.reduce(applyEvent, a)).toEqual(b);
   });
 
   test("a teammate hover sends one player event", () => {

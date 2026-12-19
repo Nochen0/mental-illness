@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { ChampSelect } from "@mental-illness/protocol";
-import { checkAction } from "../src/champSelect/guards";
+import { checkAction, checkSwap } from "../src/champSelect/guards";
 import { translateChampSelect } from "../src/lcu/translate";
-import { patchAction, patchPlayer, rankedDraft, withTimer } from "./sessions";
+import { patchAction, patchPlayer, rankedDraft, withSwaps, withTimer } from "./sessions";
 
 const cs = (raw: unknown): ChampSelect => translateChampSelect(raw) as ChampSelect;
 
@@ -76,5 +76,39 @@ describe("checkAction", () => {
     expect(checkAction(null, { kind: "ban", actionId: 2, championId: 1 })).toEqual({ ok: false, error: "notInChampSelect" });
     const blind = cs(rankedDraft({ queueId: 430 }));
     expect(checkAction(blind, { kind: "ban", actionId: 2, championId: 1 })).toEqual({ ok: false, error: "unsupportedMode" });
+  });
+});
+
+describe("checkSwap", () => {
+  const withOffer = (state: string) => cs(withSwaps(rankedDraft(), "pickOrderSwaps", [{ id: 1, cellId: 3, state }]));
+
+  test.each([
+    ["request", "AVAILABLE"],
+    ["cancel", "SENT"],
+    ["accept", "RECEIVED"],
+    ["decline", "RECEIVED"],
+  ] as const)("%s is allowed on %s", (op, state) => {
+    expect(checkSwap(withOffer(state), { kind: "pickOrder", op, id: 1 }).ok).toBe(true);
+  });
+
+  test.each([
+    ["request", "SENT"],
+    ["request", "INVALID"],
+    ["cancel", "AVAILABLE"],
+    ["accept", "AVAILABLE"],
+    ["decline", "SENT"],
+    ["request", "SOMETHING_NEW"],
+  ] as const)("%s is refused on %s", (op, state) => {
+    expect(checkSwap(withOffer(state), { kind: "pickOrder", op, id: 1 })).toEqual({ ok: false, error: "swapUnavailable" });
+  });
+
+  test("an unknown id, or the other kind's list, is refused", () => {
+    expect(checkSwap(withOffer("AVAILABLE"), { kind: "pickOrder", op: "request", id: 9 })).toEqual({ ok: false, error: "swapUnavailable" });
+    expect(checkSwap(withOffer("AVAILABLE"), { kind: "trade", op: "request", id: 1 })).toEqual({ ok: false, error: "swapUnavailable" });
+  });
+
+  test("needs a supported champ select", () => {
+    expect(checkSwap(null, { kind: "trade", op: "request", id: 0 })).toEqual({ ok: false, error: "notInChampSelect" });
+    expect(checkSwap({ supported: false, queueId: 450 }, { kind: "trade", op: "request", id: 0 })).toEqual({ ok: false, error: "unsupportedMode" });
   });
 });

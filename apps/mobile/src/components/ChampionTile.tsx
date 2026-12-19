@@ -13,7 +13,7 @@ export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, sele
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={blocked || banned} onPress={() => onSelect(id)} style={[styles.cell, blocked && styles.blocked]}>
       <View style={styles.icon}>
-        {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" transition={150} /> : <Text style={styles.placeholder}>?</Text>}
+        {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" transition={150} cachePolicy="memory-disk" /> : <Text style={styles.placeholder}>?</Text>}
         {selected ? <TileRing /> : null}
         {banned ? (
           <>

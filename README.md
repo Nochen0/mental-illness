@@ -123,7 +123,7 @@ These come from reading the client's behavior in recordings, not from documentat
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
 - **Credential fallback:** instead of `--app-port`/`--remoting-auth-token` flags, the agent reads the same values from the running client's command line when the lockfile is missing.
-- **Trades and swaps:** pick-order and position swaps exist in the session but are not supported yet.
+- **Swaps:** champion trades and pick-order swaps are supported: the session's `trades` and `pickOrderSwaps` become `available`/`sent`/`received`/`busy`/`invalid`, and the phone can request, cancel, accept and decline through `POST /lol-champ-select/v1/session/{champion-swaps|pick-order-swaps}/{id}/{request|cancel|accept|decline}`. Only `AVAILABLE` and `INVALID` were ever recorded; the other state names and all four writes are assumed (any unknown state is treated as `invalid`). The agent's `swap` guard and the phone both follow the client's own state rather than the phase. **Verify on Windows.** Position swaps are not supported.
 
 ### Mobile app
 

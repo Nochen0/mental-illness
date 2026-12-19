@@ -1,5 +1,5 @@
 import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type RunePageInput } from "@mental-illness/protocol";
-import { checkAction } from "./champSelect/guards";
+import { checkAction, checkSwap } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { LcuApi } from "./lcu/api";
 import type { LcuConnection } from "./lcu/connection";
@@ -163,6 +163,13 @@ export class CommandHandler {
         if (!guard.ok) return fail(guard.error);
         if (command.name === "hover") await api.hoverAction(command.actionId, command.championId);
         else await api.lockIn(command.actionId, command.championId, (m, d) => this.logger.info(m, d));
+        return { ok: true };
+      }
+      case "swap": {
+        const guard = checkSwap(this.store.current.champSelect, { kind: command.kind, op: command.op, id: command.id });
+        this.logger.info("swap guard", { ...command, guard: guard.ok ? "ok" : guard.error, state: guard.ok ? guard.swap.state : undefined });
+        if (!guard.ok) return fail(guard.error);
+        await api.swap(command.kind, command.id, command.op);
         return { ok: true };
       }
       case "setSpells": {

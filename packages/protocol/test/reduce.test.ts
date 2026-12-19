@@ -27,6 +27,8 @@ const cs: SupportedChampSelect = {
   bans: [],
   unavailableChampionIds: [],
   bansBlockTeammateHovers: true,
+  trades: [],
+  pickOrderSwaps: [],
 };
 
 const inSelect: AgentState = { ...initialState, lcu: "connected", phase: "ChampSelect", queueId: 420, champSelect: cs };
@@ -70,6 +72,12 @@ describe("applyEvent", () => {
     const a = applyEvent(inSelect, { name: "bansAdded", bans: [{ cellId: 2, championId: 119, isAlly: true }] });
     const b = applyEvent(a, { name: "bansAdded", bans: [{ cellId: 1, championId: 17, isAlly: true }] });
     expect((b.champSelect as SupportedChampSelect).bans.map((x) => x.cellId)).toEqual([1, 2]);
+  });
+
+  test("swaps replaces both lists", () => {
+    const trades = [{ id: 0, cellId: 1, state: "sent" as const }];
+    const next = applyEvent(inSelect, { name: "swaps", trades, pickOrderSwaps: [] });
+    expect(next.champSelect).toMatchObject({ trades, pickOrderSwaps: [] });
   });
 
   test("champ select events are ignored without a supported champ select", () => {

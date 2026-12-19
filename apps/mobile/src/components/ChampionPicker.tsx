@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
@@ -57,7 +57,11 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
     if (ids) directory.noteIds(ids);
   }, [ids, data?.version]);
 
-  const entries = useMemo<Entry[]>(() => {
+  // The role button highlights at once; the grid follows with the deferred value, so a tap never waits on mounting tiles.
+  const shownRole = useDeferredValue(role);
+
+  // Sorted once per data change, never on a filter change.
+  const sorted = useMemo<Entry[]>(() => {
     // Tiles are keyed by champion id, so when the ban list and the pick list swap, the champions they share stay mounted and only
     // the ones that differ come or go.
     const shown = ids ? [...new Set([...ids, ...banned])] : [];
@@ -65,10 +69,15 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
       const champion = data?.champions[id];
       return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id) };
     });
+    return known.sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
+  }, [ids, data, marks, banned]);
+
+  // Only the tiles that enter or leave the filter mount or unmount; the ones in both groups are untouched.
+  const entries = useMemo<Entry[]>(() => {
     const q = query.trim().toLowerCase();
-    const sorted = known.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!role || roles?.[e.id]?.includes(role))).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-    return allowNoBan && !q && !role ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...sorted] : sorted;
-  }, [ids, data, roles, query, role, marks, banned, allowNoBan]);
+    const matching = sorted.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!shownRole || roles?.[e.id]?.includes(shownRole)));
+    return allowNoBan && !q && !shownRole ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...matching] : matching;
+  }, [sorted, query, shownRole, roles, allowNoBan]);
 
   return (
     <View style={styles.root}>

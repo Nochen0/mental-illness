@@ -7,6 +7,7 @@ import { countdownOf, draftModeOf, encodeBannedIds, encodeHoverMarks, findPlayer
 import { LoadoutPanel } from "./LoadoutPanel";
 import { PhaseHeader } from "./PhaseHeader";
 import { PickArea } from "./PickArea";
+import { SwapBanner } from "./SwapBanner";
 import { TeamsBox } from "./TeamsBox";
 
 export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
@@ -26,6 +27,7 @@ export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
     <View style={styles.root}>
       <PhaseHeader focus={focus} msLeft={msLeft} totalMs={totalMs} acting={acting} />
       <BansBox cs={cs} banning={focus.kind === "myBan"} />
+      <SwapBanner cs={cs} />
       <TeamsBox cs={cs} focus={focus} />
       {lockedId !== null ? (
         <LoadoutPanel championId={lockedId} focusKind={focus.kind} actingChampionId={actingChampionId} />

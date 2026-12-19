@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase, Player, ReadyCheck } from "./state";
+import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase, Player, ReadyCheck, Swap } from "./state";
 
 export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("lcu"), lcu: AgentState.shape.lcu }),
@@ -15,6 +15,8 @@ export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("myActions"), myActions: z.array(MyAction) }),
   z.object({ name: z.literal("activeCells"), activeCellIds: z.array(z.number().int()) }),
   z.object({ name: z.literal("bansAdded"), bans: z.array(Ban) }),
+  // full replacement of both swap lists: they hold at most four small entries each
+  z.object({ name: z.literal("swaps"), trades: z.array(Swap), pickOrderSwaps: z.array(Swap) }),
   z.object({ name: z.literal("unavailable"), championIds: z.array(z.number().int()) }),
 ]);
 export type StateEvent = z.infer<typeof StateEvent>;

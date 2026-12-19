@@ -47,6 +47,33 @@ describe("phone drives a full ranked draft", () => {
     }
   });
 
+  test("a pick-order swap: request, cancel, then a teammate's offer is accepted", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.startChampSelect();
+    await phone.until(() => phone.state.champSelect?.supported === true);
+    h.mock.openSwaps("pickOrder");
+    const swaps = () => (phone.state.champSelect?.supported ? phone.state.champSelect.pickOrderSwaps : []);
+    await phone.until(() => swaps().length === 4);
+
+    expect((await phone.command({ name: "swap", kind: "pickOrder", op: "request", id: 1 })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === 1)?.state === "sent");
+    expect((await phone.command({ name: "swap", kind: "pickOrder", op: "cancel", id: 1 })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === 1)?.state === "available");
+
+    // refused by the agent's own guard, so nothing reaches the client
+    const writes = h.mock.writes.length;
+    expect(await phone.command({ name: "swap", kind: "pickOrder", op: "accept", id: 1 })).toMatchObject({ ok: false, error: "swapUnavailable" });
+    expect(h.mock.writes.length).toBe(writes);
+
+    h.mock.botSwap("pickOrder", 3, "received");
+    await phone.until(() => swaps().some((x) => x.state === "received"));
+    const offer = swaps().find((x) => x.state === "received")!;
+    expect((await phone.command({ name: "swap", kind: "pickOrder", op: "accept", id: offer.id })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === offer.id)?.state === "busy");
+    expect(phone.state).toEqual(h.agent.store.current);
+  });
+
   test("list commands during champ select keep owned, pickable and bannable apart", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

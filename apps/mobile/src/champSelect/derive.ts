@@ -1,5 +1,5 @@
 import { CREATABLE_QUEUES, type QueueGroup } from "@mental-illness/protocol";
-import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
+import type { Lobby, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
 
 export type Focus =
   | { kind: "intent"; action: MyAction }
@@ -70,6 +70,23 @@ export const listKind = (focus: Focus): "bannable" | "pickable" =>
 export const FIRST_NON_CHAMPION_ID = 1000;
 export const withoutNonChampions = (ids: readonly number[], isKnown: (id: number) => boolean): number[] =>
   ids.filter((id) => id < FIRST_NON_CHAMPION_ID || isKnown(id));
+
+export type SwapKind = "trade" | "pickOrder";
+export type SwapOffer = { kind: SwapKind; swap: Swap };
+
+export const swapNoun = (kind: SwapKind): string => (kind === "trade" ? "champions" : "pick order");
+
+const offers = (cs: SupportedChampSelect): SwapOffer[] => [
+  ...cs.trades.map((swap) => ({ kind: "trade" as const, swap })),
+  ...cs.pickOrderSwaps.map((swap) => ({ kind: "pickOrder" as const, swap })),
+];
+
+// The swap I can start or cancel with this teammate; a trade wins over a pick-order swap.
+export const swapWith = (cs: SupportedChampSelect, cellId: number): SwapOffer | null =>
+  offers(cs).find((o) => o.swap.cellId === cellId && (o.swap.state === "available" || o.swap.state === "sent")) ?? null;
+
+// A teammate's offer waiting for my answer.
+export const incomingSwap = (cs: SupportedChampSelect): SwapOffer | null => offers(cs).find((o) => o.swap.state === "received") ?? null;
 
 export const findPlayer = (cs: SupportedChampSelect, cellId: number): Player | undefined =>
   [...cs.myTeam, ...cs.theirTeam].find((p) => p.cellId === cellId);
