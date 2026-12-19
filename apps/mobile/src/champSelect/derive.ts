@@ -166,7 +166,8 @@ export function formatClock(totalSeconds: number): string {
 }
 
 // Five ban slots per team, placed by cell so a ban never jumps between slots. Enemy bans are hidden until revealed.
-export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; enemy: (number | null)[]; mySlot: number } {
+// `allyHover` is a teammate's ban still being hovered (shown without the cross until it is locked in).
+export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; allyHover: (number | null)[]; enemy: (number | null)[]; mySlot: number } {
   const bySide = (team: Player[], isAlly: boolean) => {
     const cells = team.map((p) => p.cellId).sort((a, b) => a - b);
     return Array.from({ length: 5 }, (_, i) => {
@@ -175,8 +176,10 @@ export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; e
       return ban ? ban.championId : null;
     });
   };
+  const ally = bySide(cs.myTeam, true);
   const allyCells = cs.myTeam.map((p) => p.cellId).sort((a, b) => a - b);
-  return { ally: bySide(cs.myTeam, true), enemy: bySide(cs.theirTeam, false), mySlot: allyCells.indexOf(cs.localCellId) };
+  const allyHover = ally.map((id, i) => (id === null ? cs.myTeam.find((p) => p.cellId === allyCells[i])?.banHover || null : null));
+  return { ally, allyHover, enemy: bySide(cs.theirTeam, false), mySlot: allyCells.indexOf(cs.localCellId) };
 }
 
 export type RolePair = readonly [string | null, string | null];

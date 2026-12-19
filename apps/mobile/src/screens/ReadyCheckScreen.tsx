@@ -1,54 +1,70 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { AnimatedCheck } from "../components/AnimatedCheck";
 import { AppText } from "../components/AppText";
-import { ReadyCountdown } from "../components/ReadyCountdown";
-import { TicketCard, type TicketTone } from "../components/TicketCard";
-import { queueName } from "../champSelect/derive";
+import { HoldToDecline } from "../components/HoldToDecline";
+import { Ring } from "../components/Ring";
+import { READY_CHECK_SECONDS, readyCheckLeft } from "../champSelect/derive";
 import { useAccept } from "../hooks/useAccept";
 import { useSessionSelector } from "../hooks/useSessionSelector";
-import { colors, fonts, radius } from "../theme/tokens";
+import { colors, fonts } from "../theme/tokens";
 
-const LABELS: Record<TicketTone, string> = { pending: "Match found", accepted: "Accepted", declined: "Declined" };
-const NOTES: Record<TicketTone, string | null> = { pending: null, accepted: "Waiting for the others", declined: "Back to the lobby" };
+const SIZE = 190;
 
 export function ReadyCheckScreen() {
-  const response = useSessionSelector((s) => s.state.readyCheck?.playerResponse);
+  const elapsed = useSessionSelector((s) => s.state.readyCheck?.secondsElapsed ?? 0);
   const canAccept = useSessionSelector((s) => s.state.readyCheck?.canAccept ?? false);
-  const queueId = useSessionSelector((s) => s.state.queueId);
+  const response = useSessionSelector((s) => s.state.readyCheck?.playerResponse);
   const { accept, decline, pending, error } = useAccept();
-  const tone: TicketTone = response === "accepted" ? "accepted" : response === "declined" ? "declined" : "pending";
+  const accepted = response === "accepted";
+  const declined = response === "declined";
+  const answered = accepted || declined;
+  const left = readyCheckLeft(elapsed);
   const locked = !canAccept || pending;
-  const stub = (
-    <>
-      {tone === "pending" ? <ReadyCountdown /> : <View style={styles.numberSpace} />}
-      <Pressable accessibilityRole="button" disabled={locked} onPress={() => void accept()} style={({ pressed }) => [styles.accept, tone !== "pending" && styles.answered, pressed && styles.pressed]}>
-        {tone === "accepted" ? <AnimatedCheck /> : <Text style={[styles.acceptText, tone === "declined" && styles.acceptTextOff]}>Accept</Text>}
-      </Pressable>
-    </>
-  );
+
+  // declining shrinks the circle to a dot
+  const shrink = useRef(new Animated.Value(declined ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(shrink, { toValue: declined ? 1 : 0, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [declined, shrink]);
+  const scale = shrink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] });
+
   return (
     <View style={styles.root}>
-      <TicketCard label={LABELS[tone]} title={tone === "declined" ? "You left" : queueName(queueId)} tone={tone} stub={stub} />
-      {NOTES[tone] ? <AppText variant="mono" style={styles.note}>{NOTES[tone]}</AppText> : null}
-      <Pressable accessibilityRole="button" disabled={locked || tone !== "pending"} onPress={() => void decline()} style={[styles.decline, tone !== "pending" && styles.hidden]}>
-        <Text style={styles.declineText}>Decline</Text>
-      </Pressable>
-      {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
+      <View style={styles.middle}>
+        <AppText variant="title" style={declined ? styles.declinedTitle : undefined}>{declined ? "You declined" : "Match found"}</AppText>
+        <View style={styles.ringBox}>
+          <View style={styles.ring}>
+            <Ring size={SIZE} stroke={5} progress={declined ? 0 : accepted ? 1 : left / READY_CHECK_SECONDS} />
+          </View>
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <Pressable accessibilityRole="button" disabled={locked} onPress={() => void accept()} style={({ pressed }) => [styles.accept, answered && styles.answered, accepted && styles.acceptedRing, pressed && styles.pressed]}>
+              {accepted ? <AnimatedCheck /> : declined ? null : <Text style={styles.acceptText}>Accept</Text>}
+            </Pressable>
+          </Animated.View>
+        </View>
+        <AppText variant="dim">{declined ? "Back to the lobby" : accepted ? "Waiting for the others" : `${left} seconds left`}</AppText>
+      </View>
+      <View style={[styles.footer, answered && styles.hidden]}>
+        {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
+        <HoldToDecline disabled={locked || answered} busy={pending} onDecline={() => void decline()} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
-  numberSpace: { width: 78 },
-  accept: { flex: 1, height: 52, borderRadius: radius.r, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
-  answered: { backgroundColor: colors.panel2, borderWidth: 1.5, borderColor: colors.accent },
+  root: { flex: 1 },
+  middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16 },
+  declinedTitle: { color: colors.errorText },
+  ringBox: { width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center" },
+  ring: { position: "absolute", left: 0, top: 0 },
+  accept: { width: 140, height: 140, borderRadius: 70, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
+  answered: { backgroundColor: colors.panel2 },
+  acceptedRing: { borderWidth: 1.5, borderColor: colors.accent },
   pressed: { opacity: 0.85 },
-  acceptText: { fontFamily: fonts.black, fontSize: 16, letterSpacing: 0.3, color: colors.accentText },
-  acceptTextOff: { color: colors.dim },
-  note: { textTransform: "uppercase", letterSpacing: 1.2 },
-  decline: { paddingHorizontal: 24, paddingVertical: 12 },
+  acceptText: { fontFamily: fonts.black, fontSize: 22, color: colors.accentText },
+  footer: { gap: 10, paddingBottom: 22, paddingHorizontal: 20 },
   hidden: { opacity: 0 },
-  declineText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.dim },
   error: { color: colors.errorText, fontSize: 13, textAlign: "center" },
 });

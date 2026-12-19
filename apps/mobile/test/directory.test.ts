@@ -138,3 +138,14 @@ describe("ChampionDirectory", () => {
     expect(net.calls).toHaveLength(2);
   });
 });
+
+describe("roles", () => {
+  test("parse: lanes with play rate, lowercased; junk skipped; empty is null", async () => {
+    const { parseRoles } = await import("../src/champions/roles");
+    const lane = (r: number) => ({ playRate: r });
+    const roles = parseRoles({ patch: "1", data: { "266": { TOP: lane(3), JUNGLE: lane(0), MIDDLE: lane(0.4), BOTTOM: lane(0), UTILITY: lane(0) }, "x": {}, "5": { TOP: lane(0) }, "7": 1 } });
+    expect(roles).toEqual({ 266: ["top", "middle"] });
+    expect(parseRoles({ data: {} })).toBeNull();
+    expect(parseRoles("nope")).toBeNull();
+  });
+});

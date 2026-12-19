@@ -8,7 +8,7 @@ const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, ...over,
 });
 const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
-const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
+const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
 
 describe("focusOf", () => {
   test("my in-progress ban and pick", () => {
@@ -216,5 +216,14 @@ describe("queueSections", () => {
       ["ARAM", [2400]],
     ]);
     expect(queueSections([])).toEqual([]);
+  });
+});
+
+describe("banSlots hovers", () => {
+  test("a teammate's ban hover fills their empty slot as a hover, a locked ban wins", () => {
+    const myTeam = [player({ cellId: 0, isLocal: true }), player({ cellId: 1, banHover: 22 }), player({ cellId: 2, banHover: 33 })];
+    const slots = banSlots(cs({ myTeam, bans: [{ cellId: 2, championId: 44, isAlly: true }] }));
+    expect(slots.ally.slice(0, 3)).toEqual([null, null, 44]);
+    expect(slots.allyHover.slice(0, 3)).toEqual([null, 22, null]);
   });
 });

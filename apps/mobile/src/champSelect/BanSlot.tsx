@@ -4,9 +4,9 @@ import { colors, fonts } from "../theme/tokens";
 import { NO_BAN_ID } from "./derive";
 import { usePalette } from "../theme/mode";
 
-type Props = { id: number | null; iconUrl: string | number | null; hidden: boolean; now: boolean };
+type Props = { id: number | null; iconUrl: string | number | null; hidden: boolean; now: boolean; preview?: boolean };
 
-export function BanSlot({ id, iconUrl, hidden, now }: Props) {
+export function BanSlot({ id, iconUrl, hidden, now, preview = false }: Props) {
   const palette = usePalette();
   return (
     <View style={[styles.slot, { borderColor: now ? palette.accent : palette.line, backgroundColor: palette.panel2 }, now && styles.now]}>
@@ -15,7 +15,7 @@ export function BanSlot({ id, iconUrl, hidden, now }: Props) {
           {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" /> : null}
           {/* a skipped ban shows the empty-champion icon as it is: nothing was banned, so no dimming or slash */}
           {id === NO_BAN_ID ? null : <View style={styles.dim} />}
-          {id === NO_BAN_ID ? null : <View style={styles.cross} />}
+          {id === NO_BAN_ID || preview ? null : <View style={styles.cross} />}
         </>
       ) : hidden ? (
         <Text style={styles.hidden}>?</Text>

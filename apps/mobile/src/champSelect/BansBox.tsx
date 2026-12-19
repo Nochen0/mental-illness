@@ -18,7 +18,8 @@ const sameProps = (a: Props, b: Props): boolean => a.banning === b.banning && JS
 export const BansBox = memo(function BansBox({ cs, banning }: Props) {
   const { data } = useChampionData();
   const palette = usePalette();
-  const { ally, enemy, mySlot } = banSlots(cs);
+  const { ally, allyHover, enemy, mySlot } = banSlots(cs);
+  const shown = (i: number): number | null => ally[i] ?? allyHover[i] ?? null;
   const iconOf = (id: number | null) => {
     if (id === NO_BAN_ID) return NO_BAN_ICON;
     const champion = id && data ? data.champions[id] : undefined;
@@ -30,7 +31,7 @@ export const BansBox = memo(function BansBox({ cs, banning }: Props) {
         <AppText variant="mono" style={styles.label}>YOUR BANS</AppText>
         <View style={styles.slots}>
           {ally.map((id, i) => (
-            <BanSlot key={i} id={id} iconUrl={iconOf(id)} hidden={false} now={banning && i === mySlot} />
+            <BanSlot key={i} id={shown(i)} iconUrl={iconOf(shown(i))} hidden={false} now={banning && i === mySlot} preview={id === null} />
           ))}
         </View>
       </View>

@@ -145,15 +145,24 @@ const playerName = (p: RawPlayerT): string | null => {
   return p.tagLine === "" ? p.gameName : `${p.gameName}#${p.tagLine}`;
 };
 
-const toPlayer = (p: RawPlayerT, localCellId: number, showName: boolean): Player => ({
+// During the pick phase the client reports a hover on the player's in-progress pick action, not in championPickIntent.
+const actionHover = (s: Session, cellId: number): number =>
+  s.actions.find((a) => a.type === "pick" && a.cellId === cellId && a.inProgress && !a.completed && a.championId > 0)?.championId ?? 0;
+
+// my own ban hover is already in myActions, so only teammates carry one
+const banHover = (s: Session, cellId: number): number =>
+  s.actions.find((a) => a.type === "ban" && a.cellId === cellId && a.inProgress && !a.completed && a.championId > 0)?.championId ?? 0;
+
+const toPlayer = (s: Session, p: RawPlayerT, showName: boolean): Player => ({
   cellId: p.cellId,
   name: showName ? playerName(p) : null,
   championId: p.championId,
-  pickIntent: p.championPickIntent,
+  pickIntent: p.championPickIntent > 0 ? p.championPickIntent : actionHover(s, p.cellId),
+  banHover: p.cellId === s.localCellId ? 0 : banHover(s, p.cellId),
   position: p.assignedPosition,
   spell1Id: p.spell1Id,
   spell2Id: p.spell2Id,
-  isLocal: p.cellId === localCellId,
+  isLocal: p.cellId === s.localCellId,
 });
 
 export function toChampSelect(s: Session): ChampSelect {
@@ -164,8 +173,8 @@ export function toChampSelect(s: Session): ChampSelect {
     phase: PHASES[s.timer.phase] ?? "unknown",
     msLeft: Math.max(0, s.timer.msLeft),
     totalMs: s.timer.totalMs,
-    myTeam: s.myTeam.map((p) => toPlayer(p, s.localCellId, true)),
-    theirTeam: s.theirTeam.map((p) => toPlayer(p, s.localCellId, false)),
+    myTeam: s.myTeam.map((p) => toPlayer(s, p, true)),
+    theirTeam: s.theirTeam.map((p) => toPlayer(s, p, false)),
     myActions: myActions(s),
     activeCellIds: activeCellIds(s),
     bans: revealedBans(s),

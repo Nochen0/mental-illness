@@ -1,3 +1,4 @@
+import { fetchRoles, type ChampionRoles } from "./roles";
 import { championIconUrl, fetchChampions, fetchLatestVersion, parseChampions, type Champion, type ChampionData } from "./ddragon";
 
 export type CacheStorage = { read(): Promise<string | null>; write(text: string): Promise<void> };
@@ -9,10 +10,14 @@ export type DirectorySnapshot = {
   refreshing: boolean;
   // Bumps every time `data` is replaced, so listeners can tell a swap from a no-op.
   revision: number;
+  // Which lanes each champion is played in; null until the first fetch (or cache read) succeeds.
+  roles: ChampionRoles | null;
 };
 
 export type DirectoryOptions = {
   storage: CacheStorage;
+  // Where the reduced champion-to-lanes map is kept. Without it, no role data is loaded.
+  rolesStorage?: CacheStorage;
   fetch: FetchFn;
   now?: () => number;
   // Minimum gap between refreshes asked for by unknown champion ids, so a bad id cannot cause a request loop.
@@ -22,7 +27,7 @@ export type DirectoryOptions = {
 // Champion names and icons. Launch renders from the disk cache straight away and never waits on the network;
 // a background refresh swaps in newer data when Data Dragon has a newer version.
 export class ChampionDirectory {
-  private snapshot: DirectorySnapshot = { data: null, refreshing: false, revision: 0 };
+  private snapshot: DirectorySnapshot = { data: null, refreshing: false, revision: 0, roles: null };
   private readonly listeners = new Set<() => void>();
   private inFlight: Promise<void> | null = null;
   private lastUnknownRefresh = -Infinity;
@@ -49,6 +54,12 @@ export class ChampionDirectory {
       if (data && !this.snapshot.data) this.set({ data });
     } catch {
       // A missing or corrupt cache just means starting empty.
+    }
+    try {
+      const cached = await this.options.rolesStorage?.read();
+      if (cached && !this.snapshot.roles) this.set({ roles: JSON.parse(cached) as ChampionRoles });
+    } catch {
+      // Same as above: start without roles.
     }
     void this.refresh();
   }
@@ -82,6 +93,7 @@ export class ChampionDirectory {
 
   private async doRefresh(): Promise<void> {
     this.set({ refreshing: true });
+    void this.refreshRoles();
     try {
       const latest = await fetchLatestVersion(this.options.fetch);
       if (!latest || latest === this.snapshot.data?.version) return;
@@ -96,7 +108,21 @@ export class ChampionDirectory {
     }
   }
 
-  private set(patch: Partial<Pick<DirectorySnapshot, "data" | "refreshing">>): void {
+  // Independent of the champion data: a failure here must not stop the champions from refreshing.
+  private async refreshRoles(): Promise<void> {
+    const { rolesStorage } = this.options;
+    if (!rolesStorage) return;
+    try {
+      const roles = await fetchRoles(this.options.fetch);
+      if (!roles) return;
+      this.set({ roles });
+      await rolesStorage.write(JSON.stringify(roles)).catch(() => {});
+    } catch {
+      // Offline: keep the cached roles.
+    }
+  }
+
+  private set(patch: Partial<Pick<DirectorySnapshot, "data" | "refreshing" | "roles">>): void {
     const swapped = "data" in patch && patch.data !== this.snapshot.data;
     this.snapshot = {
       ...this.snapshot,

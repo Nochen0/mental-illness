@@ -18,8 +18,8 @@ const sameProps = (a: Props, b: Props): boolean => cardsKey(a) === cardsKey(b);
 export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
   const art = (p: Player | undefined) => {
-    // My own card also shows the champion I have declared, so my intent stays visible during the ban phase.
-    const id = p ? (p.championId > 0 ? p.championId : p.isLocal ? p.pickIntent : 0) : 0;
+    // Allies also show the champion they are hovering or have declared; enemy intents are never sent.
+    const id = p ? (p.championId > 0 ? p.championId : p.pickIntent) : 0;
     const champion = id > 0 ? data?.champions[id] : undefined;
     return champion ? championCenteredUrl(champion) : null;
   };

@@ -3,6 +3,7 @@ import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
+import type { Position } from "../champions/roles";
 import { useChampionData } from "../hooks/useChampionData";
 import { colors } from "../theme/tokens";
 import { NO_BAN_ICON } from "../theme/mode";
@@ -10,6 +11,7 @@ import { NO_BAN_ID } from "../champSelect/derive";
 import { AppText } from "./AppText";
 import { BottomFade } from "./BottomFade";
 import { ChampionTile } from "./ChampionTile";
+import { RoleFilter } from "./RoleFilter";
 import { SearchInput } from "./SearchInput";
 
 type Props = {
@@ -31,11 +33,13 @@ type Entry = { id: number; name: string; iconUrl: string | number | null; mark: 
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
 export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
-  const { data } = useChampionData();
+  const { data, roles } = useChampionData();
   const [query, setQuery] = useState("");
+  const [role, setRole] = useState<Position | null>(null);
 
   useEffect(() => {
     setQuery("");
+    setRole(null);
     Keyboard.dismiss();
   }, [resetKey]);
 
@@ -62,9 +66,9 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
       return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id) };
     });
     const q = query.trim().toLowerCase();
-    const sorted = known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-    return allowNoBan && !q ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...sorted] : sorted;
-  }, [ids, data, query, marks, banned, allowNoBan]);
+    const sorted = known.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!role || roles?.[e.id]?.includes(role))).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
+    return allowNoBan && !q && !role ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...sorted] : sorted;
+  }, [ids, data, roles, query, role, marks, banned, allowNoBan]);
 
   return (
     <View style={styles.root}>
@@ -75,6 +79,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
         </Svg>
         <SearchInput value={query} onChangeText={setQuery} />
       </View>
+      {roles ? <RoleFilter selected={role} onChange={setRole} /> : null}
       {/* A plain wrapping grid, not a FlatList with columns: a FlatList keys each row by the ids in it, so adding or removing one
           champion (the "No ban" tile, or the few that differ between the ban and pick lists) shifts every row and remounts all
           the tiles. Here every tile is keyed by its own id, so only the ones that really change come or go. */}

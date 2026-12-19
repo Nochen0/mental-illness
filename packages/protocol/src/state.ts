@@ -50,6 +50,8 @@ export const Player = z.object({
   name: z.string().nullable(),
   championId: z.number().int(),
   pickIntent: z.number().int(),
+  // the champion hovered on an in-progress ban action; 0 when none
+  banHover: z.number().int().default(0),
   position: z.string(),
   spell1Id: z.number().int(),
   spell2Id: z.number().int(),

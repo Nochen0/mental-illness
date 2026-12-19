@@ -6,8 +6,8 @@ import { colors } from "../theme/tokens";
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const LENGTH = 60;
 
-// A check mark that draws itself in once, when it appears.
-export function AnimatedCheck({ size = 32 }: { size?: number }) {
+// A check mark that draws itself in once. The path is centred in its 60 by 60 box, so centring the box centres the tick.
+export function AnimatedCheck({ size = 56 }: { size?: number }) {
   const draw = useRef(new Animated.Value(LENGTH)).current;
   useEffect(() => {
     Animated.timing(draw, { toValue: 0, duration: 500, delay: 100, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
