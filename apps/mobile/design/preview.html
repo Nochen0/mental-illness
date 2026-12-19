@@ -27,6 +27,16 @@
            --mono: "JetBrains Mono", ui-monospace, monospace; --r: 8px; --rs: 6px; --gr: 12px; --font: Montserrat, system-ui, sans-serif; }
 
   .kw { font-style: normal; }
+  /* draft mode: the ban phase floods the whole screen with red, the pick phase floods it with deep navy. */
+  .phone[data-mode="ban"] { --bg: #1c0809; --panel: #2a0f11; --panel2: #381517; --line: #5a2327; --line-hi: #8a3a3f; --mode: #ff4d50; --mode-bg: #4a1519; background: radial-gradient(120% 60% at 50% 0, #4a1013 0, #1c0809 70%); }
+  .phone[data-mode="pick"] { --bg: #080d17; --panel: #0f1726; --panel2: #162136; --line: #233250; --line-hi: #3c5688; --mode: #6aa5ff; --mode-bg: #14264a; background: radial-gradient(120% 60% at 50% 0, #11284f 0, #080d17 70%); }
+  .dock .modetag { font: 800 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mode); display: flex; align-items: center; gap: 6px; }
+  .dock .modetag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mode); }
+  .dock .ic.none { display: grid; place-items: center; border-color: var(--mode); }
+  .dock .ic svg { width: 24px; height: 24px; stroke: var(--mode); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .phone[data-mode="ban"] .dock .ic.none { border-style: solid; border-color: var(--mode); background: url(https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/-1.png) center / cover; }
+  .dock { border-color: var(--mode); }
+  .grid .c.sel small { color: var(--mode); }
   .timer > div:nth-child(2) { min-width: 0; flex: 1; }
   .timer .t2 { line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* pick-waiting line: the acting player's role icon, then the champion name */
@@ -223,6 +233,7 @@
     <ul class="notes">
       <li><b>One theme:</b> black and red (Montserrat, 8px corners), flat, no glow, no blur. Matte pastel, Ark mix and Ark type were dropped.</li>
       <li><b>Top counter</b> is unchanged. The turn marker is a flat block on the right instead of a pill.</li>
+      <li><b>Ban vs pick:</b> ban turns the whole screen red (red-tinted background and panels) with a no-entry icon, pick turns it deep navy. The dock carries the mode: its empty state shows Riot's own empty-champion icon (champion-icons/-1) on bans (no ban is a valid, distinct choice) and an empty box on picks, with &ldquo;Banning a champion&rdquo; / &ldquo;Picking a champion&rdquo;, and its outline follows the mode. Button reads &ldquo;Ban X&rdquo; or &ldquo;Pick X&rdquo;.</li>
       <li><b>Ban and pick boxes:</b> plain labels, no divider lines. Both teams use one medium size in every phase.</li>
       <li><b>Bans are simultaneous in draft</b>, so the top splash only ever shows <i>your</i> ban hover (greyed). After you lock, the header just says you are waiting. <b>Picks are sequential</b>, so the splash follows the player who is picking; while waiting, the header shows the acting player's role icon, then the champion name.</li>
       <li><b>Selection sits in a dock</b> above the confirm button (fixed height). The splash is the backdrop for the hovered champion: in colour on picks, greyed out on bans.</li>
@@ -292,7 +303,9 @@ const isWaiting = () => state.screen === "wait" || state.screen === "pickwait";
 const focusId = () => (myTurn() ? state.selected : state.screen === "pickwait" ? 266 : null);
 const actingName = () => (state.screen === "pickwait" ? "Mid" : "Jungle");
 const myTurn = () => state.screen === "ban" || state.screen === "pick";
-const champName = (id) => (id === 9999 ? "Champion #9999" : BY_ID.get(id)?.[1] ?? null);
+const NO_BAN = 0;
+const NO_BAN_URL = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/-1.png";
+const champName = (id) => (id === NO_BAN ? "No ban" : id === 9999 ? "Champion #9999" : BY_ID.get(id)?.[1] ?? null);
 
 function connBar() {
   const upd = state.patch === "refreshing" ? `<span class="upd">updating champions…</span>` : "";
@@ -324,6 +337,7 @@ function timerHtml() {
     <div><div class="t1">${t1}</div><div class="t2">${sub}</div></div>${myTurn() ? `<span class="turn">Your<br>turn</span>` : ""}</div>`;
 }
 
+
 function bansHtml() {
   const mine = ["Zed", "Yasuo", "Vi", state.screen === "wait" ? "Ahri" : null, null], theirs = [null, null, null, null, null];
   const nowAlly = myTurn() && !isPick() ? 3 : -1;
@@ -349,20 +363,23 @@ function teamsHtml() {
 
 function selHtml() {
   const id = state.selected, name = champName(id), r = id && BY_ID.get(id);
-  const ic = r ? `style="background-image:url(${icon(r[0])})"` : "";
+  const noBan = id === NO_BAN;
+  const ic = r ? `style="background-image:url(${icon(r[0])})"` : noBan ? `style="background-image:url(${NO_BAN_URL})"` : "";
+  
   const verb = isPick() ? "Hovering" : "Selected";
-  const sub = id === 9999 ? "Details arrive with the next data update" : r ? `${verb} · ${r[3]}` : myTurn() ? `Tap a champion to ${isPick() ? "hover" : "choose a ban"}` : "Browse while you wait";
-  return `<div class="ic ${r || id === 9999 ? "" : "none"}" ${ic}></div><div class="tx"><b>${name ?? "No champion"}</b><span>${sub}</span></div>`;
+  const sub = noBan ? "Skip your ban this round" : id === 9999 ? "Details arrive with the next data update" : r ? `${verb} · ${r[3]}` : myTurn() ? `Tap a champion to ${isPick() ? "hover" : "choose a ban"}` : "Browse while you wait";
+  return `<div class="ic ${r || noBan || id === 9999 ? "" : "none"}" ${ic}></div><div class="tx"><b>${name ?? (isPick() ? "Picking a champion" : "Banning a champion")}</b><span>${sub}</span></div>`;
 }
 
 function dockHtml() {
-  return `<div class="sel">${selHtml()}</div>${confirmHtml()}`;
+  return `<div class="modetag">${isPick() ? "Picking" : "Banning"}</div><div class="sel">${selHtml()}</div>${confirmHtml()}`;
 }
 
 function confirmHtml() {
   const name = champName(state.selected);
   if (!myTurn()) return `<button class="btn" disabled>Not your turn</button>`;
-  return `<button class="btn" ${name ? "" : "disabled"}>${name ? `${isPick() ? "Lock in" : "Ban"} ${name}` : "Select a champion"}</button>`;
+  const none = state.selected === NO_BAN;
+  return `<button class="btn" ${name ? "" : "disabled"}>${none ? "Ban nothing" : name ? `${isPick() ? "Pick" : "Ban"} ${name}` : isPick() ? "Select a champion to pick" : "Select a champion to ban"}</button>`;
 }
 
 function gridHtml() {
@@ -371,6 +388,7 @@ function gridHtml() {
   const tiles = list.map(([dd, name, id]) =>
     `<button class="c ${state.selected === id ? "sel" : ""}" data-id="${id}"><span class="im" style="background-image:url(${icon(dd)})">${state.patch === "swapped" && id === NEWBIE[2] ? `<span class="new">NEW</span>` : ""}</span><small>${name}</small></button>`);
   if (state.patch === "unknown") tiles.unshift(`<button class="c ${state.selected === 9999 ? "sel" : ""}" data-id="9999"><span class="im ph">?</span><small>Champion #9999</small></button>`);
+  if (!isPick() && !q) tiles.unshift(`<button class="c nb ${state.selected === NO_BAN ? "sel" : ""}" data-id="${NO_BAN}"><span class="im" style="background-image:url(${NO_BAN_URL})"></span><small>No ban</small></button>`);
   return tiles.length ? tiles.join("") : `<div class="none">No champion matches “${state.search}”</div>`;
 }
 
@@ -483,6 +501,8 @@ function bind() {
 
 function render() {
   const scroll = document.getElementById("grid")?.scrollTop ?? 0;
+  const ph = document.getElementById("phone");
+  if (/^(ban|wait|pick|pickwait)$/.test(state.screen)) ph.dataset.mode = isPick() ? "pick" : "ban"; else delete ph.dataset.mode;
   document.getElementById("connbar").innerHTML = connBar();
   document.getElementById("screen").innerHTML = ((state.alt !== "A" && ALT[state.alt] && ALT[state.alt][state.screen]) || VIEWS[state.screen])();
   const grid = document.getElementById("grid");

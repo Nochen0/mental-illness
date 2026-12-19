@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -140,3 +140,17 @@ describe("banSlots", () => {
     expect(slots.mySlot).toBe(2);
   });
 });
+
+describe("withoutNonChampions", () => {
+  const known = (id: number) => id === 266 || id === 6001;
+  test("drops ids above the champion range that Data Dragon does not know", () => {
+    expect(withoutNonChampions([266, 6001, 6002, 7000], (id) => id === 266)).toEqual([266]);
+  });
+  test("keeps an unknown id in the champion range, as a champion newer than our data", () => {
+    expect(withoutNonChampions([266, 950], known)).toEqual([266, 950]);
+  });
+  test("keeps a high id that is known", () => {
+    expect(withoutNonChampions([6001, 6002], known)).toEqual([6001]);
+  });
+});
+

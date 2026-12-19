@@ -52,12 +52,14 @@ export function useTurnActions(focus: Focus) {
     [actionId],
   );
 
-  const confirm = async () => {
-    if (!turn || turn.kind === "intent" || selectedId === null) return;
+  // True when the client took the ban or pick.
+  const confirm = async (): Promise<boolean> => {
+    if (!turn || turn.kind === "intent" || selectedId === null) return false;
     setBusy(true);
     setError(null);
-    await send({ name: turn.kind === "myBan" ? "ban" : "pick", actionId: turn.action.actionId, championId: selectedId }, setError);
+    const ok = await send({ name: turn.kind === "myBan" ? "ban" : "pick", actionId: turn.action.actionId, championId: selectedId }, setError);
     setBusy(false);
+    return ok;
   };
 
   return { selectedId, busy, error, select, confirm };

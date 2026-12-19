@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
-import { FlatList, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Keyboard, StyleSheet, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
@@ -18,6 +18,8 @@ type Props = {
   blockMarked: boolean;
   // Banned champions are shown greyed and slashed, in place among the rest, and cannot be tapped.
   banned: ReadonlySet<number>;
+  // When this changes (a new phase, or a ban or pick went through) the search is cleared and the keyboard closed.
+  resetKey: string;
 };
 
 type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null; banned: boolean };
@@ -26,9 +28,23 @@ const FADE_COLORS = ["rgba(9,9,10,0)", colors.bg] as const;
 const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
-export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned }: Props) {
+export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey }: Props) {
   const { data } = useChampionData();
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    setQuery("");
+    Keyboard.dismiss();
+  }, [resetKey]);
+
+  // Stable, so the memoized tiles don't rerender; a tap closes the keyboard and keeps the search.
+  const select = useCallback(
+    (id: number) => {
+      Keyboard.dismiss();
+      onSelect(id);
+    },
+    [onSelect],
+  );
 
   // An id we have no data for (patch day) triggers one throttled refresh of the champion data.
   useEffect(() => {
@@ -63,7 +79,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
         contentContainerStyle={styles.gridContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
-        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={onSelect} />}
+        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={select} />}
         ListFooterComponent={Footer}
       />
       <LinearGradient colors={FADE_COLORS} style={styles.fadeBottom} pointerEvents="none" />

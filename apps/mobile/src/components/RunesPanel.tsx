@@ -23,5 +23,5 @@ export function RunesPanel() {
 }
 
 const styles = StyleSheet.create({
-  note: { flex: 1, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel },
+  note: { height: 120, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel },
 });

@@ -58,6 +58,12 @@ export const phaseLabel = (focus: Focus): string =>
 export const listKind = (focus: Focus): "bannable" | "pickable" =>
   focus.kind === "myBan" || focus.kind === "waitBans" ? "bannable" : "pickable";
 
+// Champion ids are all below 1000, but the client's all-champions grid (the ban list) also holds ids such as 6001 that are not
+// champions and that Data Dragon has nothing for. An unknown id below 1000 is kept: it is a champion newer than our data.
+export const FIRST_NON_CHAMPION_ID = 1000;
+export const withoutNonChampions = (ids: readonly number[], isKnown: (id: number) => boolean): number[] =>
+  ids.filter((id) => id < FIRST_NON_CHAMPION_ID || isKnown(id));
+
 export const findPlayer = (cs: SupportedChampSelect, cellId: number): Player | undefined =>
   [...cs.myTeam, ...cs.theirTeam].find((p) => p.cellId === cellId);
 

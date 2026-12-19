@@ -12,12 +12,20 @@ export function RunePageSummary({ entry, edited, perks, trees }: Props) {
   const { draft } = entry;
   const keystone = perks.get(draft.perkIds[0] ?? 0);
   const subtitle = [keystone?.name, [treeById(trees, draft.primaryStyleId)?.name, treeById(trees, draft.subStyleId)?.name].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
+  const secondary = treeById(trees, draft.subStyleId);
   const recommended = entry.kind === "recommended";
   const tag = edited ? (recommended ? "EDITED" : "UNSAVED") : recommended ? "RECOMMENDED" : "MY PAGE";
 
   return (
     <View style={styles.row}>
-      {keystone ? <Image source={{ uri: runeImageUrl(keystone.icon) }} style={styles.icon} contentFit="cover" /> : <View style={styles.icon} />}
+      <View style={styles.iconBox}>
+        {keystone ? <Image source={{ uri: runeImageUrl(keystone.icon) }} style={styles.icon} contentFit="cover" /> : <View style={styles.icon} />}
+        {secondary ? (
+          <View style={styles.badge}>
+            <Image source={{ uri: runeImageUrl(secondary.icon) }} style={styles.badgeIcon} contentFit="contain" />
+          </View>
+        ) : null}
+      </View>
       <View style={styles.text}>
         <Text style={styles.name} numberOfLines={1}>{entry.name}</Text>
         <AppText variant="mono" style={styles.sub} numberOfLines={1}>{subtitle}</AppText>
@@ -31,7 +39,10 @@ export function RunePageSummary({ entry, edited, perks, trees }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+  iconBox: { width: 38, height: 38 },
   icon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#000" },
+  badge: { position: "absolute", right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
+  badgeIcon: { width: 12, height: 12 },
   text: { flex: 1 },
   name: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.text },
   sub: { fontSize: 10.5, color: colors.dim },
