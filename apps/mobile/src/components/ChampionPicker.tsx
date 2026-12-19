@@ -6,6 +6,8 @@ import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
 import { useChampionData } from "../hooks/useChampionData";
 import { colors, fonts, radius } from "../theme/tokens";
+import { NO_BAN_ICON_URL, usePalette } from "../theme/mode";
+import { NO_BAN_ID } from "../champSelect/derive";
 import { AppText } from "./AppText";
 import { ChampionTile } from "./ChampionTile";
 
@@ -20,15 +22,17 @@ type Props = {
   banned: ReadonlySet<number>;
   // When this changes (a new phase, or a ban or pick went through) the search is cleared and the keyboard closed.
   resetKey: string;
+  // Adds a selectable "No ban" tile first in the grid (when banning and not searching).
+  allowNoBan: boolean;
 };
 
 type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null; banned: boolean };
 const COLUMNS = 5;
-const FADE_COLORS = ["rgba(9,9,10,0)", colors.bg] as const;
 const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
-export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey }: Props) {
+export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
+  const palette = usePalette();
   const { data } = useChampionData();
   const [query, setQuery] = useState("");
 
@@ -58,8 +62,9 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
       return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id) };
     });
     const q = query.trim().toLowerCase();
-    return known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-  }, [ids, data, query, marks, banned]);
+    const sorted = known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
+    return allowNoBan && !q && ids ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON_URL, mark: null, banned: false }, ...sorted] : sorted;
+  }, [ids, data, query, marks, banned, allowNoBan]);
 
   return (
     <View style={styles.root}>
@@ -68,7 +73,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
           <Circle cx={11} cy={11} r={7} />
           <Path d="M20 20l-3.5-3.5" />
         </Svg>
-        <TextInput value={query} onChangeText={setQuery} placeholder="Search champions" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={styles.input} />
+        <TextInput value={query} onChangeText={setQuery} placeholder="Search champions" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={[styles.input, { backgroundColor: palette.panel, borderColor: palette.line }]} />
       </View>
       <FlatList
         data={entries}
@@ -82,7 +87,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
         renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={select} />}
         ListFooterComponent={Footer}
       />
-      <LinearGradient colors={FADE_COLORS} style={styles.fadeBottom} pointerEvents="none" />
+      <LinearGradient colors={[palette.bg + "00", palette.bg]} style={styles.fadeBottom} pointerEvents="none" />
     </View>
   );
 }
@@ -91,7 +96,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   search: { marginHorizontal: 14, marginTop: 14, height: 44, justifyContent: "center" },
   searchIcon: { position: "absolute", left: 12, zIndex: 1 },
-  input: { height: 44, paddingLeft: 38, paddingRight: 12, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: radius.rs, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
+  input: { height: 44, paddingLeft: 38, paddingRight: 12, borderWidth: 1, borderRadius: radius.rs, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
   grid: { flex: 1, marginTop: 2 },
   gridContent: { paddingHorizontal: 10.5, paddingTop: 12, rowGap: 8 },
   empty: { textAlign: "center", padding: 20 },

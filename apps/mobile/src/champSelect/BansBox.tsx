@@ -3,7 +3,8 @@ import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { championIconUrl } from "../champions/ddragon";
 import { AppText } from "../components/AppText";
 import { useChampionData } from "../hooks/useChampionData";
-import { colors, fonts } from "../theme/tokens";
+import { fonts } from "../theme/tokens";
+import { usePalette } from "../theme/mode";
 import { BanSlot } from "./BanSlot";
 import { banSlots } from "./derive";
 
@@ -11,13 +12,14 @@ type Props = { cs: SupportedChampSelect; banning: boolean };
 
 export function BansBox({ cs, banning }: Props) {
   const { data } = useChampionData();
+  const palette = usePalette();
   const { ally, enemy, mySlot } = banSlots(cs);
   const iconOf = (id: number | null) => {
     const champion = id && data ? data.champions[id] : undefined;
     return data && champion ? championIconUrl(data.version, champion) : null;
   };
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.panel, borderColor: palette.line }]}>
       <View style={styles.group}>
         <AppText variant="mono" style={styles.label}>YOUR BANS</AppText>
         <View style={styles.slots}>
@@ -39,7 +41,7 @@ export function BansBox({ cs, banning }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { marginHorizontal: 14, marginTop: 6, padding: 10, flexDirection: "row", gap: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
+  root: { marginHorizontal: 14, marginTop: 6, padding: 10, flexDirection: "row", gap: 14, borderWidth: 1, borderRadius: 8 },
   group: { flex: 1 },
   label: { fontFamily: fonts.monoBold, fontSize: 10, letterSpacing: 1.2, marginBottom: 6 },
   slots: { flexDirection: "row", gap: 4 },

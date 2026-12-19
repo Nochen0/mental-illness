@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { BansBox } from "./BansBox";
-import { countdownOf, encodeBannedIds, encodeHoverMarks, findPlayer, focusOf, lockedPickId } from "./derive";
+import { useDraftMode } from "../theme/mode";
+import { countdownOf, draftModeOf, encodeBannedIds, encodeHoverMarks, findPlayer, focusOf, lockedPickId } from "./derive";
 import { LoadoutPanel } from "./LoadoutPanel";
 import { PhaseHeader } from "./PhaseHeader";
 import { PickArea } from "./PickArea";
@@ -13,6 +15,11 @@ export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
   const actingChampionId = acting.find((p) => p.championId > 0)?.championId ?? null;
   const lockedId = lockedPickId(cs);
   const { msLeft, totalMs } = countdownOf(cs);
+  const mode = draftModeOf(focus);
+  useEffect(() => {
+    useDraftMode.getState().set(mode);
+    return () => useDraftMode.getState().set(null);
+  }, [mode]);
 
   return (
     <View style={styles.root}>

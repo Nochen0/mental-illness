@@ -47,6 +47,11 @@ export function lockedPickId(cs: SupportedChampSelect): number | null {
   return pick && pick.status === "completed" && pick.championId > 0 ? pick.championId : null;
 }
 
+export const NO_BAN_ID = 0;
+
+export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
+  focus.kind === "myBan" || focus.kind === "waitBans" ? "ban" : focus.kind === "myPick" || focus.kind === "waitPick" || focus.kind === "intent" ? "pick" : null;
+
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
 // Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
