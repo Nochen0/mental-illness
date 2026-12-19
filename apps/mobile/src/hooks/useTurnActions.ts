@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { session } from "../app/services";
-import type { Focus } from "../champSelect/derive";
+import { NO_BAN_ID, type Focus } from "../champSelect/derive";
 
 const ERRORS: Record<string, string> = {
   championUnavailable: "That champion isn't available.",
@@ -45,6 +45,8 @@ export function useTurnActions(focus: Focus) {
       if (actionId === undefined) return;
       setPending((prev) => ({ ...prev, [actionId]: id }));
       setError(null);
+      // skipping a ban is only chosen here; there is nothing to hover in the client
+      if (id === NO_BAN_ID) return;
       void send({ name: "hover", actionId, championId: id }, setError).then((ok) => {
         if (!ok) setPending((prev) => withoutKey(prev, actionId));
       });

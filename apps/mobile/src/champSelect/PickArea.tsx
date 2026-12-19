@@ -7,7 +7,7 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSelectableIds } from "../hooks/useSelectableIds";
 import { useTurnActions } from "../hooks/useTurnActions";
 import { ActionDock } from "./ActionDock";
-import { canSelect, decodeBannedIds, decodeHoverMarks, listKind, withoutNonChampions, type Focus } from "./derive";
+import { canSelect, decodeBannedIds, decodeHoverMarks, isMyTurn, listKind, NO_BAN_ID, withoutNonChampions, type Focus } from "./derive";
 
 type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; bannedKey: string; blockHovers: boolean };
 
@@ -32,15 +32,17 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
   const banned = useMemo(() => decodeBannedIds(bannedKey), [bannedKey]);
 
   const selected = selectedId !== null ? data?.champions[selectedId] : undefined;
-  const selectedName = selectedId === null ? null : (selected?.name ?? `Champion #${selectedId}`);
+  const noBan = selectedId === NO_BAN_ID;
+  const selectedName = selectedId === null ? null : noBan ? "No ban" : (selected?.name ?? `Champion #${selectedId}`);
 
   return (
     <>
-      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} />
-      {selecting ? (
+      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} allowNoBan={focus.kind === "myBan"} />
+      {isMyTurn(focus) ? (
         <ActionDock
           focus={focus}
           name={selectedName}
+          noBan={noBan}
           subtitle={selected?.title ?? null}
           iconUrl={data && selected ? championIconUrl(data.version, selected) : null}
           busy={busy}

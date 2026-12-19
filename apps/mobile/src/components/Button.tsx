@@ -1,17 +1,17 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import { colors, fonts, radius } from "../theme/tokens";
 
-type Props = { label: string; onPress: () => void; variant?: "primary" | "ghost"; disabled?: boolean; style?: StyleProp<ViewStyle> };
+type Props = { label: string; onPress: () => void; variant?: "primary" | "ghost"; disabled?: boolean; color?: string; textColor?: string; style?: StyleProp<ViewStyle> };
 
-export function Button({ label, onPress, variant = "primary", disabled = false, style }: Props) {
+export function Button({ label, onPress, variant = "primary", disabled = false, color, textColor, style }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.base, styles[variant], disabled && styles.disabled, pressed && !disabled && styles.pressed, style]}
+      style={({ pressed }) => [styles.base, styles[variant], color && variant === "primary" && !disabled && { backgroundColor: color }, disabled && styles.disabled, pressed && !disabled && styles.pressed, style]}
     >
-      <Text style={[styles.text, variant === "ghost" && styles.ghostText, disabled && styles.disabledText]}>{label}</Text>
+      <Text style={[styles.text, textColor && !disabled && { color: textColor }, variant === "ghost" && styles.ghostText, disabled && styles.disabledText]}>{label}</Text>
     </Pressable>
   );
 }

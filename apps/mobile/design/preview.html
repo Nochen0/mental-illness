@@ -27,14 +27,12 @@
            --mono: "JetBrains Mono", ui-monospace, monospace; --r: 8px; --rs: 6px; --gr: 12px; --font: Montserrat, system-ui, sans-serif; }
 
   .kw { font-style: normal; }
-  /* draft mode: the ban phase floods the whole screen with red, the pick phase floods it with deep navy. */
+  /* draft mode: the ban phase floods the whole screen with red, the pick phase floods it with hextech blue. */
   .phone[data-mode="ban"] { --bg: #1c0809; --panel: #2a0f11; --panel2: #381517; --line: #5a2327; --line-hi: #8a3a3f; --mode: #ff4d50; --mode-bg: #4a1519; background: radial-gradient(120% 60% at 50% 0, #4a1013 0, #1c0809 70%); }
-  .phone[data-mode="pick"] { --bg: #080d17; --panel: #0f1726; --panel2: #162136; --line: #233250; --line-hi: #3c5688; --mode: #6aa5ff; --mode-bg: #14264a; background: radial-gradient(120% 60% at 50% 0, #11284f 0, #080d17 70%); }
-  .dock .modetag { font: 800 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--mode); display: flex; align-items: center; gap: 6px; }
-  .dock .modetag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mode); }
   .dock .ic.none { display: grid; place-items: center; border-color: var(--mode); }
   .dock .ic svg { width: 24px; height: 24px; stroke: var(--mode); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .phone[data-mode="ban"] .dock .ic.none { border-style: solid; border-color: var(--mode); background: url(https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/-1.png) center / cover; }
+  .phone[data-mode="pick"] { --bg: #010a13; --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --line-hi: #0f7c8a; --mode: #0ac8b9; --mode-bg: #06303a; --accent: #0ac8b9; --accent-text: #010a13; --dim: #8fa6ad; background: radial-gradient(120% 60% at 50% 0, #0b3a4d 0, #010a13 70%); }
   .dock { border-color: var(--mode); }
   .grid .c.sel small { color: var(--mode); }
   .timer > div:nth-child(2) { min-width: 0; flex: 1; }
@@ -233,7 +231,7 @@
     <ul class="notes">
       <li><b>One theme:</b> black and red (Montserrat, 8px corners), flat, no glow, no blur. Matte pastel, Ark mix and Ark type were dropped.</li>
       <li><b>Top counter</b> is unchanged. The turn marker is a flat block on the right instead of a pill.</li>
-      <li><b>Ban vs pick:</b> ban turns the whole screen red (red-tinted background and panels) with a no-entry icon, pick turns it deep navy. The dock carries the mode: its empty state shows Riot's own empty-champion icon (champion-icons/-1) on bans (no ban is a valid, distinct choice) and an empty box on picks, with &ldquo;Banning a champion&rdquo; / &ldquo;Picking a champion&rdquo;, and its outline follows the mode. Button reads &ldquo;Ban X&rdquo; or &ldquo;Pick X&rdquo;.</li>
+      <li><b>Ban vs pick:</b> ban turns the whole screen red (red-tinted background and panels) with a no-entry icon, pick turns it hextech blue (dark teal-black with a cyan accent). The dock carries the mode: its empty state shows Riot's own empty-champion icon (champion-icons/-1) on bans (no ban is a valid, distinct choice) and an empty box on picks, with &ldquo;Banning a champion&rdquo; / &ldquo;Picking a champion&rdquo;, and its outline follows the mode. Button reads &ldquo;Ban X&rdquo; or &ldquo;Pick X&rdquo;.</li>
       <li><b>Ban and pick boxes:</b> plain labels, no divider lines. Both teams use one medium size in every phase.</li>
       <li><b>Bans are simultaneous in draft</b>, so the top splash only ever shows <i>your</i> ban hover (greyed). After you lock, the header just says you are waiting. <b>Picks are sequential</b>, so the splash follows the player who is picking; while waiting, the header shows the acting player's role icon, then the champion name.</li>
       <li><b>Selection sits in a dock</b> above the confirm button (fixed height). The splash is the backdrop for the hovered champion: in colour on picks, greyed out on bans.</li>
@@ -372,7 +370,7 @@ function selHtml() {
 }
 
 function dockHtml() {
-  return `<div class="modetag">${isPick() ? "Picking" : "Banning"}</div><div class="sel">${selHtml()}</div>${confirmHtml()}`;
+  return `<div class="sel">${selHtml()}</div>${confirmHtml()}`;
 }
 
 function confirmHtml() {
@@ -502,7 +500,7 @@ function bind() {
 function render() {
   const scroll = document.getElementById("grid")?.scrollTop ?? 0;
   const ph = document.getElementById("phone");
-  if (/^(ban|wait|pick|pickwait)$/.test(state.screen)) ph.dataset.mode = isPick() ? "pick" : "ban"; else delete ph.dataset.mode;
+  if (/^(ban|wait|pick|pickwait)$/.test(state.screen)) { ph.dataset.mode = isPick() ? "pick" : "ban"; } else delete ph.dataset.mode;
   document.getElementById("connbar").innerHTML = connBar();
   document.getElementById("screen").innerHTML = ((state.alt !== "A" && ALT[state.alt] && ALT[state.alt][state.screen]) || VIEWS[state.screen])();
   const grid = document.getElementById("grid");
