@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import { afterEach, describe, expect, test } from "bun:test";
 import { Session, type CredentialStore, type SessionSnapshot, type PairingBook } from "../src/connection/session";
 import { startAgentHarness } from "../../agent/test/agentHarness";
@@ -54,6 +55,7 @@ describe("Session against the real agent", () => {
     const snap = await until(session, (s) => s.status.kind === "connected");
     expect(snap.state.lcu).toBe("connected");
     expect(store.value.items[0]?.url).toBe(h.wsUrl);
+    expect(snap.pcs[0]?.name).toBe(hostname());
     expect(store.value.active).toBe(store.value.items[0]?.deviceId ?? null);
   });
 

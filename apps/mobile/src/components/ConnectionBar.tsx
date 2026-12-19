@@ -3,17 +3,17 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useChampionData } from "../hooks/useChampionData";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { colors, fonts, radius } from "../theme/tokens";
-import { hostOf, PcSheet } from "./PcSheet";
+import { pcLabel, PcSheet } from "./PcSheet";
 
 export function ConnectionBar() {
   const kind = useSessionSelector((s) => s.status.kind);
   const lcu = useSessionSelector((s) => s.state.lcu);
-  const url = useSessionSelector((s) => s.url);
+  const pc = useSessionSelector((s) => s.pcs.find((p) => p.id === s.activeId));
   const inDraft = useSessionSelector((s) => s.state.phase === "ChampSelect");
   const { refreshing } = useChampionData();
   const [sheet, setSheet] = useState(false);
 
-  let text = `Connected to ${hostOf(url)}`;
+  let text = `Connected to ${pcLabel(pc)}`;
   let tone: "ok" | "warn" | "dim" = "ok";
   if (kind === "offline") [text, tone] = ["PC offline, retrying…", "warn"];
   else if (kind === "connecting") [text, tone] = ["Connecting…", "dim"];

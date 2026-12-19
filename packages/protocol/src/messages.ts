@@ -24,6 +24,8 @@ export const PairResponse = z.object({
   protocol: z.literal(PROTOCOL_VERSION),
   deviceId: z.string().min(1),
   token: z.string().min(1),
+  // the PC's name, for the phone to show; absent from agents that predate it
+  hostName: z.string().min(1).max(64).optional(),
 });
 export type PairResponse = z.infer<typeof PairResponse>;
 

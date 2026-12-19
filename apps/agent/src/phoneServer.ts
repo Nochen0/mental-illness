@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import {
   encodeServerMessage,
   PAIR_PATH,
@@ -106,7 +107,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
     }
     const { deviceId, token } = await devices.add(parsed.data.deviceName);
     logger.info("device paired", { deviceId, name: parsed.data.deviceName });
-    const response: PairResponse = { protocol: PROTOCOL_VERSION, deviceId, token };
+    const response: PairResponse = { protocol: PROTOCOL_VERSION, deviceId, token, hostName: hostname().slice(0, 64) || undefined };
     return Response.json(response);
   }
 

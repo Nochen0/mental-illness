@@ -5,7 +5,10 @@ import { colors, fonts, radius } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 
-export const hostOf = (url: string | null) => (url ?? "").replace(/^wss?:\/\//, "").replace(/\/+$/, "");
+const addressOf = (url: string) => url.replace(/^wss?:\/\//, "").replace(/\/+$/, "");
+
+// The PC's own name when the agent told us, otherwise its address.
+export const pcLabel = (pc: { url: string; name: string | null } | undefined): string => (pc ? (pc.name ?? addressOf(pc.url)) : "");
 
 const confirmRemove = (id: string, host: string) =>
   Alert.alert(`Remove ${host}?`, "You will need to scan a new code to connect to it again.", [
@@ -29,7 +32,7 @@ export function PcSheet({ visible, onClose }: Props) {
           <AppText variant="heading">Your PCs</AppText>
           {pcs.map((pc) => {
             const active = pc.id === activeId;
-            const host = hostOf(pc.url);
+            const host = pcLabel(pc);
             return (
               <View key={pc.id} style={[styles.row, active && styles.rowActive]}>
                 <Pressable
@@ -44,6 +47,7 @@ export function PcSheet({ visible, onClose }: Props) {
                   <View style={[styles.dot, { backgroundColor: active ? (kind === "connected" ? colors.good : colors.warn) : colors.line }]} />
                   <View style={styles.text}>
                     <AppText variant="mono" style={styles.host} numberOfLines={1}>{host}</AppText>
+                    {pc.name ? <AppText variant="dim" style={styles.sub} numberOfLines={1}>{addressOf(pc.url)}</AppText> : null}
                     {active ? <AppText variant="dim" style={styles.sub}>{kind === "connected" ? "Connected" : kind === "rejected" ? "Not recognised" : "Connecting…"}</AppText> : null}
                   </View>
                 </Pressable>

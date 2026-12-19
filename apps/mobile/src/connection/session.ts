@@ -20,7 +20,7 @@ export type CredentialStore = {
   save(book: PairingBook): Promise<void>;
 };
 
-export type PcEntry = { id: string; url: string };
+export type PcEntry = { id: string; url: string; name: string | null };
 
 export type Status =
   | { kind: "starting" }
@@ -174,7 +174,7 @@ export class Session {
 
   private publish(): void {
     const active = this.activePairing();
-    this.set({ pcs: this.book.items.map((p) => ({ id: p.deviceId, url: p.url })), activeId: active?.deviceId ?? null, url: active?.url ?? null });
+    this.set({ pcs: this.book.items.map((p) => ({ id: p.deviceId, url: p.url, name: p.hostName ?? null })), activeId: active?.deviceId ?? null, url: active?.url ?? null });
   }
 
   private connect(): void {

@@ -3,7 +3,7 @@ import type { AgentState } from "./state";
 import { ServerMessage, pairUrl, type Command, type PairResponse } from "./messages";
 import { PROTOCOL_VERSION } from "./state";
 
-export type Credentials = { deviceId: string; token: string };
+export type Credentials = { deviceId: string; token: string; hostName?: string };
 
 export type CommandReply = Extract<ServerMessage, { type: "commandResult" }>;
 export type AuthReply = Extract<ServerMessage, { type: "authResult" }>;
@@ -29,7 +29,7 @@ export async function pairPhone(wsUrl: string, secret: string, deviceName = "tes
   });
   if (!res.ok) return null;
   const body = (await res.json()) as PairResponse;
-  return { deviceId: body.deviceId, token: body.token };
+  return { deviceId: body.deviceId, token: body.token, ...(body.hostName ? { hostName: body.hostName } : {}) };
 }
 
 // One connection to the agent: authenticates, keeps a copy of the state by applying events, resyncs on a
