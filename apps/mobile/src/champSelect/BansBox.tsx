@@ -7,7 +7,8 @@ import { useChampionData } from "../hooks/useChampionData";
 import { fonts } from "../theme/tokens";
 import { usePalette } from "../theme/mode";
 import { BanSlot } from "./BanSlot";
-import { banSlots } from "./derive";
+import { NO_BAN_ICON } from "../theme/mode";
+import { banSlots, NO_BAN_ID } from "./derive";
 
 type Props = { cs: SupportedChampSelect; banning: boolean };
 
@@ -19,6 +20,7 @@ export const BansBox = memo(function BansBox({ cs, banning }: Props) {
   const palette = usePalette();
   const { ally, enemy, mySlot } = banSlots(cs);
   const iconOf = (id: number | null) => {
+    if (id === NO_BAN_ID) return NO_BAN_ICON;
     const champion = id && data ? data.champions[id] : undefined;
     return data && champion ? championIconUrl(data.version, champion) : null;
   };

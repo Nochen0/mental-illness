@@ -119,11 +119,11 @@ export const activeCellIds = (s: Session): number[] => [
   ...new Set(s.actions.filter((a) => a.inProgress && !a.completed).map((a) => a.cellId)),
 ];
 
-// enemy bans stay championId 0 until the reveal, so they are excluded until then
+// enemy bans stay championId 0 until the reveal, so they are excluded until then; a skipped ban is -1 and is kept
 // sorted by cell: players lock bans in any order, and the diff treats bans as a set
 export const revealedBans = (s: Session): Ban[] =>
   s.actions
-    .filter((a) => a.type === "ban" && a.completed && a.championId > 0)
+    .filter((a) => a.type === "ban" && a.completed && a.championId !== 0)
     .map((a) => ({ cellId: a.cellId, championId: a.championId, isAlly: a.isAlly }))
     .sort((a, b) => a.cellId - b.cellId);
 

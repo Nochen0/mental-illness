@@ -1,9 +1,10 @@
 import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "../theme/tokens";
+import { NO_BAN_ID } from "./derive";
 import { usePalette } from "../theme/mode";
 
-type Props = { id: number | null; iconUrl: string | null; hidden: boolean; now: boolean };
+type Props = { id: number | null; iconUrl: string | number | null; hidden: boolean; now: boolean };
 
 export function BanSlot({ id, iconUrl, hidden, now }: Props) {
   const palette = usePalette();
@@ -11,9 +12,10 @@ export function BanSlot({ id, iconUrl, hidden, now }: Props) {
     <View style={[styles.slot, { borderColor: now ? palette.accent : palette.line, backgroundColor: palette.panel2 }, now && styles.now]}>
       {id !== null ? (
         <>
-          {iconUrl ? <Image source={{ uri: iconUrl }} style={styles.image} contentFit="cover" /> : null}
-          <View style={styles.dim} />
-          <View style={styles.cross} />
+          {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" /> : null}
+          {/* a skipped ban shows the empty-champion icon as it is: nothing was banned, so no dimming or slash */}
+          {id === NO_BAN_ID ? null : <View style={styles.dim} />}
+          {id === NO_BAN_ID ? null : <View style={styles.cross} />}
         </>
       ) : hidden ? (
         <Text style={styles.hidden}>?</Text>
