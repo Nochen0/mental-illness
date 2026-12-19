@@ -4,7 +4,7 @@ import { RoleIcon } from "../components/RoleIcon";
 import { colors, fonts, radius } from "../theme/tokens";
 import { usePalette } from "../theme/mode";
 
-type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; acting: boolean; placeholder: string; swapTag?: "swap" | "sent" | null; onPress?: () => void };
+type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; acting: boolean; placeholder: string; swapTag?: { text: string; sent: boolean } | null; onPress?: () => void };
 
 export function PlayerCard({ label, position, artUrl, isMe, acting, placeholder, swapTag = null, onPress }: Props) {
   const palette = usePalette();
@@ -21,8 +21,8 @@ export function PlayerCard({ label, position, artUrl, isMe, acting, placeholder,
         </View>
       ) : null}
       {swapTag ? (
-        <View style={[styles.swap, swapTag === "sent" && styles.swapSent]}>
-          <Text style={styles.swapText}>{swapTag === "sent" ? "SENT" : "SWAP"}</Text>
+        <View style={[styles.swap, swapTag.sent && styles.swapSent]}>
+          <Text style={styles.swapText}>{swapTag.text}</Text>
         </View>
       ) : null}
       <Text style={[styles.name, isMe && styles.nameMe]} numberOfLines={1}>

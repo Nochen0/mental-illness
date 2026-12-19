@@ -80,13 +80,21 @@ export type SwapOffer = { kind: SwapKind; swap: Swap };
 export const swapNoun = (kind: SwapKind): string => (kind === "trade" ? "champions" : "pick order");
 
 const offers = (cs: SupportedChampSelect): SwapOffer[] => [
-  ...cs.trades.map((swap) => ({ kind: "trade" as const, swap })),
   ...cs.pickOrderSwaps.map((swap) => ({ kind: "pickOrder" as const, swap })),
+  ...cs.trades.map((swap) => ({ kind: "trade" as const, swap })),
 ];
 
-// The swap I can start or cancel with this teammate; a trade wins over a pick-order swap.
+// The swap I can start or cancel with this teammate; a pick-order swap wins over a trade: it is only open early, and the trade takes over once it closes.
 export const swapWith = (cs: SupportedChampSelect, cellId: number): SwapOffer | null =>
   offers(cs).find((o) => o.swap.cellId === cellId && (o.swap.state === "available" || o.swap.state === "sent")) ?? null;
+
+// The swap I tapped, looked up again by kind and id so the sheet keeps naming the same swap; null once it can no longer be started or cancelled.
+export const swapById = (cs: SupportedChampSelect, kind: SwapKind, id: number): SwapOffer | null => {
+  const swap = (kind === "trade" ? cs.trades : cs.pickOrderSwaps).find((x) => x.id === id);
+  return swap && (swap.state === "available" || swap.state === "sent") ? { kind, swap } : null;
+};
+
+export const swapTagOf = ({ kind, swap }: SwapOffer): string => (swap.state === "sent" ? "SENT" : kind === "trade" ? "TRADE" : "ORDER");
 
 // A teammate's offer waiting for my answer.
 export const incomingSwap = (cs: SupportedChampSelect): SwapOffer | null => offers(cs).find((o) => o.swap.state === "received") ?? null;

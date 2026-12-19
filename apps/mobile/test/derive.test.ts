@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapWith, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapById, swapTagOf, swapWith, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -240,9 +240,11 @@ describe("swaps", () => {
     pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }, { id: 1, cellId: 3, state: "received" }, { id: 2, cellId: 4, state: "sent" }],
   });
 
-  test("swapWith offers an available or sent swap, a trade before a pick-order swap", () => {
+  test("swapWith offers an available or sent swap, a pick-order swap before a trade", () => {
     expect(swapWith(swapCs, 1)).toEqual({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } });
-    expect(swapWith(swapCs, 3)?.kind).toBe("trade");
+    const both = cs({ trades: [{ id: 5, cellId: 2, state: "available" }], pickOrderSwaps: [{ id: 6, cellId: 2, state: "available" }] });
+    expect(swapWith(both, 2)?.kind).toBe("pickOrder");
+    expect(swapWith(cs({ trades: both.trades }), 2)?.kind).toBe("trade");
     expect(swapWith(swapCs, 4)?.swap.state).toBe("sent");
     expect(swapWith(swapCs, 9)).toBeNull();
   });
@@ -250,5 +252,19 @@ describe("swaps", () => {
   test("incomingSwap finds the offer waiting for my answer", () => {
     expect(incomingSwap(swapCs)).toEqual({ kind: "pickOrder", swap: { id: 1, cellId: 3, state: "received" } });
     expect(incomingSwap(cs({}))).toBeNull();
+  });
+
+  test("swapById keeps naming the tapped kind and drops out once the swap closes", () => {
+    const open = cs({ trades: [{ id: 0, cellId: 1, state: "invalid" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }] });
+    expect(swapById(open, "pickOrder", 0)?.kind).toBe("pickOrder");
+    expect(swapById(open, "trade", 0)).toBeNull();
+    const closed = cs({ trades: [{ id: 0, cellId: 1, state: "available" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "invalid" }] });
+    expect(swapById(closed, "pickOrder", 0)).toBeNull();
+  });
+
+  test("the tag names the kind, or says sent", () => {
+    expect(swapTagOf({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } })).toBe("ORDER");
+    expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "available" } })).toBe("TRADE");
+    expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "sent" } })).toBe("SENT");
   });
 });

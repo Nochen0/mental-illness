@@ -4,7 +4,7 @@ import type { Player, SupportedChampSelect } from "@mental-illness/protocol";
 import { championCenteredUrl } from "../champions/ddragon";
 import { useChampionData } from "../hooks/useChampionData";
 import { useSwap } from "../hooks/useSwap";
-import { playerLabel, swapWith, type Focus } from "./derive";
+import { playerLabel, swapById, swapTagOf, swapWith, type Focus, type SwapKind } from "./derive";
 import { PlayerCard } from "./PlayerCard";
 import { SwapConfirm } from "./SwapConfirm";
 
@@ -19,7 +19,7 @@ const sameProps = (a: Props, b: Props): boolean => cardsKey(a) === cardsKey(b);
 
 export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
-  const [target, setTarget] = useState<{ cellId: number; label: string } | null>(null);
+  const [target, setTarget] = useState<{ kind: SwapKind; id: number; label: string } | null>(null);
   const { busy, error, send } = useSwap();
   const art = (p: Player | undefined) => {
     // Allies also show the champion they are hovering or have declared; enemy intents are never sent.
@@ -28,7 +28,7 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
     return champion ? championCenteredUrl(champion) : null;
   };
   const acting = focus.kind === "waitPick" ? focus.cellIds : focus.kind === "myPick" ? [cs.localCellId] : [];
-  const offer = target ? swapWith(cs, target.cellId) : null;
+  const offer = target ? swapById(cs, target.kind, target.id) : null;
   const row = (team: Player[], ally: boolean) =>
     SLOTS.map((i) => {
       const p = team[i];
@@ -43,8 +43,8 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
           isMe={p.isLocal}
           acting={acting.includes(p.cellId)}
           placeholder={ally ? "+" : "?"}
-          swapTag={swap ? (swap.swap.state === "sent" ? "sent" : "swap") : null}
-          onPress={swap ? () => setTarget({ cellId: p.cellId, label }) : undefined}
+          swapTag={swap ? { text: swapTagOf(swap), sent: swap.swap.state === "sent" } : null}
+          onPress={swap ? () => setTarget({ kind: swap.kind, id: swap.swap.id, label }) : undefined}
         />
       ) : (
         <PlayerCard key={`empty-${i}`} label={ally ? "" : `Enemy ${i + 1}`} position="" artUrl={null} isMe={false} acting={false} placeholder={ally ? "+" : "?"} />
