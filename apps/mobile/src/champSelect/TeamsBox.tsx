@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { Player, SupportedChampSelect } from "@mental-illness/protocol";
 import { championCenteredUrl } from "../champions/ddragon";
@@ -9,7 +10,12 @@ type Props = { cs: SupportedChampSelect; focus: Focus };
 
 const SLOTS = [0, 1, 2, 3, 4];
 
-export function TeamsBox({ cs, focus }: Props) {
+// What the cards draw: both rosters, who I am, and who is acting. Anything else in the session changing (the timer) is ignored.
+const actingCells = (focus: Focus): readonly number[] => (focus.kind === "waitPick" ? focus.cellIds : []);
+const cardsKey = ({ cs, focus }: Props): string => JSON.stringify([cs.myTeam, cs.theirTeam, cs.localCellId, focus.kind, actingCells(focus)]);
+const sameProps = (a: Props, b: Props): boolean => cardsKey(a) === cardsKey(b);
+
+export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
   const art = (p: Player | undefined) => {
     // My own card also shows the champion I have declared, so my intent stays visible during the ban phase.
@@ -33,7 +39,7 @@ export function TeamsBox({ cs, focus }: Props) {
       <View style={styles.row}>{row(cs.theirTeam, false)}</View>
     </View>
   );
-}
+}, sameProps);
 
 const styles = StyleSheet.create({
   root: { marginHorizontal: 14, marginTop: 6, gap: 5 },

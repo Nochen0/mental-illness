@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { championIconUrl } from "../champions/ddragon";
@@ -10,7 +11,10 @@ import { banSlots } from "./derive";
 
 type Props = { cs: SupportedChampSelect; banning: boolean };
 
-export function BansBox({ cs, banning }: Props) {
+// The session object changes on every update (timer ticks, hovers), so compare only what the box draws.
+const sameProps = (a: Props, b: Props): boolean => a.banning === b.banning && JSON.stringify(banSlots(a.cs)) === JSON.stringify(banSlots(b.cs));
+
+export const BansBox = memo(function BansBox({ cs, banning }: Props) {
   const { data } = useChampionData();
   const palette = usePalette();
   const { ally, enemy, mySlot } = banSlots(cs);
@@ -38,7 +42,7 @@ export function BansBox({ cs, banning }: Props) {
       </View>
     </View>
   );
-}
+}, sameProps);
 
 const styles = StyleSheet.create({
   root: { marginHorizontal: 14, marginTop: 6, padding: 10, flexDirection: "row", gap: 14, borderWidth: 1, borderRadius: 8 },

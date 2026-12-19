@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, Keyboard, StyleSheet, View } from "react-native";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
@@ -28,8 +28,6 @@ type Props = {
 };
 
 type Entry = { id: number; name: string; iconUrl: string | number | null; mark: string | null; banned: boolean };
-const COLUMNS = 5;
-const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
 export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
@@ -68,13 +66,6 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
     return allowNoBan && !q ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...sorted] : sorted;
   }, [ids, data, query, marks, banned, allowNoBan]);
 
-  const renderItem = useCallback(
-    ({ item }: { item: Entry }) => (
-      <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={select} />
-    ),
-    [selectedId, blockMarked, select],
-  );
-
   return (
     <View style={styles.root}>
       <View style={styles.search}>
@@ -84,18 +75,15 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
         </Svg>
         <SearchInput value={query} onChangeText={setQuery} />
       </View>
-      <FlatList
-        data={entries}
-        keyExtractor={keyOf}
-        numColumns={COLUMNS}
-        extraData={selectedId}
-        style={styles.grid}
-        contentContainerStyle={styles.gridContent}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={allowNoBan ? undefined : <AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
-        renderItem={renderItem}
-        ListFooterComponent={Footer}
-      />
+      {/* A plain wrapping grid, not a FlatList with columns: a FlatList keys each row by the ids in it, so adding or removing one
+          champion (the "No ban" tile, or the few that differ between the ban and pick lists) shifts every row and remounts all
+          the tiles. Here every tile is keyed by its own id, so only the ones that really change come or go. */}
+      <ScrollView style={styles.grid} contentContainerStyle={styles.gridContent} keyboardShouldPersistTaps="handled">
+        {entries.map((e) => (
+          <ChampionTile key={e.id} id={e.id} name={e.name} iconUrl={e.iconUrl} selected={e.id === selectedId} mark={e.mark} banned={e.banned} blocked={blockMarked && e.mark !== null} onSelect={select} />
+        ))}
+        {entries.length === 0 ? <AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText> : null}
+      </ScrollView>
       <BottomFade />
     </View>
   );
@@ -106,9 +94,6 @@ const styles = StyleSheet.create({
   search: { marginHorizontal: 14, marginTop: 14, height: 44, justifyContent: "center" },
   searchIcon: { position: "absolute", left: 12, zIndex: 1 },
   grid: { flex: 1, marginTop: 2 },
-  gridContent: { paddingHorizontal: 10.5, paddingTop: 12, rowGap: 8 },
-  empty: { textAlign: "center", padding: 20 },
-  footerSpace: { height: 8 },
+  gridContent: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 10.5, paddingTop: 12, paddingBottom: 8, rowGap: 8 },
+  empty: { width: "100%", textAlign: "center", padding: 20 },
 });
-
-const Footer = <View style={styles.footerSpace} />;

@@ -142,6 +142,8 @@ export function startPhoneServer(opts: PhoneServerOptions) {
           return;
         }
         if (!parsed.ok) {
+          // the phone is dropped for this, so say why: a command the agent's protocol version does not accept shows up here
+          logger.warn("invalid message from phone, closing", { reason: parsed.error.slice(0, 300), raw: (typeof raw === "string" ? raw : raw.toString()).slice(0, 200) });
           ws.close(1003, "invalid message");
           return;
         }

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import type { Player } from "@mental-illness/protocol";
 import { AppText } from "../components/AppText";
@@ -9,7 +10,16 @@ import { PhaseLine } from "./PhaseLine";
 
 type Props = { focus: Focus; msLeft: number; totalMs: number; acting: Player[] };
 
-export function PhaseHeader({ focus, msLeft, totalMs, acting }: Props) {
+// The focus object and the acting list are rebuilt on every session update, so compare what the header shows instead of identities.
+const sameProps = (a: Props, b: Props): boolean =>
+  a.msLeft === b.msLeft &&
+  a.totalMs === b.totalMs &&
+  a.focus.kind === b.focus.kind &&
+  (a.focus.kind !== "other" || (b.focus.kind === "other" && a.focus.label === b.focus.label)) &&
+  a.acting.length === b.acting.length &&
+  a.acting.every((p, i) => p.cellId === b.acting[i]!.cellId && p.championId === b.acting[i]!.championId && p.position === b.acting[i]!.position);
+
+export const PhaseHeader = memo(function PhaseHeader({ focus, msLeft, totalMs, acting }: Props) {
   const palette = usePalette();
   return (
     <View style={styles.root}>
@@ -25,7 +35,7 @@ export function PhaseHeader({ focus, msLeft, totalMs, acting }: Props) {
       ) : null}
     </View>
   );
-}
+}, sameProps);
 
 const styles = StyleSheet.create({
   root: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2, minHeight: 70 },
