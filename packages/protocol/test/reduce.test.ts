@@ -6,6 +6,7 @@ const player = (cellId: number, over: Partial<Player> = {}): Player => ({
   name: null,
   championId: 0,
   banHover: 0,
+  pickLocked: false,
   pickIntent: 0,
   position: "",
   spell1Id: 4,

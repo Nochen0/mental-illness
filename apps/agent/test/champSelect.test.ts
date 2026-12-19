@@ -119,6 +119,18 @@ describe("timer", () => {
   });
 });
 
+describe("pickLocked", () => {
+  test("is true only for a player whose pick action is completed", () => {
+    const s = patchAction(rankedDraft(), 13, { completed: true, isInProgress: false, championId: 54 });
+    const cs = supported(s);
+    expect(cs.myTeam.map((p) => [p.cellId, p.pickLocked])).toEqual([[0, false], [1, true], [2, false], [3, false], [4, false]]);
+  });
+
+  test("a preset championId alone does not lock", () => {
+    expect(supported(patchPlayer(rankedDraft(), 3, { championId: 99 })).myTeam[3]!.pickLocked).toBe(false);
+  });
+});
+
 describe("swaps", () => {
   test("states are mapped, unknown ones are invalid, malformed entries skipped", () => {
     let s = withSwaps(rankedDraft(), "trades", [

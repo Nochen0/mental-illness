@@ -8,7 +8,7 @@ const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], ...over,
 });
 const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
-const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
+const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
 
 describe("focusOf", () => {
   test("my in-progress ban and pick", () => {
@@ -278,24 +278,29 @@ describe("swaps", () => {
     expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "sent" } })).toBe("SENT");
   });
 
-  test("a pick-order swap is not offered once I or the teammate has picked, or someone is mid-turn", () => {
+  test("a pick-order swap is not offered once I or the teammate has picked, but still is while either of us is mid-turn", () => {
     const offer = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" as const }] };
     expect(swapWith(cs({ ...early, ...offer }), 1)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54 })] }), 1)).toBeNull();
-    expect(swapWith(cs({ ...early, ...offer, activeCellIds: [1] }), 1)).toBeNull();
-    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "inProgress")] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })] }), 1)).toBeNull();
+    expect(swapWith(cs({ ...early, ...offer, activeCellIds: [1] }), 1)?.kind).toBe("pickOrder");
+    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "inProgress")] }), 1)?.kind).toBe("pickOrder");
     expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "completed")] }), 1)).toBeNull();
     expect(swapWith(cs({ ...early, ...offer, phase: "finalization" }), 1)).toBeNull();
   });
 
+  test("a preset champion without a locked pick does not hide the swap", () => {
+    const offer = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" as const }] };
+    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54 })] }), 1)?.kind).toBe("pickOrder");
+  });
+
   test("a trade follows the client's state alone, a picked teammate included", () => {
     const trade = { trades: [{ id: 0, cellId: 1, state: "available" as const }] };
-    const picked = { myTeam: [player({ cellId: 1, championId: 54 })], myActions: [action("pick", "completed")] };
+    const picked = { myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], myActions: [action("pick", "completed")] };
     expect(swapWith(cs({ ...picked, ...trade }), 1)?.kind).toBe("trade");
   });
 
   test("a swap I already sent can still be cancelled", () => {
     const sent = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "sent" as const }] };
-    expect(swapWith(cs({ myTeam: [player({ cellId: 1, championId: 54 })], ...sent }), 1)?.swap.state).toBe("sent");
+    expect(swapWith(cs({ myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], ...sent }), 1)?.swap.state).toBe("sent");
   });
 });

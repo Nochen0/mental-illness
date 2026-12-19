@@ -52,6 +52,8 @@ export const Player = z.object({
   pickIntent: z.number().int(),
   // the champion hovered on an in-progress ban action; 0 when none
   banHover: z.number().int().default(0),
+  // true once this player's pick action is completed; championId alone cannot tell, since some modes preset it
+  pickLocked: z.boolean().default(false),
   position: z.string(),
   spell1Id: z.number().int(),
   spell2Id: z.number().int(),

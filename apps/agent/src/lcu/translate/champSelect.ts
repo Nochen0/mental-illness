@@ -183,6 +183,7 @@ const toPlayer = (s: Session, p: RawPlayerT, showName: boolean): Player => ({
   championId: p.championId,
   pickIntent: p.championPickIntent > 0 ? p.championPickIntent : actionHover(s, p.cellId),
   banHover: p.cellId === s.localCellId ? 0 : banHover(s, p.cellId),
+  pickLocked: s.actions.some((a) => a.type === "pick" && a.cellId === p.cellId && a.completed),
   position: p.assignedPosition,
   spell1Id: p.spell1Id,
   spell2Id: p.spell2Id,

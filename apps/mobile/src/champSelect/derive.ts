@@ -85,11 +85,11 @@ const offers = (cs: SupportedChampSelect): SwapOffer[] => [
 ];
 
 // The client keeps pick-order swaps `available` after a teammate has locked in, so we check that neither of us has picked
-// and that nobody is mid-turn. A trade is left to the client's own state.
+// (mid-turn is fine for either side; the client rejects it itself in the last seconds). A trade is left to the client's own state.
 const canSwapOrder = (cs: SupportedChampSelect, cellId: number): boolean => {
   const mine = cs.myActions.find((a) => a.type === "pick");
   const mate = cs.myTeam.find((p) => p.cellId === cellId);
-  return cs.phase !== "finalization" && mine?.status === "pending" && !!mate && mate.championId === 0 && !cs.activeCellIds.includes(cellId);
+  return cs.phase !== "finalization" && mine !== undefined && mine.status !== "completed" && !!mate && !mate.pickLocked;
 };
 
 const startable = (cs: SupportedChampSelect, o: SwapOffer): boolean =>
