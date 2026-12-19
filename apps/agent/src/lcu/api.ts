@@ -23,6 +23,7 @@ export class LcuApi {
 
   getPhase = () => this.read("/lol-gameflow/v1/gameflow-phase");
   getReadyCheck = () => this.read("/lol-matchmaking/v1/ready-check");
+  getGameQueues = () => this.read("/lol-game-queues/v1/queues");
   getLobby = () => this.read(LOBBY);
   getChampSelectSession = () => this.read(`${CS}/session`);
   getPickableChampionIds = () => this.read(`${CS}/pickable-champion-ids`);

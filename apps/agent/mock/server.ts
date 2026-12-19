@@ -137,6 +137,9 @@ export class MockLcu {
   readyCheck: Obj | null = null;
   session: Obj | null = null;
   lobby: Obj | null = null;
+  // queues the client reports as not available, and whether it answers the queue list at all
+  disabledQueues = new Set<number>([430]);
+  queuesReady = true;
   pages: Obj[] = initialPages();
   ownedReady: boolean;
   readonly writes: WriteRecord[] = [];
@@ -446,6 +449,12 @@ export class MockLcu {
     if (key === `GET ${PHASE_URI}`) return json(this.phase);
     if (key === `GET ${READY_URI}`) return this.readyCheck ? json(this.readyCheck) : fail(404, "Not attached to a matchmaking queue.");
     if (key === `POST ${READY_URI}/accept`) return this.accept();
+    if (key === "GET /lol-game-queues/v1/queues") {
+      if (!this.queuesReady) return fail(404, "Queues have not yet been received."); // assumed
+      // availability values other than "Available" are assumed; custom and unlisted-by-the-phone queues are included on purpose
+      const ids = [400, 420, 430, 440, 450, 480, 1750, 2400, 3100];
+      return json(ids.map((id) => ({ id, name: `Queue ${id}`, category: id === 3100 ? "Custom" : "PvP", queueAvailability: this.disabledQueues.has(id) ? "QueueDisabled" : "Available" })));
+    }
     if (key === `GET ${LOBBY_URI}`) return this.lobby ? json(this.lobby) : fail(404, "Invalid URI format");
     if (key === `POST ${LOBBY_URI}`) {
       const queueId = (body as Obj | undefined)?.queueId;

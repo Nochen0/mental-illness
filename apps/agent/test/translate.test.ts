@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { translateLobby, translatePhase, translateReadyCheck } from "../src/lcu/translate";
+import { translateLobby, translateQueueAvailability, translatePhase, translateReadyCheck } from "../src/lcu/translate";
 
 describe("translatePhase", () => {
   test("accepts known phases", () => {
@@ -121,5 +121,25 @@ describe("translateLobby", () => {
     expect(translateLobby({ errorCode: "RESOURCE_NOT_FOUND", httpStatus: 404, message: "Invalid URI format" })).toBeNull();
     expect(translateLobby(null)).toBeNull();
     expect(translateLobby("Lobby")).toBeNull();
+  });
+});
+
+describe("translateQueueAvailability", () => {
+  test("maps queue ids to their availability", () => {
+    const map = translateQueueAvailability([
+      { id: 420, queueAvailability: "Available", name: "x" },
+      { id: 430, queueAvailability: "QueueDisabled" },
+    ]);
+    expect(map?.get(420)).toBe("Available");
+    expect(map?.get(430)).toBe("QueueDisabled");
+  });
+  test("skips junk entries", () => {
+    expect(translateQueueAvailability([null, { id: "x" }, { id: 5, queueAvailability: "Available" }])?.size).toBe(1);
+  });
+  test("an unknown shape is null, not an empty list", () => {
+    expect(translateQueueAvailability(null)).toBeNull();
+    expect(translateQueueAvailability({ queues: [] })).toBeNull();
+    expect(translateQueueAvailability([{ id: 420 }])).toBeNull();
+    expect(translateQueueAvailability([])).toBeNull();
   });
 });

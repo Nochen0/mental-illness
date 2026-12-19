@@ -57,7 +57,6 @@ export const CREATABLE_QUEUES = [
   { queueId: 420, name: "Ranked Solo/Duo" },
   { queueId: 440, name: "Ranked Flex" },
   { queueId: 400, name: "Normal Draft" },
-  { queueId: 430, name: "Normal Blind" },
   { queueId: 450, name: "ARAM" },
   { queueId: 1750, name: "Arena" },
   { queueId: 2400, name: "ARAM Mayhem" },
@@ -68,6 +67,8 @@ export type LobbyRole = z.infer<typeof LobbyRole>;
 
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
+  // the creatable modes the client has enabled right now
+  z.object({ name: z.literal("listQueues") }),
   z.object({ name: z.literal("createLobby"), queueId: z.number().int().positive() }),
   z.object({ name: z.literal("startQueue") }),
   z.object({ name: z.literal("cancelQueue") }),
@@ -132,6 +133,7 @@ export const RunePage = z.object({
 export type RunePage = z.infer<typeof RunePage>;
 
 export const CommandData = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("queues"), queueIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
   z.object({ kind: z.literal("recommendedRunes"), pages: z.array(RecommendedRunePage) }),

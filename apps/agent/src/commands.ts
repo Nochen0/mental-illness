@@ -9,6 +9,7 @@ import {
   translateChampionPool,
   translateLobby,
   translateOwnedChampionIds,
+  translateQueueAvailability,
   translateReadyCheck,
   translateRecommendedRunePages,
   translateRunePages,
@@ -98,6 +99,8 @@ export class CommandHandler {
         await api.acceptReadyCheck();
         return { ok: true };
       }
+      case "listQueues":
+        return this.listQueues(api);
       case "createLobby": {
         const { phase, lobby } = this.store.current;
         if (!CREATABLE_QUEUE_IDS.has(command.queueId)) return fail("unsupportedMode");
@@ -185,6 +188,17 @@ export class CommandHandler {
         else await api.updateRunePage(command.pageId, command.page);
         return { ok: true };
     }
+  }
+
+  // The curated modes the client says are available. When its answer cannot be read, all of them are offered and the
+  // client has the last word when the lobby is created.
+  private async listQueues(api: LcuApi): Promise<CommandResult> {
+    const raw = await api.getGameQueues();
+    const availability = translateQueueAvailability(raw);
+    const status = CREATABLE_QUEUES.map((q) => `${q.queueId}:${availability?.get(q.queueId) ?? "absent"}`).join(",");
+    this.logger.info("queues", { answered: raw !== null, recognised: availability !== null, curated: status, shape: availability ? undefined : shapeOf(Array.isArray(raw) ? raw[0] : raw) });
+    const ids = CREATABLE_QUEUES.map((q) => q.queueId).filter((id) => !availability || availability.get(id) === "Available");
+    return { ok: true, data: { kind: "queues", queueIds: ids } };
   }
 
   private async listRecommendedRunes(api: LcuApi): Promise<CommandResult> {

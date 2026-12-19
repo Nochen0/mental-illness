@@ -5,3 +5,4 @@ export { translateChampSelect, translateSession } from "./champSelect";
 export { translateChampionIds, translateChampionPool, translateOwnedChampionIds } from "./champions";
 export { translateSpellKeys } from "./spellKeys";
 export { translateRecommendedRunePages, translateRunePage, translateRunePages } from "./perks";
+export { translateQueueAvailability } from "./queues";

@@ -269,18 +269,12 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby?.queueId === 450);
     expect(phone.state.lobby).toMatchObject({ gameMode: "ARAM", draft: false, positions: null });
   });
-  test("createLobby opens a normal blind lobby, which is not a draft", async () => {
-    h = await startAgentHarness();
-    const { phone } = await h.pairedPhone();
-    expect(await phone.command({ name: "createLobby", queueId: 430 })).toMatchObject({ ok: true });
-    await phone.until(() => phone.state.lobby?.queueId === 430);
-    expect(phone.state.lobby).toMatchObject({ draft: false });
-  });
   test("createLobby refuses modes off the list, non-leaders, and a queue in progress", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     expect(await phone.command({ name: "createLobby", queueId: 3110 })).toMatchObject({ ok: false, error: "unsupportedMode" });
-    expect(await phone.command({ name: "createLobby", queueId: 480 })).toMatchObject({ ok: false, error: "unsupportedMode" });
+    // the real client answered INVALID_LOBBY to 430, and Swiftplay needs more setup than the phone offers
+    for (const queueId of [430, 480]) expect(await phone.command({ name: "createLobby", queueId })).toMatchObject({ ok: false, error: "unsupportedMode" });
     h.mock.enterLobby({}, 2);
     h.mock.updateLobby((l) => {
       l.localMember.isLeader = false;
@@ -294,5 +288,24 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.phase === "Matchmaking");
     expect(await phone.command({ name: "createLobby", queueId: 440 })).toMatchObject({ ok: false, error: "cannotCreateLobby" });
     expect(h.mock.writes.filter((w) => w.method === "POST" && w.path === "/lol-lobby/v2/lobby")).toHaveLength(0);
+  });
+  test("listQueues offers the curated modes the client has enabled", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    const reply = await phone.command({ name: "listQueues" });
+    expect(reply).toMatchObject({ ok: true, data: { kind: "queues" } });
+    const ids = reply.data?.kind === "queues" ? reply.data.queueIds : [];
+    expect(ids).toEqual([420, 440, 400, 450, 1750, 2400]);
+    h.mock.disabledQueues.add(2400);
+    h.mock.disabledQueues.add(450);
+    const fewer = await phone.command({ name: "listQueues" });
+    expect(fewer.data).toEqual({ kind: "queues", queueIds: [420, 440, 400, 1750] });
+  });
+  test("listQueues falls back to every curated mode when the client does not answer", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.queuesReady = false;
+    const reply = await phone.command({ name: "listQueues" });
+    expect(reply.data).toEqual({ kind: "queues", queueIds: [420, 440, 400, 450, 1750, 2400] });
   });
 });

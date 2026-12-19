@@ -120,6 +120,7 @@ export const queueName = (queueId: number | null): string => (queueId === null ?
 // the modes a phone can create, plus ones it cannot create but may still find itself in
 const MORE_QUEUE_NAMES: Record<number, string> = {
   ...Object.fromEntries(CREATABLE_QUEUES.map((q) => [q.queueId, q.name])),
+  430: "Normal Blind",
   480: "Swiftplay",
   3100: "Custom Game",
 };
