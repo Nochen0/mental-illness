@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { translatePhase, translateReadyCheck } from "../src/lcu/translate";
+import { translateLobby, translatePhase, translateReadyCheck } from "../src/lcu/translate";
 
 describe("translatePhase", () => {
   test("accepts known phases", () => {
@@ -45,5 +45,81 @@ describe("translateReadyCheck", () => {
 
   test("the not-attached error body is null", () => {
     expect(translateReadyCheck({ errorCode: "RPC_ERROR", httpStatus: 404, message: "Not attached to a matchmaking queue." })).toBeNull();
+  });
+});
+
+// shaped like lobbies recorded from a real client
+describe("translateLobby", () => {
+  const member = (over: Record<string, unknown> = {}) => ({
+    puuid: "h:6ac1cf23",
+    summonerName: "",
+    isLeader: true,
+    isSpectator: false,
+    ready: true,
+    firstPositionPreference: "MIDDLE",
+    secondPositionPreference: "BOTTOM",
+    ...over,
+  });
+  const raw = (config: Record<string, unknown> = {}, over: Record<string, unknown> = {}) => ({
+    canStartActivity: true,
+    gameConfig: { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, maxLobbySize: 2, showPositionSelector: true, ...config },
+    localMember: member(),
+    members: [member()],
+    ...over,
+  });
+
+  test("a ranked solo/duo lobby", () => {
+    expect(translateLobby(raw())).toEqual({
+      queueId: 420,
+      gameMode: "CLASSIC",
+      mapId: 11,
+      isCustom: false,
+      draft: true,
+      members: [{ name: null, isLeader: true, ready: true, isLocal: true }],
+      maxMembers: 2,
+      isLeader: true,
+      canStart: true,
+      positions: ["middle", "bottom"],
+    });
+  });
+
+  test("modes without a position selector carry no positions, and are not draft", () => {
+    const aram = translateLobby(raw({ queueId: 450, gameMode: "ARAM", mapId: 12, maxLobbySize: 5, showPositionSelector: false }));
+    expect(aram).toMatchObject({ queueId: 450, draft: false, positions: null });
+  });
+
+  test("unset preferences are null, not a position", () => {
+    const lobby = translateLobby(raw({}, { localMember: member({ firstPositionPreference: "UNSELECTED", secondPositionPreference: "" }) }));
+    expect(lobby?.positions).toEqual([null, null]);
+  });
+
+  test("a custom draft lobby is custom and draft", () => {
+    expect(translateLobby(raw({ queueId: 3110, isCustom: true, maxLobbySize: 10 }))).toMatchObject({ isCustom: true, draft: true });
+  });
+
+  test("a party: only the local member is local, spectators do not count, names are kept", () => {
+    const friend = member({ puuid: "h:other", summonerName: "Friend", isLeader: false, ready: false });
+    const watcher = member({ puuid: "h:watch", isSpectator: true });
+    const lobby = translateLobby(raw({}, { members: [member(), friend, watcher], canStartActivity: false }));
+    expect(lobby?.members).toEqual([
+      { name: null, isLeader: true, ready: true, isLocal: true },
+      { name: "Friend", isLeader: false, ready: false, isLocal: false },
+    ]);
+    expect(lobby?.canStart).toBe(false);
+  });
+
+  test("a member that is not the leader", () => {
+    expect(translateLobby(raw({}, { localMember: member({ isLeader: false }) }))?.isLeader).toBe(false);
+  });
+
+  test("a queue id of -1 or none is no queue", () => {
+    expect(translateLobby(raw({ queueId: -1 }))?.queueId).toBeNull();
+    expect(translateLobby(raw({ queueId: null }))).toMatchObject({ queueId: null, draft: false });
+  });
+
+  test("the client's error body and junk are no lobby", () => {
+    expect(translateLobby({ errorCode: "RESOURCE_NOT_FOUND", httpStatus: 404, message: "Invalid URI format" })).toBeNull();
+    expect(translateLobby(null)).toBeNull();
+    expect(translateLobby("Lobby")).toBeNull();
   });
 });

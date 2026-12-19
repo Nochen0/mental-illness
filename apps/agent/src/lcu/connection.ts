@@ -2,11 +2,11 @@ import type { AgentState } from "@mental-illness/protocol";
 import type { Logger } from "../log";
 import type { Platform } from "../platform/types";
 import type { AgentStore } from "../state/store";
-import { LcuApi } from "./api";
+import { LcuApi, LOBBY } from "./api";
 import { discoverCredentials, type Credentials } from "./credentials";
 import { LcuHttp } from "./rest";
 import { openLcuSocket, type LcuEvent, type SocketHooks } from "./socket";
-import { translatePhase, translateReadyCheck, translateSession } from "./translate";
+import { translateLobby, translatePhase, translateReadyCheck, translateSession } from "./translate";
 
 const URI_PHASE = "/lol-gameflow/v1/gameflow-phase";
 const URI_READY_CHECK = "/lol-matchmaking/v1/ready-check";
@@ -16,7 +16,7 @@ const URI_CHAMP_SELECT = "/lol-champ-select/v1/session";
 // how often to look for a client that is not running; also the wait after a dropped connection
 export const DEFAULT_RETRY_MS = 15_000;
 
-type Field = "phase" | "readyCheck" | "champSelect";
+type Field = "phase" | "readyCheck" | "champSelect" | "lobby";
 
 export type ConnectionOptions = {
   platform: Platform;
@@ -115,15 +115,17 @@ export class LcuConnection {
 
   private async sync(api: LcuApi): Promise<void> {
     this.touched.clear();
-    const [phase, readyCheck, session] = await Promise.all([
+    const [phase, readyCheck, session, lobby] = await Promise.all([
       api.getPhase(),
       api.getReadyCheck(),
       api.getChampSelectSession(),
+      api.getLobby(),
     ]);
     const patch: Partial<AgentState> = {};
     const translatedPhase = translatePhase(phase);
     if (translatedPhase && !this.touched.has("phase")) patch.phase = translatedPhase;
     if (!this.touched.has("readyCheck")) patch.readyCheck = translateReadyCheck(readyCheck);
+    if (!this.touched.has("lobby")) patch.lobby = translateLobby(lobby);
     if (!this.touched.has("champSelect")) {
       const translated = session === null ? null : translateSession(session);
       patch.champSelect = translated?.champSelect ?? null;
@@ -145,6 +147,11 @@ export class LcuConnection {
       case URI_READY_CHECK: {
         this.touched.add("readyCheck");
         store.update({ readyCheck: event.eventType === "Delete" ? null : translateReadyCheck(event.data) });
+        return;
+      }
+      case LOBBY: {
+        this.touched.add("lobby");
+        store.update({ lobby: event.eventType === "Delete" ? null : translateLobby(event.data) });
         return;
       }
       case URI_CHAMP_SELECT: {

@@ -107,7 +107,8 @@ describe("LcuConnection", () => {
       h.mock.emit("/lol-champ-select/v1/session", "Update", { garbage: true });
       h.mock.enterLobby();
       await untilState(h.store, (s) => s.phase === "Lobby");
-      expect({ ...h.store.current, phase: "None" }).toEqual(before);
+      // entering a lobby fills in the phase and the lobby; the noise changed nothing else
+      expect({ ...h.store.current, phase: "None", lobby: before.lobby }).toEqual(before);
     } finally {
       await h.close();
     }
@@ -136,6 +137,36 @@ describe("LcuConnection", () => {
       expect(h.store.current.phase).toBe("None");
       await h.conn.resync();
       expect(h.store.current.phase).toBe("Lobby");
+    } finally {
+      await h.close();
+    }
+  });
+
+  test("the lobby is read at connect, followed, and dropped when it is deleted", async () => {
+    const h = await startHarness({ start: false });
+    try {
+      h.mock.enterLobby({ queueId: 440 }, 3);
+      h.conn.start();
+      const state = await untilState(h.store, (s) => s.lcu === "connected" && s.lobby !== null);
+      expect(state.lobby).toMatchObject({ queueId: 440, draft: true });
+      expect(state.lobby?.members).toHaveLength(3);
+      h.mock.updateLobby((l) => (l.gameConfig.queueId = 450));
+      await untilState(h.store, (s) => s.lobby?.queueId === 450);
+      h.mock.leaveLobby();
+      await untilState(h.store, (s) => s.lobby === null);
+    } finally {
+      await h.close();
+    }
+  });
+
+  test("resync re-reads a lobby the events missed", async () => {
+    const h = await startHarness();
+    try {
+      await untilState(h.store, (s) => s.lcu === "connected");
+      h.mock.lobby = JSON.parse(JSON.stringify({ canStartActivity: true, gameConfig: { queueId: 420 }, localMember: { puuid: "a", isLeader: true }, members: [{ puuid: "a" }] }));
+      expect(h.store.current.lobby).toBeNull();
+      await h.conn.resync();
+      expect(h.store.current.lobby).toMatchObject({ queueId: 420, isLeader: true });
     } finally {
       await h.close();
     }

@@ -9,6 +9,7 @@ export const CS_URI = "/lol-champ-select/v1/session";
 export const TEAM_BUILDER_URI = "/lol-lobby-team-builder/champ-select/v1/session";
 export const PHASE_URI = "/lol-gameflow/v1/gameflow-phase";
 export const READY_URI = "/lol-matchmaking/v1/ready-check";
+export const LOBBY_URI = "/lol-lobby/v2/lobby";
 
 const TLS_DIR = join(import.meta.dir, "tls");
 const POSITIONS = ["utility", "top", "bottom", "middle", "jungle"];
@@ -81,6 +82,26 @@ function buildSession(local: number, queueId: number): Obj {
   };
 }
 
+// shaped like the lobby recorded from a real client (fields the agent does not read are left out)
+function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
+  const member = (i: number): Obj => ({
+    puuid: `puuid-${i}`,
+    summonerName: i === 0 ? "Me" : `Friend ${i}`,
+    isLeader: i === 0,
+    isSpectator: false,
+    ready: true,
+    firstPositionPreference: i === 0 ? "MIDDLE" : "UNSELECTED",
+    secondPositionPreference: i === 0 ? "BOTTOM" : "UNSELECTED",
+  });
+  const members = Array.from({ length: memberCount }, (_, i) => member(i));
+  return {
+    canStartActivity: true,
+    gameConfig: { queueId, gameMode: "CLASSIC", mapId: 11, isCustom: false, maxLobbySize: 5, showPositionSelector: true, ...config },
+    localMember: members[0],
+    members,
+  };
+}
+
 const initialPages = (): Obj[] =>
   [1001, 1002, 1003].map((id, i) => ({
     id,
@@ -108,6 +129,7 @@ export class MockLcu {
   phase = "None";
   readyCheck: Obj | null = null;
   session: Obj | null = null;
+  lobby: Obj | null = null;
   pages: Obj[] = initialPages();
   ownedReady: boolean;
   readonly writes: WriteRecord[] = [];
@@ -213,12 +235,36 @@ export class MockLcu {
 
   // ---- scripted draft: each method is one observable step ----
 
-  enterLobby(): void {
+  // config overrides the lobby's gameConfig (e.g. { isCustom: true }); memberCount is the party size
+  enterLobby(config: Obj = {}, memberCount = 1): void {
+    this.lobby = buildLobby(config.queueId ?? this.queueId, config, memberCount);
+    this.emit(LOBBY_URI, "Create", structuredClone(this.lobby));
     this.setPhase("Lobby");
   }
 
+  // the lobby changes while the player stays in it (someone joins, readies up, the leader changes mode)
+  updateLobby(change: (lobby: Obj) => void): void {
+    if (!this.lobby) return;
+    change(this.lobby);
+    this.emit(LOBBY_URI, "Update", structuredClone(this.lobby));
+    this.notify();
+  }
+
+  leaveLobby(): void {
+    if (!this.lobby) return;
+    this.lobby = null;
+    this.emit(LOBBY_URI, "Delete", null);
+    this.setPhase("None");
+  }
+
   startSearch(): void {
+    this.updateLobby((l) => (l.canStartActivity = false));
     this.setPhase("Matchmaking");
+  }
+
+  cancelSearch(): void {
+    this.updateLobby((l) => (l.canStartActivity = true));
+    this.setPhase("Lobby");
   }
 
   foundMatch(): void {
@@ -393,6 +439,18 @@ export class MockLcu {
     if (key === `GET ${PHASE_URI}`) return json(this.phase);
     if (key === `GET ${READY_URI}`) return this.readyCheck ? json(this.readyCheck) : fail(404, "Not attached to a matchmaking queue.");
     if (key === `POST ${READY_URI}/accept`) return this.accept();
+    if (key === `GET ${LOBBY_URI}`) return this.lobby ? json(this.lobby) : fail(404, "Invalid URI format");
+    if (key === `POST ${LOBBY_URI}/matchmaking/search`) {
+      // errors are assumed
+      if (!this.lobby || !this.lobby.canStartActivity || !this.lobby.localMember.isLeader) return fail(400, "Cannot start the activity");
+      this.startSearch();
+      return empty();
+    }
+    if (key === `DELETE ${LOBBY_URI}/matchmaking/search`) {
+      if (this.phase !== "Matchmaking") return fail(404, "Not attached to a matchmaking queue.");
+      this.cancelSearch();
+      return empty();
+    }
     if (key === `GET ${CS_URI}`) return this.session ? json(this.session) : fail(404, "No active delegate");
     if (key === "GET /lol-champ-select/v1/pickable-champion-ids") return this.session ? json(OWNED.map((c) => c.id)) : fail(404, "No active delegate");
     // the real client answered [-1] to this most of the time

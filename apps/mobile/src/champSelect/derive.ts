@@ -1,4 +1,4 @@
-import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
+import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
 
 export type Focus =
   | { kind: "intent"; action: MyAction }
@@ -115,6 +115,29 @@ export function playerLabel(player: Player, index: number, ally: boolean): strin
 
 const QUEUE_NAMES: Record<number, string> = { 400: "Normal Draft", 420: "Ranked Solo/Duo", 440: "Ranked Flex", 3110: "Custom Draft" };
 export const queueName = (queueId: number | null): string => (queueId === null ? "Queue" : (QUEUE_NAMES[queueId] ?? `Queue ${queueId}`));
+
+const MORE_QUEUE_NAMES: Record<number, string> = { 430: "Normal Blind", 450: "ARAM", 480: "Swiftplay", 2400: "ARAM Mayhem", 3100: "Custom Game" };
+// the client's own mode names, for lobbies whose queue id is not known here
+const MODE_NAMES: Record<string, string> = { CLASSIC: "Summoner's Rift", ARAM: "ARAM", CHERRY: "Arena", SWIFTPLAY: "Swiftplay", KIWI: "ARAM Mayhem" };
+
+const titleCase = (raw: string): string => raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+
+export function lobbyTitle(lobby: Lobby): string {
+  if (lobby.queueId !== null) {
+    const known = QUEUE_NAMES[lobby.queueId] ?? MORE_QUEUE_NAMES[lobby.queueId];
+    if (known) return known;
+  }
+  if (lobby.isCustom) return "Custom Game";
+  return MODE_NAMES[lobby.gameMode] ?? (lobby.gameMode ? titleCase(lobby.gameMode) : "Lobby");
+}
+
+// Why the start button is off, or null when it is on.
+export function startBlocker(lobby: Lobby): string | null {
+  if (lobby.isCustom) return "Start the custom game in the League client.";
+  if (!lobby.isLeader) return "Waiting for the party leader to start.";
+  if (!lobby.canStart) return "The League client can't start this queue yet.";
+  return null;
+}
 
 // Assumption: the ready check runs 12 seconds. The agent only tells us how many have elapsed.
 export const READY_CHECK_SECONDS = 12;

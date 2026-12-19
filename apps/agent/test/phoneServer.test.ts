@@ -136,6 +136,12 @@ describe("commands over the socket", () => {
     const { phone } = await h.pairedPhone();
     expect(await phone.command({ name: "accept" })).toMatchObject({ ok: false, error: "notReadyCheck" });
   });
+  test("start and cancel the queue outside a lobby are refused", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "notInLobby" });
+    expect(await phone.command({ name: "cancelQueue" })).toMatchObject({ ok: false, error: "notInQueue" });
+  });
   test("pick outside champ select is refused", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
@@ -147,5 +153,72 @@ describe("commands over the socket", () => {
     h.mock.stop();
     await phone.until(() => phone.state.lcu === "disconnected");
     expect(await phone.command({ name: "accept" })).toMatchObject({ ok: false, error: "lcuUnavailable" });
+  });
+});
+
+describe("the lobby", () => {
+  test("the phone sees the lobby come, change and go", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({ queueId: 440, maxLobbySize: 5 }, 2);
+    await phone.until(() => phone.state.lobby !== null);
+    expect(phone.state.lobby).toMatchObject({ queueId: 440, draft: true, isLeader: true, canStart: true, maxMembers: 5, positions: ["middle", "bottom"] });
+    expect(phone.state.lobby?.members).toHaveLength(2);
+    h.mock.updateLobby((l) => (l.members[1].ready = false));
+    await phone.until(() => phone.state.lobby?.members[1]?.ready === false);
+    expect(phone.state).toEqual(h.agent.store.current);
+    h.mock.leaveLobby();
+    await phone.until(() => phone.state.lobby === null);
+  });
+  test("a phone that connects late gets the lobby", async () => {
+    h = await startAgentHarness();
+    h.mock.enterLobby({ queueId: 450, gameMode: "ARAM", showPositionSelector: false });
+    await untilState(h.agent.store, (s) => s.lobby !== null);
+    const { phone } = await h.pairedPhone();
+    expect(phone.state.lobby).toMatchObject({ queueId: 450, gameMode: "ARAM", draft: false, positions: null });
+  });
+  test("startQueue starts the search, cancelQueue ends it", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby();
+    await phone.until(() => phone.state.phase === "Lobby" && phone.state.lobby !== null);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.phase === "Matchmaking");
+    expect(phone.state.lobby?.canStart).toBe(false);
+    expect(h.mock.writes.map((w) => `${w.method} ${w.path}`)).toContain("POST /lol-lobby/v2/lobby/matchmaking/search");
+    // a second press while queueing is refused before it reaches the client
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "notInLobby" });
+
+    expect(await phone.command({ name: "cancelQueue" })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.phase === "Lobby");
+    expect(h.mock.writes.map((w) => `${w.method} ${w.path}`)).toContain("DELETE /lol-lobby/v2/lobby/matchmaking/search");
+    expect(phone.state.lobby?.canStart).toBe(true);
+  });
+  test("startQueue is refused when the client says the lobby cannot start", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({}, 2);
+    h.mock.updateLobby((l) => (l.canStartActivity = false));
+    await phone.until(() => phone.state.lobby?.canStart === false);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "cannotStartQueue" });
+    expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
+  });
+  test("startQueue is refused for a member who is not the leader", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({}, 2);
+    h.mock.updateLobby((l) => {
+      l.localMember.isLeader = false;
+    });
+    await phone.until(() => phone.state.lobby?.isLeader === false);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "cannotStartQueue" });
+  });
+  test("startQueue is refused in a custom lobby", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({ queueId: 3110, isCustom: true, maxLobbySize: 10 });
+    await phone.until(() => phone.state.lobby?.isCustom === true);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "unsupportedMode" });
+    expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
   });
 });

@@ -1,11 +1,13 @@
 import { z } from "zod";
-import { AgentState, Ban, ChampSelect, ChampSelectPhase, MyAction, Phase, Player, ReadyCheck } from "./state";
+import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase, Player, ReadyCheck } from "./state";
 
 export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("lcu"), lcu: AgentState.shape.lcu }),
   z.object({ name: z.literal("phase"), phase: Phase }),
   z.object({ name: z.literal("queue"), queueId: z.number().int().nullable() }),
   z.object({ name: z.literal("readyCheck"), readyCheck: ReadyCheck.nullable() }),
+  // full replacement: the lobby is small and changes rarely
+  z.object({ name: z.literal("lobby"), lobby: Lobby.nullable() }),
   // full replacement: champ select started, ended, or changed structurally
   z.object({ name: z.literal("champSelect"), champSelect: ChampSelect.nullable() }),
   z.object({ name: z.literal("timer"), phase: ChampSelectPhase, msLeft: z.number(), totalMs: z.number() }),

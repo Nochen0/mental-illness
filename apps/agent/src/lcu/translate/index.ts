@@ -1,5 +1,6 @@
 export { translatePhase } from "./phase";
 export { translateReadyCheck } from "./readyCheck";
+export { translateLobby } from "./lobby";
 export { translateChampSelect, translateSession } from "./champSelect";
 export { translateChampionIds, translateChampionPool, translateOwnedChampionIds } from "./champions";
 export { translateSpellKeys } from "./spellKeys";

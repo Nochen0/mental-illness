@@ -7,6 +7,7 @@ export const initialState: AgentState = {
   queueId: null,
   readyCheck: null,
   champSelect: null,
+  lobby: null,
 };
 
 function onChampSelect(state: AgentState, update: (cs: SupportedChampSelect) => SupportedChampSelect): AgentState {
@@ -28,6 +29,8 @@ export function applyEvent(state: AgentState, event: StateEvent): AgentState {
       return { ...state, queueId: event.queueId };
     case "readyCheck":
       return { ...state, readyCheck: event.readyCheck };
+    case "lobby":
+      return { ...state, lobby: event.lobby };
     case "champSelect":
       return { ...state, champSelect: event.champSelect };
     case "timer":

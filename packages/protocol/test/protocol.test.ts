@@ -74,7 +74,14 @@ describe("server messages", () => {
     queueId: null,
     readyCheck: null,
     champSelect: null,
+    lobby: null,
   };
+
+  test("a state from an agent that predates the lobby parses with no lobby", () => {
+    const { lobby: _lobby, ...old } = idle;
+    const parsed = ServerMessage.parse({ type: "state", seq: 0, state: old });
+    expect(parsed.type === "state" && parsed.state.lobby).toBeNull();
+  });
 
   test("round-trips a state message", () => {
     const text = encodeServerMessage({ type: "state", seq: 0, state: idle });

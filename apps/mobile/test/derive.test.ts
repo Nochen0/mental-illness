@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, queueName, readyCheckLeft, withoutNonChampions } from "../src/champSelect/derive";
+import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, queueName, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -154,3 +154,21 @@ describe("withoutNonChampions", () => {
   });
 });
 
+
+describe("lobby text", () => {
+  const lobby: Lobby = { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [], maxMembers: 2, isLeader: true, canStart: true, positions: null };
+  test("titles by queue, then by mode, then raw", () => {
+    expect(lobbyTitle(lobby)).toBe("Ranked Solo/Duo");
+    expect(lobbyTitle({ ...lobby, queueId: 450, gameMode: "ARAM" })).toBe("ARAM");
+    expect(lobbyTitle({ ...lobby, queueId: 1750, gameMode: "CHERRY" })).toBe("Arena");
+    expect(lobbyTitle({ ...lobby, queueId: 9999, gameMode: "STRAWBERRY" })).toBe("Strawberry");
+    expect(lobbyTitle({ ...lobby, queueId: null, gameMode: "" })).toBe("Lobby");
+    expect(lobbyTitle({ ...lobby, queueId: 5, isCustom: true })).toBe("Custom Game");
+  });
+  test("what blocks starting", () => {
+    expect(startBlocker(lobby)).toBeNull();
+    expect(startBlocker({ ...lobby, isLeader: false })).toContain("leader");
+    expect(startBlocker({ ...lobby, canStart: false })).toContain("can't start");
+    expect(startBlocker({ ...lobby, isCustom: true })).toContain("custom");
+  });
+});

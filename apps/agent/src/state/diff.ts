@@ -56,6 +56,7 @@ export function diffState(prev: AgentState, next: AgentState): StateEvent[] {
   if (prev.phase !== next.phase) out.push({ name: "phase", phase: next.phase });
   if (prev.queueId !== next.queueId) out.push({ name: "queue", queueId: next.queueId });
   if (!deepEqual(prev.readyCheck, next.readyCheck)) out.push({ name: "readyCheck", readyCheck: next.readyCheck });
+  if (!deepEqual(prev.lobby, next.lobby)) out.push({ name: "lobby", lobby: next.lobby });
   out.push(...diffChampSelect(prev.champSelect, next.champSelect));
   return out;
 }

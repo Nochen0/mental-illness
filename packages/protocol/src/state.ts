@@ -89,11 +89,43 @@ export const ChampSelect = z.discriminatedUnion("supported", [SupportedChampSele
 export type ChampSelect = z.infer<typeof ChampSelect>;
 export type SupportedChampSelect = z.infer<typeof SupportedChampSelect>;
 
+export const LobbyMember = z.object({
+  name: z.string().nullable(),
+  isLeader: z.boolean(),
+  ready: z.boolean(),
+  isLocal: z.boolean(),
+});
+export type LobbyMember = z.infer<typeof LobbyMember>;
+
+// a lane preference: a position name in lower case ("top", "jungle", "middle", "bottom", "utility"), "fill", or null when unset
+export const LobbyPosition = z.string().nullable();
+
+export const Lobby = z.object({
+  // null for a lobby the client gives no queue to
+  queueId: z.number().int().nullable(),
+  // the client's own mode name, e.g. "CLASSIC", "ARAM", "CHERRY"
+  gameMode: z.string(),
+  mapId: z.number().int().nullable(),
+  isCustom: z.boolean(),
+  // true when champ select in this lobby is one the agent acts on
+  draft: z.boolean(),
+  members: z.array(LobbyMember),
+  maxMembers: z.number().int(),
+  isLeader: z.boolean(),
+  // what the client says: the leader may press play (false while queueing, or when the party is not ready or the wrong size)
+  canStart: z.boolean(),
+  // my first and second lane preference, null in modes without a position selector
+  positions: z.tuple([LobbyPosition, LobbyPosition]).nullable(),
+});
+export type Lobby = z.infer<typeof Lobby>;
+
 export const AgentState = z.object({
   lcu: z.enum(["disconnected", "connected"]),
   phase: Phase,
   queueId: z.number().int().nullable(),
   readyCheck: ReadyCheck.nullable(),
   champSelect: ChampSelect.nullable(),
+  // agents that predate the lobby leave it out
+  lobby: Lobby.nullable().default(null),
 });
 export type AgentState = z.infer<typeof AgentState>;

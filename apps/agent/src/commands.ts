@@ -7,6 +7,7 @@ import { LcuAuthError, LcuHttpError, LcuUnavailableError } from "./lcu/rest";
 import {
   translateChampionIds,
   translateChampionPool,
+  translateLobby,
   translateOwnedChampionIds,
   translateReadyCheck,
   translateRecommendedRunePages,
@@ -95,6 +96,21 @@ export class CommandHandler {
         await api.acceptReadyCheck();
         return { ok: true };
       }
+      case "startQueue": {
+        if (this.store.current.phase !== "Lobby") return fail("notInLobby");
+        // like accept: the cached lobby may be a second old, so ask the client again before pressing play
+        const lobby = translateLobby(await api.getLobby());
+        if (!lobby) return fail("notInLobby");
+        // a custom game is started through other endpoints, which this agent does not use
+        if (lobby.isCustom) return fail("unsupportedMode");
+        if (!lobby.isLeader || !lobby.canStart) return fail("cannotStartQueue");
+        await api.startSearch();
+        return { ok: true };
+      }
+      case "cancelQueue":
+        if (this.store.current.phase !== "Matchmaking") return fail("notInQueue");
+        await api.cancelSearch();
+        return { ok: true };
       case "hover":
       case "pick":
       case "ban": {

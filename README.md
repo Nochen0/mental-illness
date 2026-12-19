@@ -6,7 +6,7 @@ mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opi
 
 ## What it is
 
-A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to accept the match, ban, pick, and change summoner spells and runes during champ select.
+A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to see the lobby, start and cancel the queue, accept the match, ban, pick, and change summoner spells and runes during champ select.
 
 ```
 phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  League client (LCU)
@@ -116,10 +116,10 @@ These come from reading the client's behavior in recordings, not from documentat
 - **Write calls are untested against the real client.** Hover, lock, ban, spell, rune and ready-check-accept requests only run against the mock so far. The mock guesses: the shape of error responses (it answers 404 or 500 with a generic body), a rune page cap of 3, that `PUT /lol-perks/v1/currentpage` takes the bare page id, and that creating a page needs the page fields plus `current: true`.
 - **Credential discovery:** the lockfile first, then the `LeagueClientUx.exe` command line through PowerShell (`wmic` is deprecated). Only an `https` lockfile is accepted. On Linux there is no command-line fallback.
 - **Reconnection:** a missing client is retried every 15 seconds and never ends the process. The lockfile is re-read on every retry, so a restarted client (new port and password) and a stale password (401) both recover on their own, within one retry interval. The first attempt is immediate, so starting the agent while the client is already open connects at once.
-- **Which events:** only the gameflow phase, the ready check and the champ select session are watched, from the single `OnJsonApiEvent` subscription. The client publishes the session on two URIs, and only `/lol-champ-select/v1/session` is used. The queue ID comes from that session, so it's null outside champ select.
+- **Which events:** only the gameflow phase, the ready check, the lobby (`/lol-lobby/v2/lobby`) and the champ select session are watched, from the single `OnJsonApiEvent` subscription. The client publishes the session on two URIs, and only `/lol-champ-select/v1/session` is used. The queue ID comes from that session, so it's null outside champ select.
 - **Free champions:** the owned list counts free-to-play champions as available. Unverified.
 - **Bannable champions:** the agent derives them as every champion in the game (`/lol-champ-select/v1/all-grid-champions`) minus completed bans and picks. Champions teammates are hovering stay in the list: the phone dims them when the session says banning them is not allowed (`disallowBanningTeammateHoveredChampions`), and the ban command refuses them. If the grid is unavailable the command fails; it never falls back to the owned list, because you can only pick owned champions but may ban any. **The grid's payload shape is unverified; the mock's version is a guess.**
-- **Commands run one at a time**, and accepting re-reads the ready check from the client first.
+- **Commands run one at a time**, and accepting re-reads the ready check from the client first. Starting the queue re-reads the lobby the same way; it works in any non-custom lobby (not only draft) and only for the party leader. Starting a custom game is left to the League client. The start and cancel calls (`POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`) are not yet checked against a real client.
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
 - **Credential fallback:** instead of `--app-port`/`--remoting-auth-token` flags, the agent reads the same values from the running client's command line when the lockfile is missing.

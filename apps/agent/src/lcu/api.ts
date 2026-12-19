@@ -3,6 +3,7 @@ import { LcuHttp, LcuHttpError } from "./rest";
 
 const CS = "/lol-champ-select/v1";
 const PERKS = "/lol-perks/v1";
+export const LOBBY = "/lol-lobby/v2/lobby";
 
 // reads return the raw body (or null when the client answers non-2xx, e.g. 404 outside of a draft);
 // writes throw LcuHttpError on non-2xx. Raw bodies are translated elsewhere.
@@ -22,6 +23,7 @@ export class LcuApi {
 
   getPhase = () => this.read("/lol-gameflow/v1/gameflow-phase");
   getReadyCheck = () => this.read("/lol-matchmaking/v1/ready-check");
+  getLobby = () => this.read(LOBBY);
   getChampSelectSession = () => this.read(`${CS}/session`);
   getPickableChampionIds = () => this.read(`${CS}/pickable-champion-ids`);
   getBannableChampionIds = () => this.read(`${CS}/bannable-champion-ids`);
@@ -33,6 +35,9 @@ export class LcuApi {
     this.read(`${PERKS}/recommended-pages/champion/${championId}/position/${encodeURIComponent(position)}/map/${mapId}`);
 
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
+
+  startSearch = () => this.write("POST", `${LOBBY}/matchmaking/search`);
+  cancelSearch = () => this.write("DELETE", `${LOBBY}/matchmaking/search`);
 
   hoverAction = (actionId: number, championId: number) =>
     this.write("PATCH", `${CS}/session/actions/${actionId}`, { championId });

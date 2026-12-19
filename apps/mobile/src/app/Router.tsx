@@ -6,6 +6,7 @@ import { ChampSelectView } from "../champSelect/ChampSelectView";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { AcceptedScreen } from "../screens/AcceptedScreen";
 import { IdleScreen } from "../screens/IdleScreen";
+import { LobbyScreen } from "../screens/LobbyScreen";
 import { MessageScreen } from "../screens/MessageScreen";
 import { PairErrorScreen } from "../screens/PairErrorScreen";
 import { PairScreen } from "../screens/PairScreen";
@@ -24,7 +25,7 @@ async function rePair(id: string | null): Promise<void> {
 }
 
 const IDLE_COPY: Record<string, { title: string; subtitle: string }> = {
-  Lobby: { title: "In the lobby", subtitle: "Start the queue in the League client." },
+  Lobby: { title: "In the lobby", subtitle: "Waiting for the League client." },
   GameStart: { title: "Game starting", subtitle: "Loading into the match." },
   InProgress: { title: "In game", subtitle: "Back here when it's over." },
   Reconnect: { title: "In game", subtitle: "Reconnect from the League client." },
@@ -37,6 +38,7 @@ export function Router() {
   const accepted = useSessionSelector((s) => s.state.readyCheck?.playerResponse === "accepted");
   const activeId = useSessionSelector((s) => s.activeId);
   const champSelect = useSessionSelector((s) => s.state.champSelect);
+  const hasLobby = useSessionSelector((s) => s.state.lobby !== null);
 
   switch (status.kind) {
     case "starting":
@@ -68,6 +70,7 @@ export function Router() {
       break;
   }
 
+  if (phase === "Lobby" && hasLobby) return <LobbyScreen />;
   if (phase === "Matchmaking") return <QueueScreen />;
   if (phase === "ReadyCheck") return accepted ? <AcceptedScreen /> : <ReadyCheckScreen />;
   if (phase === "ChampSelect" && champSelect) {
