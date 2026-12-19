@@ -20,7 +20,7 @@ const send = async (command: Command, onError: (message: string) => void): Promi
   return result.ok;
 };
 
-// My selection for the current turn, and the commands that hover it and lock it in. In the intent phase tapping only hovers.
+// My selection for the current turn, and the commands that hover it and lock it in. Outside my own turn (intent, or waiting on others) tapping only hovers.
 // The ban hover and the pick intent are separate actions, so each keeps its own champion: the value comes from the action
 // as the client reports it, and a tap only overrides it until the client echoes it back.
 export function useTurnActions(focus: Focus) {
@@ -28,9 +28,10 @@ export function useTurnActions(focus: Focus) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" ? focus : null;
-  const actionId = turn?.action.actionId;
-  const reported = turn && turn.action.championId !== 0 ? turn.action.championId : null;
+  const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" || (focus.kind === "waitPick" && focus.action) ? focus : null;
+  const action = turn?.action;
+  const actionId = action?.actionId;
+  const reported = action && action.championId !== 0 ? action.championId : null;
   // On my ban turn "No ban" is the default choice until I tap a champion (or the client reports a hover).
   const selectedId = actionId === undefined ? null : (pending[actionId] ?? reported ?? (focus.kind === "myBan" ? NO_BAN_ID : null));
 
@@ -58,10 +59,10 @@ export function useTurnActions(focus: Focus) {
 
   // True when the client took the ban or pick.
   const confirm = async (): Promise<boolean> => {
-    if (!turn || turn.kind === "intent" || selectedId === null) return false;
+    if (!turn || !action || (turn.kind !== "myBan" && turn.kind !== "myPick") || selectedId === null) return false;
     setBusy(true);
     setError(null);
-    const ok = await send({ name: turn.kind === "myBan" ? "ban" : "pick", actionId: turn.action.actionId, championId: selectedId }, setError);
+    const ok = await send({ name: turn.kind === "myBan" ? "ban" : "pick", actionId: action.actionId, championId: selectedId }, setError);
     setBusy(false);
     return ok;
   };

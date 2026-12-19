@@ -26,9 +26,9 @@ describe("focusOf", () => {
     const team = (cells: number[]) => cells.map((cellId) => player({ cellId }));
     const revealed = [{ cellId: 5, championId: 11, isAlly: false }];
     const base = { myTeam: team([0, 1, 2, 3, 4]), theirTeam: team([5, 6, 7, 8, 9]), bans: revealed, myActions: [action("ban", "completed"), action("pick", "pending")] };
-    expect(focusOf(cs({ ...base, activeCellIds: [2] }))).toEqual({ kind: "waitPick", cellIds: [2] });
+    expect(focusOf(cs({ ...base, activeCellIds: [2] }))).toMatchObject({ kind: "waitPick", cellIds: [2] });
     const pair = focusOf(cs({ ...base, activeCellIds: [5, 6] }));
-    expect(pair).toEqual({ kind: "waitPick", cellIds: [5, 6] });
+    expect(pair).toMatchObject({ kind: "waitPick", cellIds: [5, 6] });
     expect(phaseLabel(pair)).toBe("Pick phase");
     expect(listKind(pair)).toBe("pickable");
   });
@@ -38,7 +38,13 @@ describe("focusOf", () => {
     expect(f.kind).toBe("waitBans");
   });
   test("a queue without bans goes straight to picks", () => {
-    expect(focusOf(cs({ myActions: [action("pick", "pending")], activeCellIds: [0] }))).toEqual({ kind: "waitPick", cellIds: [0] });
+    expect(focusOf(cs({ myActions: [action("pick", "pending")], activeCellIds: [0] }))).toMatchObject({ kind: "waitPick", cellIds: [0] });
+  });
+  test("waiting on others, my pending pick can still hover", () => {
+    const f = focusOf(cs({ myActions: [action("pick", "pending")], activeCellIds: [3] }));
+    expect(f).toMatchObject({ kind: "waitPick", action: { type: "pick" } });
+    expect(canSelect(f)).toBe(true);
+    expect(canSelect(focusOf(cs({ myActions: [], activeCellIds: [3] })))).toBe(false);
   });
   test("planning is the declare-intent phase, even though the client reports my ban in progress", () => {
     const f = focusOf(cs({ phase: "planning", myActions: [action("ban", "inProgress"), { ...action("pick", "pending"), actionId: 2 }] }));

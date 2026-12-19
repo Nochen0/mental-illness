@@ -6,7 +6,7 @@ export type Focus =
   | { kind: "myBan"; action: MyAction }
   | { kind: "myPick"; action: MyAction }
   | { kind: "waitBans" }
-  | { kind: "waitPick"; cellIds: number[] }
+  | { kind: "waitPick"; cellIds: number[]; action?: MyAction }
   | { kind: "other"; label: string };
 
 const OTHER_LABEL: Record<SupportedChampSelect["phase"], string> = {
@@ -39,7 +39,10 @@ export function focusOf(cs: SupportedChampSelect): Focus {
   const mine = cs.myActions.find((a) => a.status === "inProgress");
   if (mine) return mine.type === "ban" ? { kind: "myBan", action: mine } : { kind: "myPick", action: mine };
   if (cs.phase !== "banPick" || cs.activeCellIds.length === 0) return { kind: "other", label: OTHER_LABEL[cs.phase] };
-  return waitingOnBans(cs) ? { kind: "waitBans" } : { kind: "waitPick", cellIds: cs.activeCellIds };
+  if (waitingOnBans(cs)) return { kind: "waitBans" };
+  // Not my turn yet, but my pick can already hover a champion.
+  const action = cs.myActions.find((a) => a.type === "pick" && a.status === "pending");
+  return { kind: "waitPick", cellIds: cs.activeCellIds, ...(action && { action }) };
 }
 
 // The champion I have locked in, once my pick is done: the screen then moves on to the loadout (spells and runes).
@@ -57,7 +60,7 @@ export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
 // Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
-export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent";
+export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent" || (focus.kind === "waitPick" && !!focus.action);
 
 export const phaseLabel = (focus: Focus): string =>
   focus.kind === "intent" ? "Declare intent" : focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
