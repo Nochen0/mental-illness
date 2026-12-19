@@ -57,7 +57,7 @@ export class LcuApi {
   // the body is the bare page id
   selectRunePage = (pageId: number) => this.write("PUT", `${PERKS}/currentpage`, pageId);
 
-  createRunePage = (page: RunePageInput) => this.write("POST", `${PERKS}/pages`, { ...page, current: true });
+  createRunePage = (page: RunePageInput & { isTemporary?: boolean }) => this.write("POST", `${PERKS}/pages`, { ...page, current: true });
 
   updateRunePage = (pageId: number, page: RunePageInput) => this.write("PUT", `${PERKS}/pages/${pageId}`, page);
 

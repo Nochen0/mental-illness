@@ -89,6 +89,7 @@ export const CommandErrorCode = z.enum([
   "notYourTurn",
   "typeMismatch",
   "championUnavailable",
+  "runePagesFull",
 ]);
 export type CommandErrorCode = z.infer<typeof CommandErrorCode>;
 
