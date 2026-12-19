@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { session } from "../app/services";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
+import { CancelAdding } from "../components/CancelAdding";
 import { PasteCodeModal } from "../components/PasteCodeModal";
 import { ScanFrame } from "../components/ScanFrame";
 import { parsePairingInput } from "../connection/pairing";
@@ -50,6 +51,7 @@ export function PairScreen() {
 
       {notCode ? <AppText variant="dim" style={styles.warn}>That QR code isn't a pairing code.</AppText> : null}
       <Button label="Paste pairing code" variant="ghost" onPress={() => setPasteOpen(true)} />
+      <CancelAdding />
       <PasteCodeModal visible={pasteOpen} onClose={() => setPasteOpen(false)} onSubmit={(url, secret) => void session.pairWith(url, secret)} />
     </View>
   );

@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { session } from "../app/services";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
+import { CancelAdding } from "../components/CancelAdding";
 import { PasteCodeModal } from "../components/PasteCodeModal";
 import { colors, fonts } from "../theme/tokens";
 
@@ -42,6 +43,7 @@ export function PairErrorScreen({ kind }: { kind: "rejected" | "unreachable" }) 
       <View style={styles.actions}>
         <Button label="Scan again" onPress={() => session.clearPairError()} />
         <Button label="Paste code" variant="ghost" onPress={() => setPasteOpen(true)} />
+        <CancelAdding />
       </View>
       <PasteCodeModal visible={pasteOpen} onClose={() => setPasteOpen(false)} onSubmit={(url, secret) => void session.pairWith(url, secret)} />
     </View>

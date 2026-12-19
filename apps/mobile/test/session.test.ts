@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { Session, type CredentialStore, type SessionSnapshot, type StoredPairing } from "../src/connection/session";
+import { Session, type CredentialStore, type SessionSnapshot, type PairingBook } from "../src/connection/session";
 import { startAgentHarness } from "../../agent/test/agentHarness";
 
 let h: Awaited<ReturnType<typeof startAgentHarness>>;
@@ -9,12 +9,11 @@ afterEach(async () => {
   await h.close();
 });
 
-function memoryStore(initial: StoredPairing | null = null): CredentialStore & { value: StoredPairing | null } {
+function memoryStore(initial: PairingBook = { active: null, items: [] }): CredentialStore & { value: PairingBook } {
   const store = {
     value: initial,
     load: async () => store.value,
-    save: async (p: StoredPairing) => void (store.value = p),
-    clear: async () => void (store.value = null),
+    save: async (b: PairingBook) => void (store.value = b),
   };
   return store;
 }
@@ -54,7 +53,8 @@ describe("Session against the real agent", () => {
     expect(await session.pairWith(h.wsUrl, secret)).toBe(true);
     const snap = await until(session, (s) => s.status.kind === "connected");
     expect(snap.state.lcu).toBe("connected");
-    expect(store.value?.url).toBe(h.wsUrl);
+    expect(store.value.items[0]?.url).toBe(h.wsUrl);
+    expect(store.value.active).toBe(store.value.items[0]?.deviceId ?? null);
   });
 
   test("a restart with stored credentials connects without pairing", async () => {
@@ -111,15 +111,91 @@ describe("Session against the real agent", () => {
     expect(out).toEqual({ ok: false, error: "notReadyCheck" });
   });
 
-  test("unpair clears the credentials", async () => {
+  test("removing the only PC clears the credentials and shows pairing", async () => {
     h = await startAgentHarness();
     const store = memoryStore();
     const session = newSession(store);
     await session.start();
     await session.pairWith(h.wsUrl, h.agent.openPairing().payload.secret);
     await until(session, (s) => s.status.kind === "connected");
-    await session.unpair();
-    expect(store.value).toBeNull();
+    await session.remove(session.getSnapshot().activeId!);
+    expect(store.value).toEqual({ active: null, items: [] });
     expect(session.getSnapshot().status.kind).toBe("unpaired");
+    expect(session.getSnapshot().pcs).toEqual([]);
+  });
+
+  describe("with two PCs", () => {
+    let h2: Awaited<ReturnType<typeof startAgentHarness>>;
+    afterEach(async () => {
+      await h2.close();
+    });
+
+    const pairBoth = async (store = memoryStore()) => {
+      h = await startAgentHarness();
+      h2 = await startAgentHarness();
+      const session = newSession(store);
+      await session.start();
+      await session.pairWith(h.wsUrl, h.agent.openPairing().payload.secret);
+      await until(session, (s) => s.status.kind === "connected");
+      session.startAdding();
+      expect(session.getSnapshot().status.kind).toBe("unpaired");
+      await session.pairWith(h2.wsUrl, h2.agent.openPairing().payload.secret);
+      await until(session, (s) => s.status.kind === "connected" && s.url === h2.wsUrl);
+      return session;
+    };
+
+    test("adding another PC keeps the first and switches to the new one", async () => {
+      const store = memoryStore();
+      const session = await pairBoth(store);
+      expect(session.getSnapshot().pcs.map((p) => p.url)).toEqual([h.wsUrl, h2.wsUrl]);
+      expect(store.value.items).toHaveLength(2);
+    });
+
+    test("switching goes back to the first PC", async () => {
+      const session = await pairBoth();
+      const first = session.getSnapshot().pcs[0]!.id;
+      await session.switchTo(first);
+      expect(session.getSnapshot().activeId).toBe(first);
+      await until(session, (s) => s.status.kind === "connected" && s.url === h.wsUrl);
+    });
+
+    test("cancelling the add returns to the active PC", async () => {
+      const session = await pairBoth();
+      session.startAdding();
+      expect(session.getSnapshot().status.kind).toBe("unpaired");
+      session.cancelAdding();
+      await until(session, (s) => s.status.kind === "connected");
+    });
+
+    test("removing the active PC moves to the other one", async () => {
+      const store = memoryStore();
+      const session = await pairBoth(store);
+      await session.remove(session.getSnapshot().activeId!);
+      expect(session.getSnapshot().pcs).toHaveLength(1);
+      await until(session, (s) => s.status.kind === "connected" && s.url === h.wsUrl);
+    });
+
+    test("removing the active PC without reconnecting lands on pairing", async () => {
+      const session = await pairBoth();
+      await session.remove(session.getSnapshot().activeId!, { reconnect: false });
+      expect(session.getSnapshot().status.kind).toBe("unpaired");
+      expect(session.getSnapshot().activeId).toBeNull();
+      expect(session.getSnapshot().pcs).toHaveLength(1);
+    });
+
+    test("pairing the same PC again replaces its entry", async () => {
+      const session = await pairBoth();
+      await session.pairWith(h2.wsUrl, h2.agent.openPairing().payload.secret);
+      expect(session.getSnapshot().pcs).toHaveLength(2);
+    });
+
+    test("a restart reconnects to the PC that was active", async () => {
+      const store = memoryStore();
+      const first = await pairBoth(store);
+      first.stop();
+      const second = newSession(store);
+      await second.start();
+      await until(second, (s) => s.status.kind === "connected" && s.url === h2.wsUrl);
+    });
   });
 });

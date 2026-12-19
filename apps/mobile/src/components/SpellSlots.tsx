@@ -15,7 +15,7 @@ const SLOT_NAMES = ["First summoner spell", "Second summoner spell"] as const;
 export function SpellSlots() {
   const { data } = useChampionData();
   const keys = useSpellKeys();
-  const { slots, locked, choose, error } = useSummonerSpells();
+  const { slots, locked, position, choose, error } = useSummonerSpells();
   const [note, setNote] = useState<string | null>(null);
   const [open, setOpen] = useState<{ slot: 0 | 1; anchor: Anchor } | null>(null);
   const row = useRef<ComponentRef<typeof View>>(null);
@@ -52,6 +52,7 @@ export function SpellSlots() {
           anchor={open.anchor}
           slot={open.slot}
           slots={slots}
+          position={position}
           keyLabel={keys[open.slot]}
           version={version}
           onChoose={(spellId) => {

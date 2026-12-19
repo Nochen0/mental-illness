@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { session } from "../app/services";
-import { chooseSpell, lockedSlot, type SpellPair } from "../spells/spells";
+import { canPick, chooseSpell, lockedSlot, type SpellPair } from "../spells/spells";
 import { useSessionSelector } from "./useSessionSelector";
 
 const ERRORS: Record<string, string> = {
@@ -26,6 +26,7 @@ export function useSummonerSpells() {
 
   const choose = useCallback(
     (slot: 0 | 1, spellId: number) => {
+      if (!canPick(spellId, position)) return;
       if (lockedSlot(pending ?? [spell1, spell2], position) === slot) return;
       const next = chooseSpell(pending ?? [spell1, spell2], slot, spellId);
       setPending(next);
@@ -39,5 +40,5 @@ export function useSummonerSpells() {
     [pending, spell1, spell2, position],
   );
 
-  return { slots, locked, choose, error };
+  return { slots, locked, position, choose, error };
 }

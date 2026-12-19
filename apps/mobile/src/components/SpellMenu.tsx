@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { colors, fonts } from "../theme/tokens";
-import { SPELLS, spellIconUrl, type SpellPair } from "../spells/spells";
+import { canPick, SPELLS, spellIconUrl, type SpellPair } from "../spells/spells";
 import { SpellOption } from "./SpellOption";
 
 export type Anchor = { x: number; y: number; width: number; height: number };
@@ -10,6 +10,7 @@ type Props = {
   anchor: Anchor;
   slot: 0 | 1;
   slots: SpellPair;
+  position: string;
   keyLabel: string | null;
   version: string | null;
   onChoose: (spellId: number) => void;
@@ -23,7 +24,7 @@ const OPTION = (WIDTH - PADDING * 2 - GAP * 2) / 3;
 
 // A menu that opens upward from the spell row. It lives in a Modal because Android does not deliver touches to views
 // that sit outside their parent's bounds, and the menu is above the row.
-export function SpellMenu({ anchor, slot, slots, keyLabel, version, onChoose, onClose }: Props) {
+export function SpellMenu({ anchor, slot, slots, position, keyLabel, version, onChoose, onClose }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const [height, setHeight] = useState<number | null>(null);
 
@@ -49,6 +50,7 @@ export function SpellMenu({ anchor, slot, slots, keyLabel, version, onChoose, on
                 size={OPTION}
                 current={slots[slot] === spell.id}
                 other={slots[1 - slot] === spell.id}
+                disabled={!canPick(spell.id, position)}
                 onPress={() => onChoose(spell.id)}
               />
             ))}

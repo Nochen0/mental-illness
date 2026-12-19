@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chooseSpell, lockedSlot, spellById, SPELLS, spellIconUrl } from "../src/spells/spells";
+import { canPick, chooseSpell, lockedSlot, spellById, SPELLS, spellIconUrl } from "../src/spells/spells";
 
 describe("chooseSpell", () => {
   test("replaces the spell in the chosen slot", () => {
@@ -39,5 +39,17 @@ describe("spells", () => {
     expect(new Set(SPELLS.map((s) => s.id)).size).toBe(SPELLS.length);
     expect(spellIconUrl("16.24.1", spellById(4)!)).toBe("https://ddragon.leagueoflegends.com/cdn/16.24.1/img/spell/SummonerFlash.png");
     expect(spellById(999)).toBeUndefined();
+  });
+});
+
+describe("canPick", () => {
+  test("only the jungler, or an unknown role, can take Smite", () => {
+    expect(canPick(11, "jungle")).toBe(true);
+    expect(canPick(11, "")).toBe(true);
+    expect(canPick(11, "middle")).toBe(false);
+    expect(canPick(11, "utility")).toBe(false);
+  });
+  test("other spells are open to every role", () => {
+    expect(canPick(4, "middle")).toBe(true);
   });
 });

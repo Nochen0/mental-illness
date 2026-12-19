@@ -1,9 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useChampionData } from "../hooks/useChampionData";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { colors, fonts, radius } from "../theme/tokens";
-
-const host = (url: string | null) => (url ?? "").replace(/^wss?:\/\//, "").replace(/\/+$/, "");
+import { hostOf, PcSheet } from "./PcSheet";
 
 export function ConnectionBar() {
   const kind = useSessionSelector((s) => s.status.kind);
@@ -11,8 +11,9 @@ export function ConnectionBar() {
   const url = useSessionSelector((s) => s.url);
   const inDraft = useSessionSelector((s) => s.state.phase === "ChampSelect");
   const { refreshing } = useChampionData();
+  const [sheet, setSheet] = useState(false);
 
-  let text = `Connected to ${host(url)}`;
+  let text = `Connected to ${hostOf(url)}`;
   let tone: "ok" | "warn" | "dim" = "ok";
   if (kind === "offline") [text, tone] = ["PC offline, retrying…", "warn"];
   else if (kind === "connecting") [text, tone] = ["Connecting…", "dim"];
@@ -23,13 +24,16 @@ export function ConnectionBar() {
 
   const dot = tone === "ok" ? colors.good : tone === "warn" ? colors.warn : colors.dim;
   return (
-    <View style={[styles.bar, tone === "warn" && styles.warnBar]}>
+    <>
+    <Pressable accessibilityRole="button" accessibilityLabel="Your PCs" onPress={() => setSheet(true)} style={[styles.bar, tone === "warn" && styles.warnBar]}>
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={[styles.text, tone === "warn" && { color: colors.warn }]} numberOfLines={1}>
         {text}
       </Text>
       {refreshing ? <Text style={styles.updating}>updating champions…</Text> : null}
-    </View>
+    </Pressable>
+    <PcSheet visible={sheet} onClose={() => setSheet(false)} />
+    </>
   );
 }
 

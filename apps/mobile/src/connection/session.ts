@@ -12,11 +12,15 @@ import {
 
 export type StoredPairing = Credentials & { url: string };
 
+// Every PC this phone is paired with. `active` is the one the session connects to.
+export type PairingBook = { active: string | null; items: StoredPairing[] };
+
 export type CredentialStore = {
-  load(): Promise<StoredPairing | null>;
-  save(pairing: StoredPairing): Promise<void>;
-  clear(): Promise<void>;
+  load(): Promise<PairingBook>;
+  save(book: PairingBook): Promise<void>;
 };
+
+export type PcEntry = { id: string; url: string };
 
 export type Status =
   | { kind: "starting" }
@@ -29,7 +33,7 @@ export type Status =
   // The agent said no: re-pair (badCredentials) or update the app (badVersion).
   | { kind: "rejected"; reason: "badCredentials" | "badVersion" };
 
-export type SessionSnapshot = { status: Status; state: AgentState; url: string | null };
+export type SessionSnapshot = { status: Status; state: AgentState; url: string | null; pcs: readonly PcEntry[]; activeId: string | null };
 
 export type CommandOutcome =
   | { ok: true; data?: CommandData }
@@ -46,9 +50,9 @@ export type SessionOptions = {
 };
 
 export class Session {
-  private snapshot: SessionSnapshot = { status: { kind: "starting" }, state: initialState, url: null };
+  private snapshot: SessionSnapshot = { status: { kind: "starting" }, state: initialState, url: null, pcs: [], activeId: null };
   private readonly listeners = new Set<() => void>();
-  private pairing: StoredPairing | null = null;
+  private book: PairingBook = { active: null, items: [] };
   private client: PhoneClient | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private attempt = 0;
@@ -69,12 +73,14 @@ export class Session {
 
   async start(): Promise<void> {
     this.stopped = false;
-    this.pairing = await this.options.store.load().catch(() => null);
-    if (!this.pairing) return this.set({ status: { kind: "unpaired" } });
-    this.set({ url: this.pairing.url });
+    this.book = await this.options.store.load().catch(() => ({ active: null, items: [] }));
+    if (!this.activePairing() && this.book.items[0]) this.book = { ...this.book, active: this.book.items[0].deviceId };
+    this.publish();
+    if (!this.activePairing()) return this.set({ status: { kind: "unpaired" } });
     this.connect();
   }
 
+  // Pairs with another PC (or re-pairs one it already knows, matched by address) and switches to it.
   async pairWith(url: string, secret: string): Promise<boolean> {
     this.dropClient();
     this.set({ status: { kind: "pairing" } });
@@ -90,18 +96,46 @@ export class Session {
       this.set({ status: { kind: "unpaired", pairError: "rejected" } });
       return false;
     }
-    this.pairing = { ...creds, url };
-    await this.options.store.save(this.pairing);
-    this.set({ url });
-    this.connect();
+    const items = this.book.items.filter((p) => p.url !== url);
+    this.book = { active: creds.deviceId, items: [...items, { ...creds, url }] };
+    await this.options.store.save(this.book);
+    this.activate();
     return true;
   }
 
-  async unpair(): Promise<void> {
+  // Makes another paired PC the active one.
+  async switchTo(id: string): Promise<void> {
+    if (id === this.book.active || !this.book.items.some((p) => p.deviceId === id)) return;
+    this.book = { ...this.book, active: id };
+    await this.options.store.save(this.book);
+    this.activate();
+  }
+
+  // Forgets a PC. Removing the active one moves to the next PC, or to the pairing screen when none is left
+  // (or always, with `reconnect: false`, for re-pairing the same PC).
+  async remove(id: string, { reconnect = true }: { reconnect?: boolean } = {}): Promise<void> {
+    if (!this.book.items.some((p) => p.deviceId === id)) return;
+    const wasActive = id === this.book.active;
+    const items = this.book.items.filter((p) => p.deviceId !== id);
+    const next = wasActive && reconnect ? (items[0]?.deviceId ?? null) : wasActive ? null : this.book.active;
+    this.book = { active: next, items };
+    await this.options.store.save(this.book);
+    if (!wasActive) return this.publish();
+    if (next) return this.activate();
     this.dropClient();
-    this.pairing = null;
-    await this.options.store.clear();
-    this.set({ status: { kind: "unpaired" }, state: initialState, url: null });
+    this.publish();
+    this.set({ status: { kind: "unpaired" }, state: initialState });
+  }
+
+  // Opens the pairing screen to add a PC; the current connection is dropped meanwhile.
+  startAdding(): void {
+    this.dropClient();
+    this.set({ status: { kind: "unpaired" }, state: initialState });
+  }
+
+  // Leaves the pairing screen without adding anything and goes back to the active PC.
+  cancelAdding(): void {
+    if (this.snapshot.status.kind === "unpaired" && this.activePairing()) this.activate();
   }
 
   // Back to the plain pairing screen after a failed attempt.
@@ -127,8 +161,24 @@ export class Session {
     return { ok: false, error: reply.error ?? "lcuError" };
   }
 
+  private activePairing(): StoredPairing | null {
+    return this.book.items.find((p) => p.deviceId === this.book.active) ?? null;
+  }
+
+  private activate(): void {
+    this.failures = 0;
+    this.publish();
+    this.set({ state: initialState });
+    this.connect();
+  }
+
+  private publish(): void {
+    const active = this.activePairing();
+    this.set({ pcs: this.book.items.map((p) => ({ id: p.deviceId, url: p.url })), activeId: active?.deviceId ?? null, url: active?.url ?? null });
+  }
+
   private connect(): void {
-    const pairing = this.pairing;
+    const pairing = this.activePairing();
     if (!pairing || this.stopped) return;
     this.dropClient();
     const attempt = ++this.attempt;

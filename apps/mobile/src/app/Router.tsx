@@ -1,5 +1,7 @@
+import { StyleSheet, View } from "react-native";
 import { session } from "./services";
 import { Button } from "../components/Button";
+import { PcLink } from "../components/PcLink";
 import { ChampSelectView } from "../champSelect/ChampSelectView";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { AcceptedScreen } from "../screens/AcceptedScreen";
@@ -9,6 +11,17 @@ import { PairErrorScreen } from "../screens/PairErrorScreen";
 import { PairScreen } from "../screens/PairScreen";
 import { QueueScreen } from "../screens/QueueScreen";
 import { ReadyCheckScreen } from "../screens/ReadyCheckScreen";
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  footer: { alignItems: "center", paddingBottom: 22 },
+});
+
+// The agent forgot this phone: drop that entry and go straight to scanning a new code for it.
+async function rePair(id: string | null): Promise<void> {
+  if (id) await session.remove(id, { reconnect: false });
+  session.startAdding();
+}
 
 const IDLE_COPY: Record<string, { title: string; subtitle: string }> = {
   Lobby: { title: "In the lobby", subtitle: "Start the queue in the League client." },
@@ -22,6 +35,7 @@ export function Router() {
   const status = useSessionSelector((s) => s.status);
   const phase = useSessionSelector((s) => s.state.phase);
   const accepted = useSessionSelector((s) => s.state.readyCheck?.playerResponse === "accepted");
+  const activeId = useSessionSelector((s) => s.activeId);
   const champSelect = useSessionSelector((s) => s.state.champSelect);
 
   switch (status.kind) {
@@ -36,12 +50,20 @@ export function Router() {
         <MessageScreen title="Update the app" body="This version of the app is too old for your PC's agent." />
       ) : (
         <MessageScreen title="Phone removed" body="The agent no longer recognises this phone. Pair again to continue.">
-          <Button label="Pair again" onPress={() => void session.unpair()} />
+          <Button label="Pair again" onPress={() => void rePair(status.kind === "rejected" ? activeId : null)} />
+          <PcLink />
         </MessageScreen>
       );
     case "connecting":
     case "offline":
-      return <MessageScreen title={status.kind === "offline" ? "Looking for your PC" : "Connecting"} body="Make sure the agent is running on your PC." busy />;
+      return (
+        <View style={styles.root}>
+          <MessageScreen title={status.kind === "offline" ? "Looking for your PC" : "Connecting"} body="Make sure the agent is running on your PC." busy />
+          <View style={styles.footer}>
+            <PcLink />
+          </View>
+        </View>
+      );
     case "connected":
       break;
   }

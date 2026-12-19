@@ -25,6 +25,9 @@ export function lockedSlot(slots: SpellPair, position: string): 0 | 1 | null {
   return null;
 }
 
+// Smite is jungle-only. With no assigned role (blind pick, ARAM-like modes) nothing is known, so nothing is blocked.
+export const canPick = (spellId: number, position: string): boolean => spellId !== SMITE_ID || position === "" || position === "jungle";
+
 export const spellById = (id: number): Spell | undefined => SPELLS.find((s) => s.id === id);
 
 export const spellIconUrl = (version: string, spell: Spell): string => `https://ddragon.leagueoflegends.com/cdn/${version}/img/spell/${spell.image}.png`;
