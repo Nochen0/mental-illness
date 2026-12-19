@@ -15,7 +15,8 @@ export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
   const actingChampionId = acting.find((p) => p.championId > 0)?.championId ?? null;
   const lockedId = lockedPickId(cs);
   const { msLeft, totalMs } = countdownOf(cs);
-  const mode = draftModeOf(focus);
+  // The declare-intent phase and the final loadout keep the base look; only a live ban or pick turn is coloured.
+  const mode = lockedId !== null ? null : draftModeOf(focus);
   useEffect(() => {
     useDraftMode.getState().set(mode);
     return () => useDraftMode.getState().set(null);

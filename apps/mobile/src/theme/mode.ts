@@ -33,5 +33,5 @@ export const useDraftMode = create<ModeState>((set) => ({ mode: null, set: (mode
 
 export const usePalette = (): Palette => palettes[useDraftMode((s) => s.mode) ?? "base"];
 
-// Riot's own "no champion" icon, used for a skipped ban.
-export const NO_BAN_ICON_URL = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/-1.png";
+// Riot's own "no champion" icon (champion-icons/-1 on Community Dragon), bundled so a skipped ban always has its icon.
+export const NO_BAN_ICON = require("../../assets/no-ban.png") as number;

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LinearGradient } from "expo-linear-gradient";
-import { FlatList, Keyboard, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Keyboard, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
 import { useChampionData } from "../hooks/useChampionData";
-import { colors, fonts, radius } from "../theme/tokens";
-import { NO_BAN_ICON_URL, usePalette } from "../theme/mode";
+import { colors } from "../theme/tokens";
+import { NO_BAN_ICON } from "../theme/mode";
 import { NO_BAN_ID } from "../champSelect/derive";
 import { AppText } from "./AppText";
+import { BottomFade } from "./BottomFade";
 import { ChampionTile } from "./ChampionTile";
+import { SearchInput } from "./SearchInput";
 
 type Props = {
   ids: number[] | null;
@@ -26,13 +27,12 @@ type Props = {
   allowNoBan: boolean;
 };
 
-type Entry = { id: number; name: string; iconUrl: string | null; mark: string | null; banned: boolean };
+type Entry = { id: number; name: string; iconUrl: string | number | null; mark: string | null; banned: boolean };
 const COLUMNS = 5;
 const keyOf = (e: Entry) => String(e.id);
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
 export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
-  const palette = usePalette();
   const { data } = useChampionData();
   const [query, setQuery] = useState("");
 
@@ -56,6 +56,8 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
   }, [ids, data?.version]);
 
   const entries = useMemo<Entry[]>(() => {
+    // Tiles are keyed by champion id, so when the ban list and the pick list swap, the champions they share stay mounted and only
+    // the ones that differ come or go.
     const shown = ids ? [...new Set([...ids, ...banned])] : [];
     const known = shown.map((id): Entry => {
       const champion = data?.champions[id];
@@ -63,8 +65,15 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
     });
     const q = query.trim().toLowerCase();
     const sorted = known.filter((e) => !q || e.name.toLowerCase().includes(q)).sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
-    return allowNoBan && !q && ids ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON_URL, mark: null, banned: false }, ...sorted] : sorted;
+    return allowNoBan && !q ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...sorted] : sorted;
   }, [ids, data, query, marks, banned, allowNoBan]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Entry }) => (
+      <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={select} />
+    ),
+    [selectedId, blockMarked, select],
+  );
 
   return (
     <View style={styles.root}>
@@ -73,7 +82,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
           <Circle cx={11} cy={11} r={7} />
           <Path d="M20 20l-3.5-3.5" />
         </Svg>
-        <TextInput value={query} onChangeText={setQuery} placeholder="Search champions" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={[styles.input, { backgroundColor: palette.panel, borderColor: palette.line }]} />
+        <SearchInput value={query} onChangeText={setQuery} />
       </View>
       <FlatList
         data={entries}
@@ -83,11 +92,11 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
         style={styles.grid}
         contentContainerStyle={styles.gridContent}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
-        renderItem={({ item }) => <ChampionTile id={item.id} name={item.name} iconUrl={item.iconUrl} selected={item.id === selectedId} mark={item.mark} banned={item.banned} blocked={blockMarked && item.mark !== null} onSelect={select} />}
+        ListEmptyComponent={allowNoBan ? undefined : <AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText>}
+        renderItem={renderItem}
         ListFooterComponent={Footer}
       />
-      <LinearGradient colors={[palette.bg + "00", palette.bg]} style={styles.fadeBottom} pointerEvents="none" />
+      <BottomFade />
     </View>
   );
 }
@@ -96,12 +105,10 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   search: { marginHorizontal: 14, marginTop: 14, height: 44, justifyContent: "center" },
   searchIcon: { position: "absolute", left: 12, zIndex: 1 },
-  input: { height: 44, paddingLeft: 38, paddingRight: 12, borderWidth: 1, borderRadius: radius.rs, color: colors.text, fontFamily: fonts.medium, fontSize: 14 },
   grid: { flex: 1, marginTop: 2 },
   gridContent: { paddingHorizontal: 10.5, paddingTop: 12, rowGap: 8 },
   empty: { textAlign: "center", padding: 20 },
   footerSpace: { height: 8 },
-  fadeBottom: { position: "absolute", left: 0, right: 0, bottom: 0, height: 22 },
 });
 
 const Footer = <View style={styles.footerSpace} />;

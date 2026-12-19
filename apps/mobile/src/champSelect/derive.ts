@@ -50,7 +50,7 @@ export function lockedPickId(cs: SupportedChampSelect): number | null {
 export const NO_BAN_ID = 0;
 
 export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
-  focus.kind === "myBan" || focus.kind === "waitBans" ? "ban" : focus.kind === "myPick" || focus.kind === "waitPick" || focus.kind === "intent" ? "pick" : null;
+  focus.kind === "myBan" || focus.kind === "waitBans" ? "ban" : focus.kind === "myPick" || focus.kind === "waitPick" ? "pick" : null;
 
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 

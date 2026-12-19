@@ -13,7 +13,9 @@ const ERRORS: Record<string, string> = {
 type Command = Parameters<typeof session.command>[0];
 
 const send = async (command: Command, onError: (message: string) => void): Promise<boolean> => {
+  console.log("[turn] sending", JSON.stringify(command));
   const result = await session.command(command);
+  console.log("[turn] result", JSON.stringify(result));
   if (!result.ok) onError(ERRORS[result.error] ?? "Couldn't send that. Try again.");
   return result.ok;
 };
@@ -29,7 +31,8 @@ export function useTurnActions(focus: Focus) {
   const turn = focus.kind === "myBan" || focus.kind === "myPick" || focus.kind === "intent" ? focus : null;
   const actionId = turn?.action.actionId;
   const reported = turn && turn.action.championId > 0 ? turn.action.championId : null;
-  const selectedId = actionId === undefined ? null : (pending[actionId] ?? reported);
+  // On my ban turn "No ban" is the default choice until I tap a champion (or the client reports a hover).
+  const selectedId = actionId === undefined ? null : (pending[actionId] ?? reported ?? (focus.kind === "myBan" ? NO_BAN_ID : null));
 
   useEffect(() => setError(null), [focus.kind]);
 

@@ -4,16 +4,15 @@ import { Router } from "./app/Router";
 import { Backdrop } from "./components/Backdrop";
 import { ConnectionBar } from "./components/ConnectionBar";
 import { useSessionSelector } from "./hooks/useSessionSelector";
-import { LinearGradient } from "expo-linear-gradient";
-import { usePalette } from "./theme/mode";
+import { ModeGlow } from "./components/ModeGlow";
+import { colors } from "./theme/tokens";
 
 export function Shell() {
   const insets = useSafeAreaInsets();
-  const palette = usePalette();
   const paired = useSessionSelector((s) => !["starting", "unpaired", "pairing", "rejected"].includes(s.status.kind));
   return (
-    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: palette.bg }]}>
-      {palette.glow ? <LinearGradient colors={[palette.glow, palette.bg]} locations={[0, 0.7]} style={styles.glow} pointerEvents="none" /> : null}
+    <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <ModeGlow />
       <Backdrop />
       {paired ? <ConnectionBar /> : null}
       <View style={styles.body}>
@@ -24,7 +23,6 @@ export function Shell() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  glow: { position: "absolute", left: 0, right: 0, top: 0, height: 480 },
+  root: { flex: 1, backgroundColor: colors.bg },
   body: { flex: 1 },
 });

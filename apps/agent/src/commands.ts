@@ -57,11 +57,20 @@ export class CommandHandler {
 
   private async execute(command: Command): Promise<CommandResult> {
     const api = this.conn.api;
-    if (!api) return fail("lcuUnavailable");
+    this.logger.info("command start", { command });
+    if (!api) {
+      this.logger.warn("command refused: no LCU connection", { command: command.name });
+      return fail("lcuUnavailable");
+    }
+    const started = Date.now();
     try {
-      return await this.dispatch(api, command);
+      const result = await this.dispatch(api, command);
+      this.logger.info("command result", { command: command.name, ok: result.ok, error: result.ok ? undefined : result.error, ms: Date.now() - started });
+      return result;
     } catch (err) {
-      return this.mapError(command, err);
+      const result = this.mapError(command, err);
+      this.logger.info("command result", { command: command.name, ok: false, error: result.ok ? undefined : result.error, thrown: String(err), ms: Date.now() - started });
+      return result;
     }
   }
 
@@ -94,9 +103,19 @@ export class CommandHandler {
           actionId: command.actionId,
           championId: command.championId,
         });
+        const cs = this.store.current.champSelect?.supported ? this.store.current.champSelect : null;
+        this.logger.info("action guard", {
+          command: command.name,
+          actionId: command.actionId,
+          championId: command.championId,
+          guard: guard.ok ? "ok" : guard.error,
+          phase: cs?.phase,
+          myActions: cs?.myActions,
+          unavailableHasChampion: cs?.unavailableChampionIds.includes(command.championId),
+        });
         if (!guard.ok) return fail(guard.error);
         if (command.name === "hover") await api.hoverAction(command.actionId, command.championId);
-        else await api.lockIn(command.actionId, command.championId);
+        else await api.lockIn(command.actionId, command.championId, (m, d) => this.logger.info(m, d));
         return { ok: true };
       }
       case "setSpells": {
