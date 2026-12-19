@@ -105,7 +105,6 @@ function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
 // per-mode lobby settings, from the recording (assumed where it had no lobby for the mode)
 const MODE_CONFIG: Record<number, Obj> = {
   450: { gameMode: "ARAM", mapId: 12, showPositionSelector: false },
-  480: { gameMode: "SWIFTPLAY", showPositionSelector: false },
   1750: { gameMode: "CHERRY", mapId: 30, maxLobbySize: 18, showPositionSelector: false },
   2400: { gameMode: "KIWI", mapId: 12, showPositionSelector: false },
 };

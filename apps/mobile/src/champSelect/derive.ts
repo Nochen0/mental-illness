@@ -117,7 +117,13 @@ export function playerLabel(player: Player, index: number, ally: boolean): strin
 const QUEUE_NAMES: Record<number, string> = { 400: "Normal Draft", 420: "Ranked Solo/Duo", 440: "Ranked Flex", 3110: "Custom Draft" };
 export const queueName = (queueId: number | null): string => (queueId === null ? "Queue" : (QUEUE_NAMES[queueId] ?? `Queue ${queueId}`));
 
-const MORE_QUEUE_NAMES: Record<number, string> = { ...Object.fromEntries(CREATABLE_QUEUES.map((q) => [q.queueId, q.name])), 3100: "Custom Game" };
+// the modes a phone can create, plus ones it cannot create but may still find itself in
+const MORE_QUEUE_NAMES: Record<number, string> = {
+  ...Object.fromEntries(CREATABLE_QUEUES.map((q) => [q.queueId, q.name])),
+  430: "Normal Blind",
+  480: "Swiftplay",
+  3100: "Custom Game",
+};
 // the client's own mode names, for lobbies whose queue id is not known here
 const MODE_NAMES: Record<string, string> = { CLASSIC: "Summoner's Rift", ARAM: "ARAM", CHERRY: "Arena", SWIFTPLAY: "Swiftplay", KIWI: "ARAM Mayhem" };
 

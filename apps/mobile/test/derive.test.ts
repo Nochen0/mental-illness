@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
 import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
@@ -164,6 +165,12 @@ describe("lobby text", () => {
     expect(lobbyTitle({ ...lobby, queueId: 9999, gameMode: "STRAWBERRY" })).toBe("Strawberry");
     expect(lobbyTitle({ ...lobby, queueId: null, gameMode: "" })).toBe("Lobby");
     expect(lobbyTitle({ ...lobby, queueId: 5, isCustom: true })).toBe("Custom Game");
+  });
+  test("modes that cannot be created still have a title", () => {
+    expect(lobbyTitle({ ...lobby, queueId: 480, gameMode: "SWIFTPLAY" })).toBe("Swiftplay");
+    expect(lobbyTitle({ ...lobby, queueId: 430 })).toBe("Normal Blind");
+    expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(480);
+    expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(430);
   });
   test("what blocks starting", () => {
     expect(startBlocker(lobby)).toBeNull();
