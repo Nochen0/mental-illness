@@ -33,7 +33,10 @@ export type Status =
   // The agent said no: re-pair (badCredentials) or update the app (badVersion).
   | { kind: "rejected"; reason: "badCredentials" | "badVersion" };
 
-export type SessionSnapshot = { status: Status; state: AgentState; url: string | null; pcs: readonly PcEntry[]; activeId: string | null };
+export type SessionSnapshot = { status: Status; state: AgentState; url: string | null; pcs: readonly PcEntry[]; activeId: string | null;
+  // phone clock time the current queue began, null when not queueing
+  queueStartedAt: number | null;
+};
 
 export type CommandOutcome =
   | { ok: true; data?: CommandData }
@@ -50,7 +53,7 @@ export type SessionOptions = {
 };
 
 export class Session {
-  private snapshot: SessionSnapshot = { status: { kind: "starting" }, state: initialState, url: null, pcs: [], activeId: null };
+  private snapshot: SessionSnapshot = { status: { kind: "starting" }, state: initialState, url: null, pcs: [], activeId: null, queueStartedAt: null };
   private readonly listeners = new Set<() => void>();
   private book: PairingBook = { active: null, items: [] };
   private client: PhoneClient | null = null;
@@ -168,7 +171,7 @@ export class Session {
   private activate(): void {
     this.failures = 0;
     this.publish();
-    this.set({ state: initialState });
+    this.set({ state: initialState, queueStartedAt: null });
     this.connect();
   }
 
@@ -205,14 +208,16 @@ export class Session {
     if (client.closed) return this.goOffline();
     if (auth?.ok && client.seq >= 0) {
       this.failures = 0;
-      this.set({ status: CONNECTED, state: client.state });
+      const { state } = client;
+      const queueStartedAt = state.phase !== "Matchmaking" ? null : (this.snapshot.queueStartedAt ?? Date.now() - (state.queueSeconds ?? 0) * 1000);
+      this.set({ status: CONNECTED, state, queueStartedAt });
     }
   }
 
   private goOffline(): void {
     if (this.stopped || this.timer) return;
     this.client = null;
-    this.set({ status: { kind: "offline" } });
+    this.set({ status: { kind: "offline" }, queueStartedAt: null });
     const delay = this.backoff[Math.min(this.failures, this.backoff.length - 1)] ?? 10_000;
     this.failures += 1;
     this.timer = setTimeout(() => {

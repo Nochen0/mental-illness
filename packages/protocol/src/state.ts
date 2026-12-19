@@ -127,5 +127,7 @@ export const AgentState = z.object({
   champSelect: ChampSelect.nullable(),
   // agents that predate the lobby leave it out
   lobby: Lobby.nullable().default(null),
+  // only set in the snapshot sent when a phone connects: how long the queue has already run, so a phone that was away keeps the timer
+  queueSeconds: z.number().int().nonnegative().nullable().default(null),
 });
 export type AgentState = z.infer<typeof AgentState>;

@@ -99,6 +99,12 @@ export class CommandHandler {
         await api.acceptReadyCheck();
         return { ok: true };
       }
+      case "decline": {
+        const fresh = translateReadyCheck(await api.getReadyCheck());
+        if (!fresh || fresh.state !== "inProgress" || fresh.playerResponse !== "none") return fail("notReadyCheck");
+        await api.declineReadyCheck();
+        return { ok: true };
+      }
       case "listQueues":
         return this.listQueues(api);
       case "createLobby": {

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 
-// Seconds since the component mounted. The agent does not send queue time, so the phone counts it itself.
-export function useElapsed(): number {
-  const [seconds, setSeconds] = useState(0);
+// Seconds since `startedAt` (phone clock); since mount when there is none.
+export function useElapsed(startedAt: number | null): number {
+  const [mounted] = useState(() => Date.now());
+  const start = startedAt ?? mounted;
+  const [seconds, setSeconds] = useState(() => Math.max(0, Math.floor((Date.now() - start) / 1000)));
   useEffect(() => {
-    const start = Date.now();
-    const id = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - start) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [start]);
   return seconds;
 }

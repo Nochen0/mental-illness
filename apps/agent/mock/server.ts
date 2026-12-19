@@ -449,6 +449,7 @@ export class MockLcu {
     if (key === `GET ${PHASE_URI}`) return json(this.phase);
     if (key === `GET ${READY_URI}`) return this.readyCheck ? json(this.readyCheck) : fail(404, "Not attached to a matchmaking queue.");
     if (key === `POST ${READY_URI}/accept`) return this.accept();
+    if (key === `POST ${READY_URI}/decline`) return this.decline();
     if (key === "GET /lol-game-queues/v1/queues") {
       if (!this.queuesReady) return fail(404, "Queues have not yet been received."); // assumed
       // availability values other than "Available" are assumed; custom and unlisted-by-the-phone queues are included on purpose
@@ -505,6 +506,14 @@ export class MockLcu {
   private accept(): Response {
     if (!this.readyCheck || this.readyCheck.playerResponse !== "None") return fail(500, "Not in a ready check"); // assumed
     this.readyCheck.playerResponse = "Accepted";
+    this.emit(READY_URI, "Update", { ...this.readyCheck });
+    this.notify();
+    return empty();
+  }
+
+  private decline(): Response {
+    if (!this.readyCheck || this.readyCheck.playerResponse !== "None") return fail(500, "Not in a ready check"); // assumed
+    this.readyCheck.playerResponse = "Declined";
     this.emit(READY_URI, "Update", { ...this.readyCheck });
     this.notify();
     return empty();

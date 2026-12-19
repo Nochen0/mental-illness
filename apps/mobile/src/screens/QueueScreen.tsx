@@ -11,7 +11,8 @@ import { colors } from "../theme/tokens";
 export function QueueScreen() {
   const queueId = useSessionSelector((s) => s.state.queueId);
   const lobby = useSessionSelector((s) => s.state.lobby);
-  const elapsed = useElapsed();
+  const queueStartedAt = useSessionSelector((s) => s.queueStartedAt);
+  const elapsed = useElapsed(queueStartedAt);
   const { run, pending, error } = useQueueCommand("cancelQueue");
   const subtitle = lobby ? lobbyTitle(lobby) : queueId === null ? "Searching for a match" : queueName(queueId);
   return (

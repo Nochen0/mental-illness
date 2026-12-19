@@ -1,4 +1,4 @@
-import { CREATABLE_QUEUES } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, type QueueGroup } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
 
 export type Focus =
@@ -193,3 +193,17 @@ export function pickRole(current: RolePair, slot: 0 | 1, role: string): RolePair
 
 export const ROLES = ["top", "jungle", "middle", "bottom", "utility", "fill"] as const;
 export const PRIMARY_ROLES = ROLES.filter((r) => r !== "fill");
+
+const QUEUE_GROUPS: readonly { group: QueueGroup; title: string }[] = [
+  { group: "sr", title: "Summoner's Rift" },
+  { group: "aram", title: "ARAM" },
+  { group: "arena", title: "Arena" },
+];
+
+// The creatable modes the client has enabled, in sections; a section with nothing enabled is left out.
+export function queueSections(enabled: readonly number[]): { title: string; queues: { queueId: number; name: string }[] }[] {
+  return QUEUE_GROUPS.map(({ group, title }) => ({
+    title,
+    queues: CREATABLE_QUEUES.filter((q) => q.group === group && enabled.includes(q.queueId)).map(({ queueId, name }) => ({ queueId, name })),
+  })).filter((section) => section.queues.length > 0);
+}

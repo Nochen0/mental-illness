@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -198,5 +198,23 @@ describe("pickRole", () => {
   test("the primary menu has no fill, the secondary has", () => {
     expect(PRIMARY_ROLES).not.toContain("fill");
     expect(ROLES).toContain("fill");
+  });
+});
+
+describe("queueSections", () => {
+  const all = CREATABLE_QUEUES.map((q) => q.queueId);
+  test("groups into Summoner's Rift, ARAM and Arena", () => {
+    expect(queueSections(all).map((s) => [s.title, s.queues.map((q) => q.queueId)])).toEqual([
+      ["Summoner's Rift", [420, 440, 400]],
+      ["ARAM", [450, 2400]],
+      ["Arena", [1750]],
+    ]);
+  });
+  test("leaves out modes that are not enabled, and sections left empty", () => {
+    expect(queueSections([420, 2400]).map((s) => [s.title, s.queues.map((q) => q.queueId)])).toEqual([
+      ["Summoner's Rift", [420]],
+      ["ARAM", [2400]],
+    ]);
+    expect(queueSections([])).toEqual([]);
   });
 });

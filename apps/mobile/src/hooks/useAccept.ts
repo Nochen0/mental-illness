@@ -17,5 +17,12 @@ export function useAccept() {
     setPending(false);
     if (!result.ok) setError(MESSAGES[result.error] ?? "Couldn't accept. Try again.");
   };
-  return { accept, pending, error };
+  const decline = async () => {
+    setPending(true);
+    setError(null);
+    const result = await session.command({ name: "decline" });
+    setPending(false);
+    if (!result.ok) setError(MESSAGES[result.error] ?? "Couldn't decline. Try again.");
+  };
+  return { accept, decline, pending, error };
 }

@@ -8,6 +8,7 @@ export const initialState: AgentState = {
   readyCheck: null,
   champSelect: null,
   lobby: null,
+  queueSeconds: null,
 };
 
 function onChampSelect(state: AgentState, update: (cs: SupportedChampSelect) => SupportedChampSelect): AgentState {

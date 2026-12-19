@@ -295,7 +295,7 @@ describe("the lobby", () => {
     const reply = await phone.command({ name: "listQueues" });
     expect(reply).toMatchObject({ ok: true, data: { kind: "queues" } });
     const ids = reply.data?.kind === "queues" ? reply.data.queueIds : [];
-    expect(ids).toEqual([420, 440, 400, 450, 1750, 2400]);
+    expect(ids).toEqual([420, 440, 400, 450, 2400, 1750]);
     h.mock.disabledQueues.add(2400);
     h.mock.disabledQueues.add(450);
     const fewer = await phone.command({ name: "listQueues" });
@@ -306,6 +306,6 @@ describe("the lobby", () => {
     const { phone } = await h.pairedPhone();
     h.mock.queuesReady = false;
     const reply = await phone.command({ name: "listQueues" });
-    expect(reply.data).toEqual({ kind: "queues", queueIds: [420, 440, 400, 450, 1750, 2400] });
+    expect(reply.data).toEqual({ kind: "queues", queueIds: [420, 440, 400, 450, 2400, 1750] });
   });
 });

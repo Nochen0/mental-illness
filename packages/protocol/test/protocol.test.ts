@@ -75,6 +75,7 @@ describe("server messages", () => {
     readyCheck: null,
     champSelect: null,
     lobby: null,
+    queueSeconds: null,
   };
 
   test("a state from an agent that predates the lobby parses with no lobby", () => {

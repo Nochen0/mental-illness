@@ -36,6 +36,7 @@ export class LcuApi {
     this.read(`${PERKS}/recommended-pages/champion/${championId}/position/${encodeURIComponent(position)}/map/${mapId}`);
 
   acceptReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/accept");
+  declineReadyCheck = () => this.write("POST", "/lol-matchmaking/v1/ready-check/decline");
 
   // also what the client does to change the mode of the lobby you are in
   createLobby = (queueId: number) => this.write("POST", LOBBY, { queueId });
