@@ -1,3 +1,4 @@
+import { READY_CHECK_SECONDS } from "@mental-illness/protocol";
 import { CREATABLE_QUEUES, type QueueGroup } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
 
@@ -187,7 +188,7 @@ export function startBlocker(lobby: Lobby): string | null {
 }
 
 // Assumption: the ready check runs 12 seconds. The agent only tells us how many have elapsed.
-export const READY_CHECK_SECONDS = 12;
+export { READY_CHECK_SECONDS };
 export const readyCheckLeft = (secondsElapsed: number): number => Math.max(0, READY_CHECK_SECONDS - Math.floor(secondsElapsed));
 
 // The first real-client run showed every phase's countdown a second ahead of the League client's, so the display is

@@ -1,6 +1,6 @@
 # mental-illness mobile
 
-The phone app: pair with the agent, accept the match, ban and pick. Expo (SDK 58), Android first.
+The phone app: pair with one or more PCs, create a lobby and queue, accept the match, then ban, pick, swap and set spells and runes. Expo (SDK 58), Android first. Tested on a real Android phone against the real League client.
 
 ## Run it
 
@@ -17,28 +17,32 @@ bun run start               # later runs: Metro for the installed dev client
 
 ## How it works
 
-- **No navigation stack.** `src/app/Router.tsx` picks the screen from the connection status and the agent's phase: pair, pair error, connecting, idle, queue, ready check, accepted, champ select. There is no router library.
+- **No navigation stack.** `src/app/Router.tsx` picks the screen from the connection status and the agent's phase: pair, pair error, connecting, idle, lobby, queue, ready check, champ select. There is no router library.
+- **Several PCs.** The phone can be paired with more than one agent. The PC sheet lists them with whether each is online, switches between them, adds one (scan or paste a code) and removes one.
 - **One connection.** `src/connection/session.ts` owns pairing, the stored credentials (OS keystore), the `PhoneClient` from `packages/protocol`, reconnect with backoff and the status the screens render from. Screens read slices of it with `useSessionSelector`, so a component only rerenders when its slice changes.
 - **Champion data** comes from Data Dragon at runtime (`src/champions`). Launch renders from a disk cache and never waits on the network; a background refresh swaps newer data in. An unknown champion id gets a placeholder and one throttled refresh. Nothing from Riot is committed.
 - **Role icons** are fetched at runtime from CommunityDragon (the client's own position icons).
-- **Zustand** is used for one thing: the splash behind the top of the screen, which champ select sets and the app shell draws.
+- **Zustand** holds the splash behind the top of the screen (set by champ select, drawn by the app shell) and this phone's own settings (`src/settings/localPrefs.ts`, saved to `local-prefs.json`).
+- **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on and match-found notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [root README](../../README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
+- **Lobby and queue.** From idle you can create a lobby for the modes the agent offers (Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem, Arena). In a lobby with positions you pick two roles; the leader starts the queue, anyone can cancel it, and the ready check can be accepted or declined (hold to decline).
+- **Champ select is draft only** (Normal Draft, Ranked Solo/Duo, Ranked Flex, Custom Draft). In any other mode, such as ARAM, queueing and accepting work from the phone, but champ select shows a "not supported" message and you pick on the PC. See the scope table in the [root README](../../README.md#scope-lobbies-vs-champ-select).
 - **Planning is its own phase** ("Declare intent"): tapping a champion hovers your pick. Once the ban phase starts, tapping is a ban hover instead. In the ban grid, champions a teammate is hovering carry that teammate's role icon, and are dimmed and not tappable when the queue forbids banning them.
 - **Draft bans are simultaneous**, so the top splash only ever follows your own ban hover (greyed out). Picks are one at a time, so it follows whoever is picking.
 - **Themes:** one theme for now (black and red). Colours and sizes live in `src/theme/tokens.ts`.
+- **Swaps:** champion trades and pick-order swaps show as a banner you can accept or decline, and you can request one from a teammate's card.
+- **Summoner spells:** once your pick is locked the loadout panel shows your two spells; tapping a slot opens a menu above it. The nine Summoner's Rift spells are a fixed list in the app (only the icon URL uses the current game version). Choosing the spell in the other slot swaps them. Slots are labelled with the keys bound in the client when the agent can read them.
+- **Runes:** one select lists the client's recommended pages for your champion and role, then your own pages.
+  - Selecting **your own page** makes it current in the client. Edits to it stay on the phone until you save.
+  - Selecting a **recommended page**, and every edit to it, is applied at once to a separate page called **`Mobile`** that the agent creates and reuses, so your own pages are never overwritten. The `Mobile` page itself is not listed.
+  - If your pages are full and there is no `Mobile` page yet, the app asks you to delete one in the client.
 - **Skins:** splash and portrait URLs take a skin number that is always 0 today, so skin support can slot in later.
 
-`design/preview.html` is the interactive design mock the screens were built from. Open it in a browser (it loads art and fonts live).
+`design/preview.html` (with `runes-preview.html` and `spells-preview.html`) are the interactive design mocks the screens were built from. Open it in a browser (it loads art and fonts live).
 
-## What is not verified
+## Notes
 
-Everything here has only run against the mock agent, as a bundle, and in unit tests. Not seen on a device or real client:
-
-- Camera QR scanning, secure storage, and the cleartext `ws://` connection on a real phone.
-- Greyed-out ban splash: it uses `mixBlendMode: "saturation"` over the image. If that doesn't render on a device it needs another approach.
-- `expo-image` tinting the remote SVG role icons.
-- The ready check length (12 seconds) is assumed; the agent only sends the elapsed seconds.
+- The ready check length (12 seconds, `READY_CHECK_SECONDS` in the protocol package) is the client's; the agent only sends the elapsed seconds. The "Auto-accepting in Ns" line on the ready check is counted on that same elapsed value, never the phone's clock.
+- Turning match-found notifications off also dismisses one that's already showing. With auto-accept on, the notification says it's accepting and has no Accept button.
 - Queue time is counted by the phone from when the queue screen appears; the agent doesn't send it.
-- Telling the ban phase from the pick phase: the agent only sends who is active, not the action type. Picks come in simultaneous pairs, so the app calls it the ban phase while the queue has bans and either both teams are still active or no enemy ban has been revealed. A team that skips every ban could be mislabelled until picks start; this is untested against the real client.
-- **Summoner spells:** once your pick is locked the loadout panel shows your two spells; tapping a slot opens a menu above it. The nine Summoner's Rift spells are a fixed list in the app (their ids do not change; only the icon URL uses the current game version). Choosing the spell that is in the other slot swaps them; that is how the client behaves as far as we know, not something we have seen. The `setSpells` write has only run against the mock.
-- **Spell key labels:** the agent reads the key bound to each slot from `GET /lol-game-settings/v1/input-settings`, looking for `evtCastAvatarSpell1` and `evtCastAvatarSpell2`. That payload has never been recorded; the names are from memory. When the agent cannot find them the app shows no key labels at all, never a guess.
+- The agent sends who is active, not the action type, so the app tells the ban phase from the pick phase itself: it is the ban phase while the queue has bans and either both teams are still active or no enemy ban has been revealed.
 - Teammate ban hovers are not shown (bans are simultaneous and the agent only forwards completed ones). Enemy hovers are never visible in the client.

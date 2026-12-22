@@ -1,10 +1,12 @@
 import { hostname } from "node:os";
 import {
   encodeServerMessage,
+  MIN_PROTOCOL_VERSION,
   PAIR_PATH,
   PairRequest,
   parseClientMessage,
   PROTOCOL_VERSION,
+  V2_EVENTS,
   type PairResponse,
   type ServerMessage,
 } from "@mental-illness/protocol";
@@ -22,6 +24,7 @@ const MAX_PAIR_BODY_BYTES = 4096;
 type SocketData = {
   ip: string;
   deviceId: string | null;
+  protocol: number;
   seq: number;
   timer: ReturnType<typeof setTimeout> | null;
   unsubscribe: (() => void) | null;
@@ -59,7 +62,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
     send(ws, { type: "state", seq: ws.data.seq, state: { ...store.current, queueSeconds: store.queueSeconds() } });
 
   async function authenticate(ws: Bun.ServerWebSocket<SocketData>, message: { protocol: number; deviceId: string; token: string }) {
-    if (message.protocol !== PROTOCOL_VERSION) {
+    if (message.protocol < MIN_PROTOCOL_VERSION || message.protocol > PROTOCOL_VERSION) {
       send(ws, { type: "authResult", ok: false, reason: "badVersion", protocol: PROTOCOL_VERSION });
       ws.close(1008, "bad version");
       return;
@@ -72,6 +75,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
     }
     clearAuthTimer(ws);
     ws.data.deviceId = message.deviceId;
+    ws.data.protocol = message.protocol;
     send(ws, { type: "authResult", ok: true, protocol: PROTOCOL_VERSION });
     // the client may have changed while nobody watched: re-read it, then snapshot and subscribe in the same tick
     await opts.resyncLcu().catch(() => {});
@@ -80,6 +84,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
     sendSnapshot(ws);
     ws.data.unsubscribe = store.subscribe((events) => {
       for (const event of events) {
+        if (ws.data.protocol < 2 && V2_EVENTS.has(event.name)) continue;
         ws.data.seq += 1;
         send(ws, { type: "event", seq: ws.data.seq, event });
       }
@@ -118,7 +123,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
       const ip = srv.requestIP(req)?.address ?? "unknown";
       const url = new URL(req.url);
       if (req.method === "POST" && url.pathname === PAIR_PATH) return handlePair(req, ip);
-      if (url.pathname === "/" && srv.upgrade(req, { data: { ip, deviceId: null, seq: 0, timer: null, unsubscribe: null } })) return;
+      if (url.pathname === "/" && srv.upgrade(req, { data: { ip, deviceId: null, protocol: PROTOCOL_VERSION, seq: 0, timer: null, unsubscribe: null } })) return;
       return new Response("not found", { status: 404 });
     },
     websocket: {

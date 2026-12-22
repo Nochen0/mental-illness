@@ -1,9 +1,11 @@
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
+import { AutoAccepter } from "./autoAccept";
 import type { SocketHooks } from "./lcu/socket";
 import { CommandHandler } from "./commands";
 import { loadOrCreateControlToken } from "./config/controlToken";
 import { DeviceStore } from "./config/devices";
+import { PrefsStore } from "./config/prefs";
 import type { Settings } from "./config/settings";
 import { startControlApi } from "./controlApi";
 import { LcuConnection } from "./lcu/connection";
@@ -53,7 +55,20 @@ export async function createAgent(opts: AgentOptions) {
     retryMs: opts.retryMs,
     hooks: opts.hooks,
   });
-  const commands = new CommandHandler(conn, store, logs);
+  const prefs = await PrefsStore.open(join(opts.configDir, "prefs.json"), logs);
+  store.update({ prefs: prefs.current });
+  prefs.onChange((next) => store.update({ prefs: next }));
+  devices.onRevoked(() => {
+    if (devices.count === 0) void prefs.reset();
+  });
+  const commands = new CommandHandler(conn, store, logs, prefs);
+  const autoAccept = new AutoAccepter({
+    store,
+    prefs: () => prefs.current,
+    onPrefsChange: (listener) => prefs.onChange(listener),
+    accept: () => commands.run({ name: "accept" }),
+    logger: logs,
+  });
   const token = await loadOrCreateControlToken(opts.configDir);
   let phonePort = 0;
   let control: ReturnType<typeof startControlApi>;
@@ -104,10 +119,12 @@ export async function createAgent(opts: AgentOptions) {
   }
 
   conn.start();
+  autoAccept.start();
   return {
     store,
     conn,
     devices,
+    prefs,
     pairing,
     logs,
     controlToken: token,
@@ -119,6 +136,7 @@ export async function createAgent(opts: AgentOptions) {
       return { ...pairingInfo(secret), expiresAt };
     },
     async stop() {
+      autoAccept.stop();
       phone.stop();
       control.stop();
       await conn.stop();

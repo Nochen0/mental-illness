@@ -33,8 +33,8 @@ export class AgentStore {
     for (const listener of this.listeners) listener(events, next);
   }
 
-  // used when the client goes away: nothing we knew about it is still true
+  // used when the client goes away: nothing we knew about it is still true; the PC's prefs are not about the client
   reset(): void {
-    this.update({ ...initialState });
+    this.update({ ...initialState, prefs: this.state.prefs });
   }
 }

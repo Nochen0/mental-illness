@@ -48,9 +48,14 @@ export function Router() {
     case "unpaired":
       return status.pairError ? <PairErrorScreen kind={status.pairError} /> : <PairScreen />;
     case "rejected":
-      return status.reason === "badVersion" ? (
-        <MessageScreen title="Update the app" body="This version of the app is too old for your PC's agent." />
-      ) : (
+      if (status.reason === "badVersion") {
+        return status.outdated === "agent" ? (
+          <MessageScreen title="Update the agent" body="The agent on your PC is too old for this version of the app." />
+        ) : (
+          <MessageScreen title="Update the app" body="This version of the app is too old for your PC's agent." />
+        );
+      }
+      return (
         <MessageScreen title="Phone removed" body="The agent no longer recognises this phone. Pair again to continue.">
           <Button label="Pair again" onPress={() => void rePair(status.kind === "rejected" ? activeId : null)} />
           <PcLink />

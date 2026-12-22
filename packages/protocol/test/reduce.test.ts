@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyEvent, initialState, type AgentState, type Player, type SupportedChampSelect } from "../src";
+import { AgentState, applyEvent, AUTO_ACCEPT_MAX_DELAY, autoAcceptTarget, initialState, PcPrefs, type Player, type SupportedChampSelect } from "../src";
 
 const player = (cellId: number, over: Partial<Player> = {}): Player => ({
   cellId,
@@ -92,5 +92,25 @@ describe("applyEvent", () => {
     const frozen = structuredClone(inSelect);
     applyEvent(inSelect, { name: "unavailable", championIds: [1, 2] });
     expect(inSelect).toEqual(frozen);
+  });
+});
+
+describe("prefs", () => {
+  test("prefs and autoAccept events", () => {
+    const prefs = { rev: 3, values: PcPrefs.parse({ autoAccept: { mode: "instant" } }) };
+    const s1 = applyEvent(initialState, { name: "prefs", prefs });
+    expect(s1.prefs).toEqual(prefs);
+    expect(applyEvent(s1, { name: "autoAccept", at: 2 }).autoAcceptAt).toBe(2);
+  });
+  test("older state without prefs still parses, and missing pref fields get defaults", () => {
+    const { prefs: _, autoAcceptAt: __, ...old } = initialState;
+    expect(AgentState.parse(old).prefs).toBeUndefined();
+    expect(PcPrefs.parse({})).toEqual({ autoAccept: { mode: "off", delaySeconds: 3, delayedAcknowledged: false } });
+  });
+  test("autoAcceptTarget is clamped and needs acknowledgement for delayed", () => {
+    expect(autoAcceptTarget({ mode: "off", delaySeconds: 3, delayedAcknowledged: true })).toBeNull();
+    expect(autoAcceptTarget({ mode: "instant", delaySeconds: 3, delayedAcknowledged: false })).toBe(0);
+    expect(autoAcceptTarget({ mode: "delayed", delaySeconds: 3, delayedAcknowledged: false })).toBeNull();
+    expect(autoAcceptTarget({ mode: "delayed", delaySeconds: 99, delayedAcknowledged: true })).toBe(AUTO_ACCEPT_MAX_DELAY);
   });
 });

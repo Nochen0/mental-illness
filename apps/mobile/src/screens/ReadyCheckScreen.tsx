@@ -11,10 +11,17 @@ import { colors, fonts } from "../theme/tokens";
 
 const SIZE = 190;
 
+// counted on the same agent-reported timer as the ring, never the phone's clock
+const autoAcceptLabel = (at: number, elapsed: number): string => {
+  const wait = Math.ceil(at - elapsed);
+  return wait > 0 ? `Auto-accepting in ${wait}s` : "Auto-accepting…";
+};
+
 export function ReadyCheckScreen() {
   const elapsed = useSessionSelector((s) => s.state.readyCheck?.secondsElapsed ?? 0);
   const canAccept = useSessionSelector((s) => s.state.readyCheck?.canAccept ?? false);
   const response = useSessionSelector((s) => s.state.readyCheck?.playerResponse);
+  const autoAcceptAt = useSessionSelector((s) => s.state.autoAcceptAt);
   const { accept, decline, pending, error } = useAccept();
   const accepted = response === "accepted";
   const declined = response === "declined";
@@ -44,6 +51,7 @@ export function ReadyCheckScreen() {
           </Animated.View>
         </View>
         <AppText variant="dim">{declined ? "Back to the lobby" : accepted ? "Waiting for the others" : `${left} seconds left`}</AppText>
+        {autoAcceptAt !== null && !answered ? <AppText variant="label">{autoAcceptLabel(autoAcceptAt, elapsed)}</AppText> : null}
       </View>
       <View style={[styles.footer, answered && styles.hidden]}>
         {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}

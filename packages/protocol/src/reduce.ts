@@ -9,6 +9,7 @@ export const initialState: AgentState = {
   champSelect: null,
   lobby: null,
   queueSeconds: null,
+  autoAcceptAt: null,
 };
 
 function onChampSelect(state: AgentState, update: (cs: SupportedChampSelect) => SupportedChampSelect): AgentState {
@@ -52,5 +53,9 @@ export function applyEvent(state: AgentState, event: StateEvent): AgentState {
       return onChampSelect(state, (cs) => ({ ...cs, trades: event.trades, pickOrderSwaps: event.pickOrderSwaps }));
     case "unavailable":
       return onChampSelect(state, (cs) => ({ ...cs, unavailableChampionIds: event.championIds }));
+    case "prefs":
+      return { ...state, prefs: event.prefs };
+    case "autoAccept":
+      return { ...state, autoAcceptAt: event.at };
   }
 }

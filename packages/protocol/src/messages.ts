@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { StateEvent } from "./events";
+import { PcPrefs, PcPrefsState } from "./prefs";
 import { AgentState, PROTOCOL_VERSION } from "./state";
 
 export const PAIR_PATH = "/pair";
@@ -93,6 +94,8 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("listRecommendedRunes") }),
   // puts a page on the agent's own scratch page and selects it, leaving the player's saved pages alone
   z.object({ name: z.literal("setScratchRunePage"), page: RunePageInput }),
+  // replaces the PC's prefs; refused with staleRev unless baseRev is the agent's current rev
+  z.object({ name: z.literal("setPrefs"), baseRev: z.number().int().nonnegative(), values: PcPrefs }),
 ]);
 export type Command = z.infer<typeof Command>;
 
@@ -126,6 +129,7 @@ export const CommandErrorCode = z.enum([
   "championUnavailable",
   "swapUnavailable",
   "runePagesFull",
+  "staleRev",
 ]);
 export type CommandErrorCode = z.infer<typeof CommandErrorCode>;
 
@@ -148,6 +152,7 @@ export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("recommendedRunes"), pages: z.array(RecommendedRunePage) }),
   // the keys bound to the two summoner spell slots, null where the client did not say
   z.object({ kind: z.literal("spellKeys"), keys: z.tuple([z.string().nullable(), z.string().nullable()]) }),
+  z.object({ kind: z.literal("prefs"), prefs: PcPrefsState }),
 ]);
 export type CommandData = z.infer<typeof CommandData>;
 

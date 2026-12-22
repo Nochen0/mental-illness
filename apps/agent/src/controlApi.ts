@@ -51,6 +51,7 @@ export function startControlApi(opts: ControlApiOptions) {
         addresses: lanAddresses(networkInterfaces()),
         pairing: pairing.status,
         deviceCount: devices.count,
+        autoAccept: s.prefs?.values.autoAccept.mode ?? "off",
       });
     }
     if (method === "POST" && pathname === "/pairing") return json(pairingBody());

@@ -6,7 +6,7 @@ mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opi
 
 ## What it is
 
-A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to see the lobby, create a lobby, start and cancel the queue, accept the match, ban, pick, and change summoner spells and runes during champ select.
+A small agent runs on the Windows PC where League is installed. It talks to the League client's local API (the LCU), and your phone connects to the agent over your local network to see the lobby, create a lobby, pick your roles, start and cancel the queue, accept or decline the match, and in champ select declare intent, ban, pick, trade champions and pick order, and change summoner spells and runes. One phone can be paired with several PCs and switch between them.
 
 ```
 phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  League client (LCU)
@@ -14,13 +14,24 @@ phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  
                   Tauri shell (window, tray, autostart) talks to the agent's local control API
 ```
 
-Status: the agent is built and tested against a mock League client. The Expo mobile app is built and not yet run on a device. The Tauri desktop shell comes last.
+Status: the agent and the Android app are tested end to end against the real League client on Windows, and everything listed here works. The mock League client is still used for development on Linux and for the automated tests. The Tauri desktop shell is not built yet.
 
-## Scope: draft modes only
+## Scope: lobbies vs. champ select
 
-Only draft queues are supported for now: **420** ranked solo/duo, **440** ranked flex, **400** normal draft and **3110** draft custom games. Blind pick, ARAM and every other queue are reported to the phone as unsupported and are never acted on.
+Lobby and queue support is wider than champ select support.
 
-Only 420 was verified against a real recording. The others are assumed to use the same ban and pick layout.
+| | Lobby, roles, queue, ready check | Champ select (ban, pick, swaps, spells, runes) |
+|---|---|---|
+| **420** Ranked Solo/Duo | yes | yes |
+| **440** Ranked Flex | yes | yes |
+| **400** Normal Draft | yes | yes |
+| **3110** Custom Draft | joined from the client; starting a custom game is left to the client | yes |
+| **450** ARAM, **2400** ARAM Mayhem, **1750** Arena | yes | no |
+| Any other non-custom lobby (Normal Blind, Swiftplay, ...) | can't be created from the phone, but if you're in one you can queue and accept | no |
+
+- **Creating a lobby** (or changing its mode, as the party leader) is offered for the modes in `CREATABLE_QUEUES` (`packages/protocol/src/messages.ts`): Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem and Arena. The menu only shows the ones the client reports as available right now.
+- **Starting the queue** works in any non-custom lobby, for the party leader. Any member can cancel. Roles can be set in lobbies that have positions.
+- **Champ select** is only driven for the draft queues (400, 420, 440, 3110). In any other mode, for example ARAM, you can queue and accept from the phone, but once champ select starts the phone says the mode isn't supported and you pick on the PC. The agent never acts on an unsupported champ select.
 
 ## Repo layout
 
@@ -28,7 +39,7 @@ Only 420 was verified against a real recording. The others are assumed to use th
 |---|---|
 | `packages/protocol` | Shared message types, state, events and zod schemas (agent and phone) |
 | `apps/agent` | The agent: LCU translation layer, champ select logic, state diffing |
-| `apps/desktop` | Tauri shell (later) |
+| `apps/desktop` | Tauri shell (not started) |
 | `apps/mobile` | Expo app for Android (see [apps/mobile/README.md](apps/mobile/README.md)) |
 | `tools/lcu-probe` | Read-only recorder for studying the real client; see its README |
 
@@ -54,7 +65,7 @@ bun run mock /path/to/lockfile
 
 Point the agent's lockfile path at that file. The mock reuses a committed throwaway TLS key (`apps/agent/mock/tls`), which is safe because it only ever listens on loopback.
 
-The mock is built from what recordings showed. Where it had nothing to go on it guesses (see below), so passing against the mock does not prove the real client agrees.
+The mock is built from recordings of the real client and has been checked against it. It is a development and test tool; the real client is what the agent is tested against before a change ships.
 
 ### Running the agent
 
@@ -64,6 +75,8 @@ LOL_REMOTE_LOCKFILE=./.mock-lockfile bun run start    # against the mock; on Win
 ```
 
 With no paired phone the agent opens a five-minute pairing window at start and prints a QR code. The code carries `{v, url, secret}`; the phone POSTs the secret and a device name to `<url>/pair` and gets back a device id and token. The first WebSocket message must be `auth` within two seconds. Settings live in `config.json` in the config dir (`%APPDATA%\lol-remote` on Windows, `~/.config/lol-remote` on Linux, or `LOL_REMOTE_CONFIG_DIR`): `phonePort` (8765), `controlPort` (8766), `lockfilePath`, `publicUrl` (the address put in the QR instead of the guessed LAN one, e.g. a Tailscale address), `controlAllowedOrigins`.
+
+Settings changed from the phone (currently only auto-accept) are a separate file, `prefs.json`, in the same dir. They belong to the PC, not to a phone: any paired phone can change them, and every connected phone sees the change. Removing the last paired phone resets them to the defaults (auto-accept off). If the file can't be read, it's set aside and the defaults apply.
 
 The control API listens on 127.0.0.1 only and needs `Authorization: Bearer <token>` from the `control-token` file in the config dir (readable only by the current user). It also rejects any `Host` other than `127.0.0.1`/`localhost` and any browser `Origin` not in `controlAllowedOrigins`, so a web page cannot drive it. A future desktop UI that makes requests from a webview must have its origin added there. Endpoints: `GET /status`, `POST /pairing` (opens a window, returns the QR as SVG and ASCII plus candidate addresses), `DELETE /pairing`, `GET /devices`, `DELETE /devices/:id`, `POST /reset`, `GET /logs?tail=N`.
 
@@ -94,6 +107,24 @@ bun run build:agent      # dist/agent.exe, one file, no Bun install needed on th
 
 The phone connects, authenticates, and receives a full `state` snapshot, then small typed `event` messages. Each message carries a sequence number, and a gap means the phone sends `resync` to get a fresh snapshot. The agent derives events by diffing its own trimmed view of the client, and the same `applyEvent` reducer in `packages/protocol` is used by the agent's tests and the phone. On a recorded ranked draft the events came to about 17% of the size of resending snapshots.
 
+### Settings sync
+
+PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on, match-found notifications) never leave it.
+
+Protocol 2 added prefs and auto-accept. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse. A protocol 2 phone talking to a protocol 1 agent is told to update the agent.
+
+### Auto-accept
+
+Auto-accept runs on the agent, so it still works while the phone is locked or Android has paused the app. It has three modes:
+
+- **Off** (default).
+- **Instant**: accepts as soon as the ready check appears.
+- **Delayed**: experimental, and the phone only allows it after the user acknowledges a warning.
+
+A delayed accept is measured on the League client's own ready-check timer, re-anchored on every update. It fires when that timer reaches the chosen second, which is capped at 8 so at least 4 of the 12 seconds remain. The agent accepts through the normal `accept` path, which re-checks the ready check with the client first. It cancels if the player answers, the ready check ends, or the setting is turned off. The state's `autoAcceptAt` tells phones when it will fire, and every decision is logged.
+
+**Why delayed is not recommended:** Riot's servers enforce the deadline, and the agent only sees the client's copy of the timer. That copy counts in whole seconds, trails the server by network latency, and can stall when the PC is busy, so a timer can only promise "not before", never "exactly at". A late accept counts as a missed ready check: you're removed from queue, and repeated misses bring queue penalties. The cap lowers that risk but can't remove it.
+
 ## Security
 
 - The phone connects over plain `ws://`. **The device token is sent in plaintext on your network**, so use a network you trust, or put a tunnel such as Tailscale in front (the transport URL is configurable, no code change needed).
@@ -104,30 +135,29 @@ The phone connects, authenticates, and receives a full `state` snapshot, then sm
 
 The LCU API is undocumented and unsupported by Riot, and it can change on any patch. Riot has said that third-party tools using it should be registered with Riot, and its policy has restricted some uses in the past, so check the current policy yourself before relying on this. Use at your own risk.
 
-## Assumptions and things to revisit
+## How the agent uses the client
 
-These come from reading the client's behavior in recordings, not from documentation.
+All of this was worked out from recordings of the real client and has since been tested against it. The LCU is undocumented, so any of it can change with a patch.
 
-- **Verified queue:** only 420 has been recorded. 400, 440 and 3110 are assumed to match it.
-- **Bans:** the session's `bans` object stayed empty in a real draft, so bans are read from the actions. Enemy bans stay hidden until the reveal.
-- **Available champions:** the client's pickable and bannable lists did not exclude banned or picked champions, so availability is computed from the actions instead.
-- **Names:** in ranked solo only the local player's name was visible, every other player was `HIDDEN`. The phone gets `name: null` and labels those players itself. Enemy names are never sent. The anonymous labels the client shows (like Krug or Raptor) were not found in the data, and where they come from is unknown.
-- **Declaring intent is a hover on the pending pick action.** Recordings show teammates' `championPickIntent` changing during planning and a pending pick carrying the hovered champion, so the agent allows `hover` on a pending pick during planning and the ban phase. The write itself has not run against a real client. Bans and locks need the ban/pick phase: the client reports your ban as in progress during planning, but the agent refuses it there. **Verify on Windows.**
-- **Write calls are untested against the real client.** Hover, lock, ban, spell, rune and ready-check-accept requests only run against the mock so far. The mock guesses: the shape of error responses (it answers 404 or 500 with a generic body), a rune page cap of 3, that `PUT /lol-perks/v1/currentpage` takes the bare page id, and that creating a page needs the page fields plus `current: true`.
-- **Credential discovery:** the lockfile first, then the `LeagueClientUx.exe` command line through PowerShell (`wmic` is deprecated). Only an `https` lockfile is accepted. On Linux there is no command-line fallback.
-- **Reconnection:** a missing client is retried every 15 seconds and never ends the process. The lockfile is re-read on every retry, so a restarted client (new port and password) and a stale password (401) both recover on their own, within one retry interval. The first attempt is immediate, so starting the agent while the client is already open connects at once.
-- **Which events:** only the gameflow phase, the ready check, the lobby (`/lol-lobby/v2/lobby`) and the champ select session are watched, from the single `OnJsonApiEvent` subscription. The client publishes the session on two URIs, and only `/lol-champ-select/v1/session` is used. The queue ID comes from that session, so it's null outside champ select.
-- **Free champions:** the owned list counts free-to-play champions as available. Unverified.
-- **Bannable champions:** the agent derives them as every champion in the game (`/lol-champ-select/v1/all-grid-champions`) minus completed bans and picks. Champions teammates are hovering stay in the list: the phone dims them when the session says banning them is not allowed (`disallowBanningTeammateHoveredChampions`), and the ban command refuses them. If the grid is unavailable the command fails; it never falls back to the owned list, because you can only pick owned champions but may ban any. **The grid's payload shape is unverified; the mock's version is a guess.**
-- **Commands run one at a time**, and accepting re-reads the ready check from the client first. Starting the queue re-reads the lobby the same way; it works in any non-custom lobby (not only draft) and only for the party leader; any member can cancel the queue. Fill is only accepted as a second role. A lobby can be created (or its mode changed by the leader) for the modes in `CREATABLE_QUEUES` (`POST /lol-lobby/v2/lobby` with a `queueId`; a real client accepted the request shape). The menu only offers the modes the client reports as `Available` on `GET /lol-game-queues/v1/queues`; that answer's shape was never recorded, so when it can't be read every curated mode is offered and the agent logs a `queues` line with what it got. Starting a custom game is left to the League client. The start and cancel calls (`POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`) are not yet checked against a real client.
+- **Credentials:** the lockfile first, then the `LeagueClientUx.exe` command line through PowerShell (`wmic` is deprecated). Only an `https` lockfile is accepted. On Linux there is no command-line fallback.
+- **Reconnection:** a missing client is retried every 15 seconds and never ends the process. The lockfile is re-read on every retry, so a restarted client (new port and password) and a stale password (401) both recover on their own. The first attempt is immediate.
+- **Events:** only the gameflow phase, the ready check, the lobby (`/lol-lobby/v2/lobby`) and the champ select session (`/lol-champ-select/v1/session`) are watched, from the single `OnJsonApiEvent` subscription. The queue id in champ select comes from the session.
+- **Commands run one at a time**, so two phones (or a double tap) cannot interleave their calls. Accepting re-reads the ready check first, and starting the queue or setting roles re-reads the lobby first. Fill is only accepted as a second role.
+- **Lobbies:** created with `POST /lol-lobby/v2/lobby` and a `queueId`. The mode menu is filtered by `GET /lol-game-queues/v1/queues`; if that can't be read, every curated mode is offered and the client has the last word. The queue is started and cancelled with `POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`.
+- **Bans:** the session's `bans` object stays empty in draft, so bans are read from the actions. Enemy bans stay hidden until the reveal.
+- **Available champions** are computed from the actions, because the client's pickable and bannable lists don't exclude banned or picked champions. Bannable champions are every champion in the game (`/lol-champ-select/v1/all-grid-champions`) minus completed bans and picks; you can only pick owned (or free) champions but may ban any. Champions a teammate is hovering stay in the list, and are refused when the session sets `disallowBanningTeammateHoveredChampions`.
+- **Declaring intent** is a hover on your pending pick action, allowed during planning and the ban phase. Bans and locks need their own phase.
+- **Names:** in ranked, other players' names are `HIDDEN`. The phone gets `name: null` and labels those players itself. Enemy names are never sent.
+- **Swaps:** champion trades and pick-order swaps come from the session's `trades` and `pickOrderSwaps` as `available`/`sent`/`received`/`busy`/`invalid`, and the phone can request, cancel, accept and decline through `POST /lol-champ-select/v1/session/{champion-swaps|pick-order-swaps}/{id}/{op}`. The client keeps a pick-order swap `AVAILABLE` for teammates who already locked in, so the phone also checks `pickLocked`. Position swaps are not supported.
+- **Summoner spells** are set with the session's `my-selection`. The key labels on the spell slots come from `GET /lol-game-settings/v1/input-settings`; if they can't be read the phone shows no labels rather than a guess.
+- **Runes, and the "Mobile" page:** the phone lists the client's recommended pages for your champion and role (`/lol-perks/v1/recommended-pages/...`, Summoner's Rift) followed by your own pages.
+  - Picking one of **your own pages** just selects it (`PUT /lol-perks/v1/currentpage`). Edits to it stay on the phone until you press save, which updates that page.
+  - Picking a **recommended page**, and every edit to one, is written to a separate page named **`Mobile`** that the agent creates and then reuses, and that page is made current. Your own pages are never overwritten or deleted to apply a recommendation. The `Mobile` page is hidden from the list on the phone.
+  - If you're at the page cap and no `Mobile` page exists, the agent tries a temporary page; if the client refuses that too, the phone asks you to delete a page in the client.
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
-- **Credential fallback:** instead of `--app-port`/`--remoting-auth-token` flags, the agent reads the same values from the running client's command line when the lockfile is missing.
-- **Swaps:** champion trades and pick-order swaps are supported: the session's `trades` and `pickOrderSwaps` become `available`/`sent`/`received`/`busy`/`invalid`, and the phone can request, cancel, accept and decline through `POST /lol-champ-select/v1/session/{champion-swaps|pick-order-swaps}/{id}/{request|cancel|accept|decline}`. A real ranked solo/duo draft recorded `AVAILABLE`, `INVALID` and `BUSY` (a pair mid-swap; ids are reissued after one), and showed the client keeps a pick-order swap `AVAILABLE` for teammates who already locked in, so the phone also checks `pickLocked` and my own pick. `SENT` and `RECEIVED` and all four writes are still assumed (any unknown state is treated as `invalid`). The agent's `swap` guard and the phone both follow the client's own state rather than the phase. **Verify on Windows.** Position swaps are not supported.
 
-### Mobile app
-
-The mobile app has only run against the mock agent and as a bundle, never on a phone or against a real client. See [apps/mobile/README.md](apps/mobile/README.md) for what is unverified there. Skin support (choosing skins and showing skin splash art) is deliberately left for later.
+Skin support (choosing skins and showing skin splash art) is deliberately left for later.
 
 ## License
 

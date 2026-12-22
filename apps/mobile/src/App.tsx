@@ -2,7 +2,9 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { startMatchFoundAlerts } from "./alerts/matchFound";
 import { directory, session } from "./app/services";
+import { ScreenAwake } from "./settings/ScreenAwake";
 import { Shell } from "./Shell";
 import { colors } from "./theme/tokens";
 import { useAppFonts } from "./theme/useAppFonts";
@@ -13,10 +15,12 @@ export function App() {
   useEffect(() => {
     void session.start();
     void directory.start();
+    const stopAlerts = startMatchFoundAlerts(session);
     // Back in the foreground: don't wait for the retry timer.
     const sub = AppState.addEventListener("change", (state) => state === "active" && session.nudge());
     return () => {
       sub.remove();
+      void stopAlerts.then((stop) => stop());
       session.stop();
     };
   }, []);
@@ -25,6 +29,7 @@ export function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
+      <ScreenAwake />
       <Shell />
     </SafeAreaProvider>
   );

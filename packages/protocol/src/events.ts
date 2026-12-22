@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PcPrefsState } from "./prefs";
 import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase, Player, ReadyCheck, Swap } from "./state";
 
 export const StateEvent = z.discriminatedUnion("name", [
@@ -18,5 +19,10 @@ export const StateEvent = z.discriminatedUnion("name", [
   // full replacement of both swap lists: they hold at most four small entries each
   z.object({ name: z.literal("swaps"), trades: z.array(Swap), pickOrderSwaps: z.array(Swap) }),
   z.object({ name: z.literal("unavailable"), championIds: z.array(z.number().int()) }),
+  z.object({ name: z.literal("prefs"), prefs: PcPrefsState }),
+  z.object({ name: z.literal("autoAccept"), at: z.number().nullable() }),
 ]);
+
+// events a protocol 1 phone would fail to parse
+export const V2_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["prefs", "autoAccept"]);
 export type StateEvent = z.infer<typeof StateEvent>;

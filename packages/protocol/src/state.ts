@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { PcPrefsState } from "./prefs";
 
-export const PROTOCOL_VERSION = 1;
+// 2 added PC prefs and auto-accept; the agent still accepts 1
+export const PROTOCOL_VERSION = 2;
+export const MIN_PROTOCOL_VERSION = 1;
 
 export const Phase = z.enum([
   "None",
@@ -148,5 +151,9 @@ export const AgentState = z.object({
   lobby: Lobby.nullable().default(null),
   // only set in the snapshot sent when a phone connects: how long the queue has already run, so a phone that was away keeps the timer
   queueSeconds: z.number().int().nonnegative().nullable().default(null),
+  // absent from agents that predate settings sync
+  prefs: PcPrefsState.optional(),
+  // ready-check timer second at which the agent will accept by itself, null when it won't
+  autoAcceptAt: z.number().nullable().default(null),
 });
 export type AgentState = z.infer<typeof AgentState>;

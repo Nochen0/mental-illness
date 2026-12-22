@@ -7,6 +7,7 @@ import {
   type CommandErrorCode,
   type Credentials,
   initialState,
+  PROTOCOL_VERSION,
   type SocketFactory,
 } from "@mental-illness/protocol";
 
@@ -30,8 +31,9 @@ export type Status =
   | { kind: "connected" }
   // The PC is not answering; the session keeps retrying by itself.
   | { kind: "offline" }
-  // The agent said no: re-pair (badCredentials) or update the app (badVersion).
-  | { kind: "rejected"; reason: "badCredentials" | "badVersion" };
+  // The agent said no: re-pair (badCredentials) or update whichever side is older (badVersion).
+  | { kind: "rejected"; reason: "badCredentials" }
+  | { kind: "rejected"; reason: "badVersion"; outdated: "app" | "agent" };
 
 export type SessionSnapshot = { status: Status; state: AgentState; url: string | null; pcs: readonly PcEntry[]; activeId: string | null;
   // phone clock time the current queue began, null when not queueing
@@ -40,7 +42,7 @@ export type SessionSnapshot = { status: Status; state: AgentState; url: string |
 
 export type CommandOutcome =
   | { ok: true; data?: CommandData }
-  | { ok: false; error: CommandErrorCode | "notConnected" };
+  | { ok: false; error: CommandErrorCode | "notConnected"; data?: CommandData };
 
 const CONNECTED: Status = { kind: "connected" };
 
@@ -161,7 +163,7 @@ export class Session {
     if (!client || this.snapshot.status.kind !== "connected") return { ok: false, error: "notConnected" };
     const reply = await client.command(command);
     if (reply.ok) return { ok: true, data: reply.data };
-    return { ok: false, error: reply.error ?? "lcuError" };
+    return { ok: false, error: reply.error ?? "lcuError", data: reply.data };
   }
 
   private activePairing(): StoredPairing | null {
@@ -202,7 +204,12 @@ export class Session {
     const auth = client.authResult;
     if (auth && !auth.ok) {
       this.client = null;
-      this.set({ status: { kind: "rejected", reason: auth.reason === "badVersion" ? "badVersion" : "badCredentials" } });
+      this.set({
+        status:
+          auth.reason === "badVersion"
+            ? { kind: "rejected", reason: "badVersion", outdated: auth.protocol < PROTOCOL_VERSION ? "agent" : "app" }
+            : { kind: "rejected", reason: "badCredentials" },
+      });
       return;
     }
     if (client.closed) return this.goOffline();

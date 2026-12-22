@@ -200,4 +200,19 @@ describe("Session against the real agent", () => {
       await until(second, (s) => s.status.kind === "connected" && s.url === h2.wsUrl);
     });
   });
+
+  test("PC prefs come with the state and a write round-trips", async () => {
+    h = await startAgentHarness();
+    const session = newSession(memoryStore());
+    await session.start();
+    const { secret } = h.agent.openPairing().payload;
+    await session.pairWith(h.wsUrl, secret);
+    const snap = await until(session, (s) => s.status.kind === "connected" && s.state.prefs !== undefined);
+    const prefs = snap.state.prefs!;
+    const values = { autoAccept: { ...prefs.values.autoAccept, mode: "instant" as const } };
+    expect((await session.command({ name: "setPrefs", baseRev: prefs.rev, values })).ok).toBe(true);
+    await until(session, (s) => s.state.prefs?.values.autoAccept.mode === "instant");
+    const stale = await session.command({ name: "setPrefs", baseRev: prefs.rev, values });
+    expect(stale).toMatchObject({ ok: false, error: "staleRev", data: { kind: "prefs" } });
+  });
 });

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useChampionData } from "../hooks/useChampionData";
 import { useSessionSelector } from "../hooks/useSessionSelector";
+import { SettingsSheet } from "../settings/SettingsSheet";
 import { colors, fonts, radius } from "../theme/tokens";
+import { GearIcon } from "./GearIcon";
 import { pcLabel, PcSheet } from "./PcSheet";
 
 export function ConnectionBar() {
@@ -11,7 +13,7 @@ export function ConnectionBar() {
   const pc = useSessionSelector((s) => s.pcs.find((p) => p.id === s.activeId));
   const inDraft = useSessionSelector((s) => s.state.phase === "ChampSelect");
   const { refreshing } = useChampionData();
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<"pcs" | "settings" | null>(null);
 
   let text = `Connected to ${pcLabel(pc)}`;
   let tone: "ok" | "warn" | "dim" = "ok";
@@ -24,21 +26,27 @@ export function ConnectionBar() {
 
   const dot = tone === "ok" ? colors.good : tone === "warn" ? colors.warn : colors.dim;
   return (
-    <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Your PCs" onPress={() => setSheet(true)} style={[styles.bar, tone === "warn" && styles.warnBar]}>
+    <View style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Your PCs" onPress={() => setSheet("pcs")} style={[styles.bar, tone === "warn" && styles.warnBar]}>
       <View style={[styles.dot, { backgroundColor: dot }]} />
       <Text style={[styles.text, tone === "warn" && { color: colors.warn }]} numberOfLines={1}>
         {text}
       </Text>
       {refreshing ? <Text style={styles.updating}>updating champions…</Text> : null}
     </Pressable>
-    <PcSheet visible={sheet} onClose={() => setSheet(false)} />
-    </>
+    <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={6} onPress={() => setSheet("settings")} style={styles.gear}>
+      <GearIcon color={colors.dim} />
+    </Pressable>
+    <PcSheet visible={sheet === "pcs"} onClose={() => setSheet(null)} />
+    <SettingsSheet visible={sheet === "settings"} onClose={() => setSheet(null)} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { marginHorizontal: 14, marginTop: 4, paddingVertical: 7, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: radius.rs, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "stretch", gap: 8, marginHorizontal: 14, marginTop: 4 },
+  gear: { width: 34, alignItems: "center", justifyContent: "center", backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: radius.rs },
+  bar: { flex: 1, paddingVertical: 7, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: radius.rs, overflow: "hidden" },
   warnBar: { borderColor: colors.warn },
   dot: { width: 7, height: 7, borderRadius: 4 },
   text: { fontFamily: fonts.mono, fontSize: 11.5, color: colors.dim, flexShrink: 1 },

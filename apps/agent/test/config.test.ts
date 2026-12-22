@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadOrCreateControlToken } from "../src/config/controlToken";
 import { DeviceStore } from "../src/config/devices";
+import { PrefsStore } from "../src/config/prefs";
 import { resolveConfigDir } from "../src/config/paths";
 import { loadSettings } from "../src/config/settings";
 import { FailureLimiter } from "../src/limiter";
@@ -72,6 +73,35 @@ describe("device store", () => {
     await writeFile(path, "garbage");
     const store = await DeviceStore.open(path, silentLogger);
     expect(store.count).toBe(0);
+  });
+});
+
+describe("prefs store", () => {
+  const instant = { autoAccept: { mode: "instant" as const, delaySeconds: 3, delayedAcknowledged: false } };
+  test("defaults, compare-and-set, survives reopen", async () => {
+    const path = join(await tmp(), "prefs.json");
+    const store = await PrefsStore.open(path, silentLogger);
+    expect(store.current).toMatchObject({ rev: 0, values: { autoAccept: { mode: "off" } } });
+    expect(await store.set(0, instant)).toMatchObject({ ok: true, prefs: { rev: 1 } });
+    expect(await store.set(0, instant)).toMatchObject({ ok: false, error: "staleRev", prefs: { rev: 1 } });
+    expect((await PrefsStore.open(path, silentLogger)).current).toEqual(store.current);
+  });
+  test("refuses out-of-range and unacknowledged delayed values", async () => {
+    const store = await PrefsStore.open(join(await tmp(), "prefs.json"), silentLogger);
+    expect(await store.set(0, { autoAccept: { mode: "delayed", delaySeconds: 30, delayedAcknowledged: true } })).toMatchObject({ ok: false, error: "invalid" });
+    expect(await store.set(0, { autoAccept: { mode: "delayed", delaySeconds: 3, delayedAcknowledged: false } })).toMatchObject({ ok: false, error: "invalid" });
+    expect(store.current.rev).toBe(0);
+  });
+  test("a corrupt file means auto-accept is off", async () => {
+    const path = join(await tmp(), "prefs.json");
+    await writeFile(path, "garbage");
+    expect((await PrefsStore.open(path, silentLogger)).current.values.autoAccept.mode).toBe("off");
+  });
+  test("reset goes back to defaults with a new rev", async () => {
+    const store = await PrefsStore.open(join(await tmp(), "prefs.json"), silentLogger);
+    await store.set(0, instant);
+    await store.reset();
+    expect(store.current).toMatchObject({ rev: 2, values: { autoAccept: { mode: "off" } } });
   });
 });
 

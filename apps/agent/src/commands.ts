@@ -1,6 +1,7 @@
 import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type RunePageInput } from "@mental-illness/protocol";
 import { checkAction, checkSwap } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
+import type { PrefsStore } from "./config/prefs";
 import type { LcuApi } from "./lcu/api";
 import type { LcuConnection } from "./lcu/connection";
 import { LcuAuthError, LcuHttpError, LcuUnavailableError } from "./lcu/rest";
@@ -18,7 +19,8 @@ import {
 import type { Logger } from "./log";
 import type { AgentStore } from "./state/store";
 
-export type CommandResult = { ok: true; data?: CommandData } | { ok: false; error: CommandErrorCode };
+// a failed command may still carry data, e.g. the current prefs after a staleRev
+export type CommandResult = { ok: true; data?: CommandData } | { ok: false; error: CommandErrorCode; data?: CommandData };
 
 // the one page the agent writes recommended and edited runes to, so the player's own pages stay untouched
 export const SCRATCH_PAGE_NAME = "Mobile";
@@ -51,6 +53,7 @@ export class CommandHandler {
     private readonly conn: LcuConnection,
     private readonly store: AgentStore,
     private readonly logger: Logger,
+    private readonly prefs: PrefsStore | null = null,
   ) {}
 
   run(command: Command): Promise<CommandResult> {
@@ -60,8 +63,10 @@ export class CommandHandler {
   }
 
   private async execute(command: Command): Promise<CommandResult> {
-    const api = this.conn.api;
     this.logger.info("command start", { command });
+    // prefs belong to the PC, not the League client, so they stay editable while it is closed
+    if (command.name === "setPrefs") return this.setPrefs(command.baseRev, command.values);
+    const api = this.conn.api;
     if (!api) {
       this.logger.warn("command refused: no LCU connection", { command: command.name });
       return fail("lcuUnavailable");
@@ -78,6 +83,13 @@ export class CommandHandler {
     }
   }
 
+  private async setPrefs(baseRev: number, values: unknown): Promise<CommandResult> {
+    if (!this.prefs) return fail("invalid");
+    const result = await this.prefs.set(baseRev, values);
+    this.logger.info("command result", { command: "setPrefs", ok: result.ok, error: result.ok ? undefined : result.error });
+    return result.ok ? { ok: true, data: { kind: "prefs", prefs: result.prefs } } : { ok: false, error: result.error, data: { kind: "prefs", prefs: result.prefs } };
+  }
+
   private mapError(command: Command, err: unknown): CommandResult {
     if (err instanceof LcuAuthError) {
       this.conn.invalidate();
@@ -92,6 +104,8 @@ export class CommandHandler {
 
   private async dispatch(api: LcuApi, command: Command): Promise<CommandResult> {
     switch (command.name) {
+      case "setPrefs":
+        return this.setPrefs(command.baseRev, command.values);
       case "accept": {
         // the cached state may be stale by a second: ask the client again before pressing the button
         const fresh = translateReadyCheck(await api.getReadyCheck());
