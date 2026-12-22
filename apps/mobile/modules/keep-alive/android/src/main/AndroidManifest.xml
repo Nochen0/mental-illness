@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- Android 14 wants one of a fixed set of permissions for a connectedDevice service -->
+  <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+  <application>
+    <!-- not dataSync: Android 15 caps that type at six hours a day -->
+    <service
+      android:name="expo.modules.keepalive.KeepAliveService"
+      android:exported="false"
+      android:foregroundServiceType="connectedDevice" />
+  </application>
+</manifest>

@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
+import { startKeepAlive, stopKeepAlive } from "../../modules/keep-alive";
 import type { Session, SessionSnapshot } from "../connection/session";
 import { useLocalPrefs } from "../settings/localPrefs";
 
@@ -12,6 +13,10 @@ const awaitingAnswer = (s: SessionSnapshot): boolean => {
   const response = s.state.readyCheck?.playerResponse;
   return s.state.phase === "ReadyCheck" && response !== "accepted" && response !== "declined";
 };
+
+// champ select counts: a dodge goes straight back to the queue
+const canFindMatch = ({ status, state }: SessionSnapshot): boolean =>
+  status.kind === "connected" && ["Lobby", "Matchmaking", "ReadyCheck", "ChampSelect"].includes(state.phase);
 
 export async function startMatchFoundAlerts(session: Session): Promise<() => void> {
   await Notifications.setNotificationChannelAsync(CHANNEL, {
@@ -38,12 +43,21 @@ export async function startMatchFoundAlerts(session: Session): Promise<() => voi
 
   let askedPermission = false;
   let pending = false;
+  let keptAlive = false;
   const sync = () => {
     const snapshot = session.getSnapshot();
     const enabled = useLocalPrefs.getState().matchFoundAlerts;
     if (enabled && !askedPermission && snapshot.status.kind === "connected") {
       askedPermission = true;
       void Notifications.requestPermissionsAsync();
+    }
+    const keep = enabled && canFindMatch(snapshot);
+    if (keep !== keptAlive) {
+      if (keep) keptAlive = startKeepAlive("Background connection", "Connected to your PC", "So you're told when a match is found.");
+      else {
+        stopKeepAlive();
+        keptAlive = false;
+      }
     }
     const next = enabled && awaitingAnswer(snapshot);
     if (next === pending) return;
@@ -70,6 +84,7 @@ export async function startMatchFoundAlerts(session: Session): Promise<() => voi
     unsubscribe();
     unsubscribePrefs();
     response.remove();
+    stopKeepAlive();
     void Notifications.dismissNotificationAsync(NOTIFICATION);
   };
 }
