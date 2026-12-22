@@ -30,7 +30,6 @@ const RawPlayer = z.object({
   spell2Id: z.number().int().default(0),
   selectedSkinId: z.number().int().default(0),
   gameName: z.string().default(""),
-  tagLine: z.string().default(""),
   nameVisibilityType: z.string().default(""),
 });
 
@@ -177,7 +176,7 @@ const PHASES: Record<string, ChampSelectPhase> = {
 // assumption: only HIDDEN hides a name; in ranked solo every player but the local one was HIDDEN
 const playerName = (p: RawPlayerT): string | null => {
   if (p.nameVisibilityType === "HIDDEN" || p.gameName === "") return null;
-  return p.tagLine === "" ? p.gameName : `${p.gameName}#${p.tagLine}`;
+  return p.gameName;
 };
 
 // During the pick phase the client reports a hover on the player's in-progress pick action, not in championPickIntent.

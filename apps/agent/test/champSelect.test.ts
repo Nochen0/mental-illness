@@ -72,19 +72,14 @@ describe("bans and unavailable champions", () => {
 });
 
 describe("names", () => {
-  test("only the local player is named, as gameName#tagLine", () => {
+  test("only the local player is named, without the tag", () => {
     const cs = supported(rankedDraft({ local: 2 }));
-    expect(cs.myTeam.map((p) => p.name)).toEqual([null, null, "Me#EUW", null, null]);
+    expect(cs.myTeam.map((p) => p.name)).toEqual([null, null, "Me", null, null]);
   });
 
   test("enemy names are never sent, even when the client shows them", () => {
     const s = patchPlayer(rankedDraft(), 5, { nameVisibilityType: "UNHIDDEN", gameName: "Enemy", tagLine: "X" });
     expect(supported(s).theirTeam[0]?.name).toBeNull();
-  });
-
-  test("falls back to gameName without a tag", () => {
-    const s = patchPlayer(rankedDraft(), 2, { tagLine: "" });
-    expect(supported(s).myTeam[2]?.name).toBe("Me");
   });
 });
 
