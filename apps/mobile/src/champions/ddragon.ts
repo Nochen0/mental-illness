@@ -1,6 +1,7 @@
 export const DDRAGON = "https://ddragon.leagueoflegends.com";
 
-export type Champion = { id: number; name: string; icon: string; title: string };
+// `localIcon` is the copy of the icon saved on the phone, once there is one.
+export type Champion = { id: number; name: string; icon: string; title: string; localIcon?: string };
 export type ChampionData = { version: string; champions: Record<number, Champion> };
 
 type FetchLike = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
@@ -29,7 +30,7 @@ export function parseChampions(json: unknown): ChampionData | null {
 }
 
 export const championIconUrl = (version: string, champion: Champion) =>
-  `${DDRAGON}/cdn/${version}/img/champion/${champion.icon}`;
+  champion.localIcon ?? `${DDRAGON}/cdn/${version}/img/champion/${champion.icon}`;
 
 export async function fetchLatestVersion(fetchFn: FetchLike): Promise<string | null> {
   const res = await fetchFn(`${DDRAGON}/api/versions.json`);

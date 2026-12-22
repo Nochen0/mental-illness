@@ -1,30 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { fetchRuneTrees, perkIndex, type RuneTree } from "../runes/runes";
+import { useEffect, useMemo } from "react";
+import { directory } from "../app/services";
+import { perkIndex } from "../runes/runes";
 import { useChampionData } from "./useChampionData";
 
-const loads = new Map<string, Promise<RuneTree[] | null>>();
-
-// The rune trees of the current game version from Data Dragon, fetched once per version. Null until they arrive.
+// The rune trees, saved on the phone by the directory. Null until they have arrived once.
 export function useRuneTrees() {
-  const version = useChampionData().data?.version ?? null;
-  const [trees, setTrees] = useState<RuneTree[] | null>(null);
+  const { runes: trees, data } = useChampionData();
+  const version = data?.version ?? null;
 
+  // Opening the runes without any retries a fetch that failed earlier.
   useEffect(() => {
-    if (!version) return;
-    let alive = true;
-    let load = loads.get(version);
-    if (!load) {
-      load = fetchRuneTrees(fetch, version).catch(() => null);
-      loads.set(version, load);
-    }
-    void load.then((result) => {
-      if (!result) loads.delete(version);
-      if (alive) setTrees(result);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [version]);
+    if (!trees && version) void directory.refresh();
+  }, [trees, version]);
 
   const perks = useMemo(() => (trees ? perkIndex(trees) : null), [trees]);
   return { trees, perks };

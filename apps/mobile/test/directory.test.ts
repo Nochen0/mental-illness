@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ChampionDirectory, type CacheStorage } from "../src/champions/directory";
+import { ChampionDirectory, type CacheStorage, type IconStore } from "../src/champions/directory";
 import { championIconUrl, championSplashUrl, parseChampions, parseVersions } from "../src/champions/ddragon";
+import { CHECK_ICON, clientIconKey, roleIconUrl } from "../src/champSelect/clientIcons";
+import { runeImageUrl, SHARD_ROWS, shardImageUrl } from "../src/runes/runes";
+import { SPELLS, spellIconUrl } from "../src/spells/spells";
 
 const champJson = (version: string, entries: Array<[number, string]>) => ({
   type: "champion",
@@ -136,6 +139,94 @@ describe("ChampionDirectory", () => {
     const dir = new ChampionDirectory({ storage: memoryStorage(), fetch: net.fetch });
     await Promise.all([dir.refresh(), dir.refresh(), dir.refresh()]);
     expect(net.calls).toHaveLength(2);
+  });
+});
+
+function memoryIcons(initial: string[] = []) {
+  const files = new Set(initial);
+  const failing = new Set<string>();
+  const saved: string[] = [];
+  const store: IconStore = {
+    list: async () => [...files].map((name) => ({ name, uri: `file:///icons/${name}` })),
+    save: async (url, name) => {
+      if (failing.has(name)) throw new Error("download failed");
+      saved.push(url);
+      files.add(name);
+      return `file:///icons/${name}`;
+    },
+    remove: async (name) => void files.delete(name),
+  };
+  return { store, files, failing, saved };
+}
+
+describe("icons", () => {
+  const two: Array<[number, string]> = [[266, "Aatrox"], [103, "Ahri"]];
+  const cached = () => memoryStorage(JSON.stringify(champJson("1.0", two)));
+
+  test("every icon is saved, then served from the phone", async () => {
+    const icons = memoryIcons();
+    const net = fakeNet(["1.0"], {});
+    const dir = new ChampionDirectory({ storage: cached(), fetch: net.fetch, icons: icons.store });
+    await dir.start();
+    await dir.refresh();
+    expect([...icons.files]).toEqual(expect.arrayContaining(["1.0_Aatrox.png", "1.0_Ahri.png"]));
+    expect(dir.iconUrl(266)).toBe("file:///icons/1.0_Aatrox.png");
+  });
+
+  test("saved icons are used offline from the first render and not downloaded again", async () => {
+    const icons = memoryIcons(["1.0_Aatrox.png", "1.0_Ahri.png"]);
+    const net = fakeNet([], {});
+    net.setOffline(true);
+    const dir = new ChampionDirectory({ storage: cached(), fetch: net.fetch, icons: icons.store });
+    await dir.start();
+    expect(dir.iconUrl(103)).toBe("file:///icons/1.0_Ahri.png");
+    await dir.refresh();
+    expect(icons.saved.filter((url) => url.includes("/champion/"))).toEqual([]);
+  });
+
+  test("a new version replaces icons, keeping the old copy of any that fails", async () => {
+    const icons = memoryIcons(["1.0_Aatrox.png", "1.0_Ahri.png"]);
+    icons.failing.add("1.1_Ahri.png");
+    const net = fakeNet(["1.1"], { "1.1": champJson("1.1", two) });
+    const dir = new ChampionDirectory({ storage: cached(), fetch: net.fetch, icons: icons.store });
+    await dir.start();
+    await dir.refresh();
+    expect([...icons.files].filter((n) => /A(atrox|hri)/.test(n)).sort()).toEqual(["1.0_Ahri.png", "1.1_Aatrox.png"]);
+    expect(dir.iconUrl(266)).toBe("file:///icons/1.1_Aatrox.png");
+    expect(dir.iconUrl(103)).toBe("file:///icons/1.0_Ahri.png");
+
+    icons.failing.clear();
+    await dir.refresh();
+    expect(dir.iconUrl(103)).toBe("file:///icons/1.1_Ahri.png");
+    expect(icons.saved).toContain("https://ddragon.leagueoflegends.com/cdn/1.1/img/champion/Ahri.png");
+  });
+});
+
+describe("runes and spells", () => {
+  const perk = (id: number) => ({ id, name: `p${id}`, icon: `perk-images/Styles/${id}.png` });
+  const rawTree = (id: number) => ({ id, name: `t${id}`, icon: `perk-images/Styles/${id}.png`, slots: [1, 2, 3, 4].map((row) => ({ runes: [perk(id + row)] })) });
+
+  test("trees and their icons survive a restart with no network", async () => {
+    const storage = memoryStorage(JSON.stringify(champJson("1.0", [[266, "Aatrox"]])));
+    const runesStorage = memoryStorage();
+    const icons = memoryIcons();
+    const net = fakeNet(["1.0"], {});
+    const fetch = async (url: string) => (url.endsWith("runesReforged.json") ? { ok: true, json: async () => [rawTree(8000), rawTree(8100)] } : net.fetch(url));
+    const first = new ChampionDirectory({ storage, runesStorage, fetch, icons: icons.store });
+    await first.start();
+    await first.refresh();
+    expect(first.getSnapshot().runes![0]!.icon).toBe("file:///icons/1.0_perk-images-Styles-8000.png");
+
+    net.setOffline(true);
+    const second = new ChampionDirectory({ storage, runesStorage, fetch: net.fetch, icons: icons.store });
+    await second.start();
+    const { runes, icons: saved } = second.getSnapshot();
+    expect(runes![1]!.slots[0]![0]!.icon).toBe("file:///icons/1.0_perk-images-Styles-8101.png");
+    expect(runeImageUrl(runes![1]!.icon)).toBe(runes![1]!.icon);
+    expect(spellIconUrl("1.0", SPELLS[0]!, saved)).toBe("file:///icons/1.0_SummonerFlash.png");
+    expect(shardImageUrl(SHARD_ROWS[0]![0]!, saved)).toBe("file:///icons/1.0_StatModsAdaptiveForceIcon.png");
+    expect(saved[clientIconKey(roleIconUrl("jungle")!)]).toBe("file:///icons/1.0_position-jungle.svg");
+    expect(saved[clientIconKey(CHECK_ICON)]).toBe("file:///icons/1.0_check_mask.png");
   });
 });
 

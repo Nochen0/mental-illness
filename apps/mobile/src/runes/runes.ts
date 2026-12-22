@@ -35,8 +35,9 @@ export const TREE_COLORS: Record<number, string> = { 8100: "#e5383b", 8000: "#d9
 export const FALLBACK_TREE_COLOR = "#8d8d96";
 export const SHARD_RING = "#c8aa6e";
 
-export const runeImageUrl = (path: string): string => `${DDRAGON}/cdn/img/${path}`;
-export const shardImageUrl = (shard: Shard): string => runeImageUrl(`perk-images/StatMods/${shard.image}.png`);
+// A tree loaded from the phone already holds `file:` paths in place of Data Dragon's.
+export const runeImageUrl = (path: string): string => (path.startsWith("file:") ? path : `${DDRAGON}/cdn/img/${path}`);
+export const shardImageUrl = (shard: Shard, saved?: Readonly<Record<string, string>>): string => saved?.[`${shard.image}.png`] ?? runeImageUrl(`perk-images/StatMods/${shard.image}.png`);
 
 type FetchLike = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;

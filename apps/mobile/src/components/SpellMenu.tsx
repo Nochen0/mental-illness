@@ -13,6 +13,7 @@ type Props = {
   position: string;
   keyLabel: string | null;
   version: string | null;
+  icons: Readonly<Record<string, string>>;
   onChoose: (spellId: number) => void;
   onClose: () => void;
 };
@@ -24,7 +25,7 @@ const OPTION = (WIDTH - PADDING * 2 - GAP * 2) / 3;
 
 // A menu that opens upward from the spell row. It lives in a Modal because Android does not deliver touches to views
 // that sit outside their parent's bounds, and the menu is above the row.
-export function SpellMenu({ anchor, slot, slots, position, keyLabel, version, onChoose, onClose }: Props) {
+export function SpellMenu({ anchor, slot, slots, position, keyLabel, version, icons, onChoose, onClose }: Props) {
   const { width: windowWidth } = useWindowDimensions();
   const [height, setHeight] = useState<number | null>(null);
 
@@ -46,7 +47,7 @@ export function SpellMenu({ anchor, slot, slots, position, keyLabel, version, on
               <SpellOption
                 key={spell.id}
                 name={spell.name}
-                iconUrl={version ? spellIconUrl(version, spell) : null}
+                iconUrl={version ? spellIconUrl(version, spell, icons) : null}
                 size={OPTION}
                 current={slots[slot] === spell.id}
                 other={slots[1 - slot] === spell.id}

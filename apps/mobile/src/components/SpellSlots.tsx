@@ -13,7 +13,7 @@ const SLOT_NAMES = ["First summoner spell", "Second summoner spell"] as const;
 
 // My two summoner spells. Tapping one opens a menu above it with all the spells.
 export function SpellSlots() {
-  const { data } = useChampionData();
+  const { data, icons } = useChampionData();
   const keys = useSpellKeys();
   const { slots, locked, position, choose, error } = useSummonerSpells();
   const [note, setNote] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function SpellSlots() {
   const version = data?.version ?? null;
   const iconOf = (slot: 0 | 1) => {
     const spell = spellById(slots[slot]);
-    return version && spell ? spellIconUrl(version, spell) : null;
+    return version && spell ? spellIconUrl(version, spell, icons) : null;
   };
   const show = (slot: 0 | 1) => {
     if (locked === slot) {
@@ -55,6 +55,7 @@ export function SpellSlots() {
           position={position}
           keyLabel={keys[open.slot]}
           version={version}
+          icons={icons}
           onChoose={(spellId) => {
             choose(open.slot, spellId);
             setOpen(null);

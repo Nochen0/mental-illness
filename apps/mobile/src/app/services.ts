@@ -1,7 +1,8 @@
 import * as Device from "expo-device";
 import { ChampionDirectory } from "../champions/directory";
 import { Session } from "../connection/session";
-import { championFileCache, rolesFileCache } from "../storage/championFileCache";
+import { championFileCache, rolesFileCache, runesFileCache } from "../storage/championFileCache";
+import { iconStore } from "../storage/iconStore";
 import { secureCredentialStore } from "../storage/secureCredentialStore";
 
 // One session and one champion directory for the whole app.
@@ -13,5 +14,7 @@ export const session = new Session({
 export const directory = new ChampionDirectory({
   storage: championFileCache,
   rolesStorage: rolesFileCache,
+  runesStorage: runesFileCache,
+  icons: iconStore,
   fetch: (url) => fetch(url),
 });

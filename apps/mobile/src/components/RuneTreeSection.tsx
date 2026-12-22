@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useChampionData } from "../hooks/useChampionData";
 import { FALLBACK_TREE_COLOR, runeImageUrl, SECONDARY_END, PRIMARY_COUNT, SHARD_RING, SHARD_ROWS, shardImageUrl, TREE_COLORS, type RuneDraft, type RuneTree } from "../runes/runes";
 import { AppText } from "./AppText";
 import { RuneRow, RUNE_COLUMN } from "./RuneRow";
@@ -20,6 +21,7 @@ const colorOf = (id: number) => TREE_COLORS[id] ?? FALLBACK_TREE_COLOR;
 // One tree of a rune page in the client's layout: the tree's emblem and a row of trees to switch to, then the rows on a vertical
 // line. The primary tree shows its keystones and three minor rows; the secondary shows its minor rows and then the stat shards.
 export function RuneTreeSection({ role, tree, trees, draft, onTree, onPerk, onShard }: Props) {
+  const { icons } = useChampionData();
   const primary = role === "primary";
   const color = colorOf(tree.id);
   const choices = primary ? trees : trees.filter((t) => t.id !== draft.primaryStyleId);
@@ -67,7 +69,7 @@ export function RuneTreeSection({ role, tree, trees, draft, onTree, onPerk, onSh
         : SHARD_ROWS.map((row, i) => (
             <RuneRow key={`shard${i}`} color={color} lit columns={3} height={46} divider>
               {row.map((shard) => (
-                <RunePerk key={shard.id} uri={shardImageUrl(shard)} kind="shard" on={draft.perkIds[SECONDARY_END + i] === shard.id} ringColor={SHARD_RING} label={shard.name} onPress={() => onShard(i, shard.id)} />
+                <RunePerk key={shard.id} uri={shardImageUrl(shard, icons)} kind="shard" on={draft.perkIds[SECONDARY_END + i] === shard.id} ringColor={SHARD_RING} label={shard.name} onPress={() => onShard(i, shard.id)} />
               ))}
             </RuneRow>
           ))}

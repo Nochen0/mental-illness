@@ -30,7 +30,8 @@ export const canPick = (spellId: number, position: string): boolean => spellId !
 
 export const spellById = (id: number): Spell | undefined => SPELLS.find((s) => s.id === id);
 
-export const spellIconUrl = (version: string, spell: Spell): string => `https://ddragon.leagueoflegends.com/cdn/${version}/img/spell/${spell.image}.png`;
+export const spellIconUrl = (version: string, spell: Spell, saved?: Readonly<Record<string, string>>): string =>
+  saved?.[`${spell.image}.png`] ?? `https://ddragon.leagueoflegends.com/cdn/${version}/img/spell/${spell.image}.png`;
 
 export type SpellPair = readonly [number, number];
 

@@ -15,3 +15,4 @@ const fileCache = (name: string): CacheStorage => ({
 
 export const championFileCache = fileCache("champions.json");
 export const rolesFileCache = fileCache("champion-roles.json");
+export const runesFileCache = fileCache("runes.json");
