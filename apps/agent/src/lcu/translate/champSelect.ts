@@ -28,6 +28,7 @@ const RawPlayer = z.object({
   assignedPosition: z.string().default(""),
   spell1Id: z.number().int().default(0),
   spell2Id: z.number().int().default(0),
+  selectedSkinId: z.number().int().default(0),
   gameName: z.string().default(""),
   tagLine: z.string().default(""),
   nameVisibilityType: z.string().default(""),
@@ -197,6 +198,7 @@ const toPlayer = (s: Session, p: RawPlayerT, showName: boolean): Player => ({
   position: p.assignedPosition,
   spell1Id: p.spell1Id,
   spell2Id: p.spell2Id,
+  skinId: p.selectedSkinId,
   isLocal: p.cellId === s.localCellId,
 });
 

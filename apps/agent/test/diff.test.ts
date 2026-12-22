@@ -20,6 +20,11 @@ describe("diffState", () => {
     expect(diffState(s, s)).toEqual([]);
   });
 
+  test("the loading screen ending sends only a game event", () => {
+    const a: AgentState = { ...initialState, lcu: "connected", phase: "InProgress", game: "loading" };
+    expect(diffState(a, { ...a, game: "running" })).toEqual([{ name: "game", game: "running" }]);
+  });
+
   test("a timer tick sends only a timer event", () => {
     const a = inSelect(rankedDraft());
     const b = inSelect(withTimer(rankedDraft(), "BAN_PICK", 24000));

@@ -109,7 +109,11 @@ The phone connects, authenticates, and receives a full `state` snapshot, then sm
 
 ### Settings sync
 
-PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on, match-found notifications) never leave it.
+PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on, match-found and match-start notifications) never leave it.
+
+### Loading screen
+
+The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 4 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then and can notify you when the match starts.
 
 Protocol 2 added prefs and auto-accept. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse. A protocol 2 phone talking to a protocol 1 agent is told to update the agent.
 
@@ -157,8 +161,7 @@ All of this was worked out from recordings of the real client and has since been
   - If you're at the page cap and no `Mobile` page exists, the agent tries a temporary page; if the client refuses that too, the phone asks you to delete a page in the client.
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
-
-Skin support (choosing skins and showing skin splash art) is deliberately left for later.
+- **Skins:** once your pick is locked the phone lists the champion's skins from `GET /lol-champ-select/v1/skin-carousel-skins`, and chooses one with `selectedSkinId` on `my-selection`. That write has not yet been tried on the real client.
 
 ## License
 

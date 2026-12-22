@@ -33,6 +33,8 @@ export class LcuApi {
   getBannableChampionIds = () => this.read(`${CS}/bannable-champion-ids`);
   getAllGridChampions = () => this.read(`${CS}/all-grid-champions`);
   getOwnedChampions = () => this.read("/lol-champions/v1/owned-champions-minimal");
+  // empty until my pick is locked
+  getSkinCarousel = () => this.read(`${CS}/skin-carousel-skins`);
   getInputSettings = () => this.read("/lol-game-settings/v1/input-settings");
   getRunePages = () => this.read(`${PERKS}/pages`);
   getRecommendedRunePages = (championId: number, position: string, mapId: number) =>
@@ -79,6 +81,9 @@ export class LcuApi {
 
   setSpells = (spell1Id: number, spell2Id: number) =>
     this.write("PATCH", `${CS}/session/my-selection`, { spell1Id, spell2Id });
+
+  // assumed: the recording shows selectedSkinId on my-selection but never a write to it
+  setSkin = (skinId: number) => this.write("PATCH", `${CS}/session/my-selection`, { selectedSkinId: skinId });
 
   // the body is the bare page id
   selectRunePage = (pageId: number) => this.write("PUT", `${PERKS}/currentpage`, pageId);

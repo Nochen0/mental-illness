@@ -54,6 +54,7 @@ function buildSession(local: number, queueId: number): Obj {
     assignedPosition: cell < 5 ? POSITIONS[cell] : "",
     spell1Id: 4,
     spell2Id: 14,
+    selectedSkinId: 0,
     gameName: cell === local ? "Me" : "",
     tagLine: cell === local ? "EUW" : "",
     nameVisibilityType: cell === local ? "UNHIDDEN" : "HIDDEN",
@@ -132,6 +133,18 @@ const initialPages = (): Obj[] =>
     isEditable: true,
     isDeletable: true,
   }));
+
+// shaped like the recorded carousel: a base skin, an owned skin with one owned and one unowned chroma, and an unowned skin
+function buildSkins(championId: number): Obj[] {
+  const id = (n: number) => championId * 1000 + n;
+  const skin = (n: number, name: string, unlocked: boolean, childSkins: Obj[] = []): Obj => ({ id: id(n), championId, name, unlocked, disabled: false, childSkins });
+  const chroma = (n: number, color: string, unlocked: boolean): Obj => ({ id: id(n), championId, parentSkinId: id(1), colors: [color, color], unlocked, disabled: false });
+  return [
+    skin(0, `Champion ${championId}`, true),
+    skin(1, "Owned Skin", true, [chroma(2, "#D8A100", true), chroma(3, "#9A2D43", false)]),
+    skin(4, "Unowned Skin", false),
+  ];
+}
 
 // the account owns champions 1..120 out of a pool of 172: picks need ownership, bans do not
 export const OWNED_COUNT = 120;
@@ -539,7 +552,8 @@ export class MockLcu {
     }
     // the payload shape is a guess: the real client's has not been recorded
     if (key === "GET /lol-game-settings/v1/input-settings") return json({ GameEvents: { evtCastAvatarSpell1: "[D]", evtCastAvatarSpell2: "[F]" } });
-    if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSpells(body);
+    if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSelection(body);
+    if (key === "GET /lol-champ-select/v1/skin-carousel-skins") return this.session ? json(this.skinCarousel()) : fail(404, "No active delegate");
 
     const swap = /^POST \/lol-champ-select\/v1\/session\/(champion-swaps|pick-order-swaps|position-swaps)\/(\d+)\/(request|cancel|accept|decline)$/.exec(key);
     if (swap) return this.swapOp(SWAP_KINDS.find((k) => SWAPS[k].path === swap[1])!, Number(swap[2]), swap[3]!);
@@ -602,7 +616,27 @@ export class MockLcu {
       return fail(500, "Champion is hovered by a teammate"); // assumed
     }
     Object.assign(action, { completed: true, isInProgress: false });
-    if (action.type === "pick") Object.assign(this.findPlayer(this.localCell)!, { championId: champion, championPickIntent: 0 });
+    if (action.type === "pick") Object.assign(this.findPlayer(this.localCell)!, { championId: champion, championPickIntent: 0, selectedSkinId: champion * 1000 });
+    this.emitSession("Update");
+    return empty();
+  }
+
+  private skinCarousel(): Obj[] {
+    const me = this.findPlayer(this.localCell);
+    return me && me.championId > 0 ? buildSkins(me.championId) : [];
+  }
+
+  private setSelection(body: unknown): Response {
+    const skinId = (body as Obj | undefined)?.selectedSkinId;
+    return skinId === undefined ? this.setSpells(body) : this.setSkin(skinId);
+  }
+
+  private setSkin(skinId: unknown): Response {
+    const me = this.session && this.findPlayer(this.localCell);
+    if (!me) return fail(404, "No active delegate");
+    const unlocked = this.skinCarousel().flatMap((s) => [s, ...s.childSkins]).some((s) => s.id === skinId && s.unlocked);
+    if (!unlocked) return fail(500, "Skin not owned"); // assumed
+    me.selectedSkinId = skinId;
     this.emitSession("Update");
     return empty();
   }

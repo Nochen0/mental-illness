@@ -27,6 +27,7 @@ export class AgentStore {
     // a ready check keeps the clock: if someone declines, the client goes back to searching with the same time in queue
     if (next.phase !== "Matchmaking" && next.phase !== "ReadyCheck") this.queuedAt = null;
     else if (next.phase === "Matchmaking" && this.queuedAt === null) this.queuedAt = Date.now();
+    if (next.phase !== "InProgress") next.game = null;
     const events = diffState(this.state, next);
     if (events.length === 0) return;
     this.state = next;

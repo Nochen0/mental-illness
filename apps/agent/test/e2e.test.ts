@@ -130,6 +130,44 @@ describe("phone drives a full ranked draft", () => {
     expect(ban).toMatchObject({ ok: false, error: "championUnavailable" });
   });
 
+  test("skins: all listed after locking in, only unlocked ones can be chosen", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.startChampSelect();
+    await phone.until(() => phone.state.champSelect !== null);
+    expect(await phone.command({ name: "listSkins" })).toMatchObject({ ok: false, error: "skinUnavailable" });
+
+    h.mock.beginBanPick();
+    h.mock.botBans();
+    h.mock.finishBans();
+    h.mock.startPickRound(0);
+    h.mock.botPicks(0);
+    h.mock.startPickRound(1);
+    h.mock.botPicks(1);
+    h.mock.startPickRound(2);
+    await phone.until(() => phone.state.champSelect?.supported === true && phone.state.champSelect.myActions.some((a) => a.type === "pick" && a.status === "inProgress"));
+    expect(await phone.command({ name: "pick", actionId: 14, championId: 111 })).toMatchObject({ ok: true });
+    const me = () => (phone.state.champSelect?.supported ? phone.state.champSelect.myTeam.find((p) => p.isLocal) : undefined);
+    await phone.until(() => me()?.pickLocked === true);
+    expect(me()?.skinId).toBe(111000);
+
+    const listed = await phone.command({ name: "listSkins" });
+    expect(listed.data).toEqual({
+      kind: "skins",
+      championId: 111,
+      skins: [
+        { id: 111000, name: "Champion 111", unlocked: true, chromaIds: [] },
+        { id: 111001, name: "Owned Skin", unlocked: true, chromaIds: [111002, 111003] },
+        { id: 111004, name: "Unowned Skin", unlocked: false, chromaIds: [] },
+      ],
+    });
+    expect(await phone.command({ name: "setSkin", skinId: 111004 })).toMatchObject({ ok: false, error: "skinUnavailable" });
+    expect(await phone.command({ name: "setSkin", skinId: 111002 })).toMatchObject({ ok: false, error: "skinUnavailable" });
+    expect((await phone.command({ name: "setSkin", skinId: 111001 })).ok).toBe(true);
+    await phone.until(() => me()?.skinId === 111001);
+    expect(phone.state).toEqual(h.agent.store.current);
+  });
+
   test("spell keys are read from the client's input settings", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

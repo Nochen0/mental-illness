@@ -5,6 +5,7 @@ import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase,
 export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("lcu"), lcu: AgentState.shape.lcu }),
   z.object({ name: z.literal("phase"), phase: Phase }),
+  z.object({ name: z.literal("game"), game: AgentState.shape.game }),
   z.object({ name: z.literal("queue"), queueId: z.number().int().nullable() }),
   z.object({ name: z.literal("readyCheck"), readyCheck: ReadyCheck.nullable() }),
   // full replacement: the lobby is small and changes rarely
@@ -26,4 +27,6 @@ export const StateEvent = z.discriminatedUnion("name", [
 
 // events a protocol 1 phone would fail to parse
 export const V2_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["prefs", "autoAccept"]);
+// likewise for protocol 2
+export const V3_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["game"]);
 export type StateEvent = z.infer<typeof StateEvent>;

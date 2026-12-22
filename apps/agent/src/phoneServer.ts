@@ -7,6 +7,7 @@ import {
   parseClientMessage,
   PROTOCOL_VERSION,
   V2_EVENTS,
+  V3_EVENTS,
   type PairResponse,
   type ServerMessage,
 } from "@mental-illness/protocol";
@@ -85,6 +86,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
     ws.data.unsubscribe = store.subscribe((events) => {
       for (const event of events) {
         if (ws.data.protocol < 2 && V2_EVENTS.has(event.name)) continue;
+        if (ws.data.protocol < 3 && V3_EVENTS.has(event.name)) continue;
         ws.data.seq += 1;
         send(ws, { type: "event", seq: ws.data.seq, event });
       }

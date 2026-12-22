@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { startMockGame } from "./gameServer";
 import { playRankedDraft } from "./scenario";
 import { MockLcu } from "./server";
 
@@ -13,5 +14,8 @@ console.log(`lockfile written to ${lockfile}`);
 console.log("playing a ranked draft (the local player auto-acts if the agent does not)...");
 
 await playRankedDraft(mock, { stepMs: 800, localTimeoutMs: 15000, autoLocal: true });
-console.log("draft finished; still serving, Ctrl+C to quit");
+console.log("draft finished; loading screen for 10s");
+await Bun.sleep(10_000);
+startMockGame({ port: 2999, stage: "running" });
+console.log("match started; still serving, Ctrl+C to quit");
 await new Promise(() => {});

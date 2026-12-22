@@ -86,6 +86,9 @@ export const Command = z.discriminatedUnion("name", [
     id: z.number().int().nonnegative(),
   }),
   z.object({ name: z.literal("setSpells"), spell1Id: spellId, spell2Id: spellId }),
+  // every skin of my locked champion
+  z.object({ name: z.literal("listSkins") }),
+  z.object({ name: z.literal("setSkin"), skinId: z.number().int().positive() }),
   z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
   z.object({ name: z.literal("getSpellKeys") }),
   z.object({ name: z.literal("listRunePages") }),
@@ -128,6 +131,7 @@ export const CommandErrorCode = z.enum([
   "typeMismatch",
   "championUnavailable",
   "swapUnavailable",
+  "skinUnavailable",
   "runePagesFull",
   "staleRev",
 ]);
@@ -145,9 +149,21 @@ export const RunePage = z.object({
 });
 export type RunePage = z.infer<typeof RunePage>;
 
+export const Skin = z.object({
+  id: z.number().int().positive(),
+  name: z.string(),
+  // false for skins I cannot choose; they are still listed so the phone can show them greyed
+  unlocked: z.boolean(),
+  // not offered on the phone, only here so a chroma picked on the PC is recognised as this skin
+  chromaIds: z.array(z.number().int().positive()),
+});
+export type Skin = z.infer<typeof Skin>;
+
 export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queues"), queueIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
+  // championId says whose list this is, since a champion trade can land while the request is in flight
+  z.object({ kind: z.literal("skins"), championId: z.number().int(), skins: z.array(Skin) }),
   z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
   z.object({ kind: z.literal("recommendedRunes"), pages: z.array(RecommendedRunePage) }),
   // the keys bound to the two summoner spell slots, null where the client did not say

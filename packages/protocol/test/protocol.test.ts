@@ -71,6 +71,7 @@ describe("server messages", () => {
   const idle: AgentState = {
     lcu: "disconnected",
     phase: "None",
+    game: null,
     queueId: null,
     readyCheck: null,
     champSelect: null,

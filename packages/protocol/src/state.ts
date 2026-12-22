@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { PcPrefsState } from "./prefs";
 
-// 2 added PC prefs and auto-accept; the agent still accepts 1
-export const PROTOCOL_VERSION = 2;
+// 2 added PC prefs and auto-accept, 3 the game's loading state; the agent still accepts 1
+export const PROTOCOL_VERSION = 3;
 export const MIN_PROTOCOL_VERSION = 1;
 
 export const Phase = z.enum([
@@ -60,6 +60,8 @@ export const Player = z.object({
   position: z.string(),
   spell1Id: z.number().int(),
   spell2Id: z.number().int(),
+  // skin or chroma id (championId * 1000 + n); 0 when unset, and from agents that predate skins
+  skinId: z.number().int().default(0),
   isLocal: z.boolean(),
 });
 export type Player = z.infer<typeof Player>;
@@ -156,6 +158,8 @@ export type Lobby = z.infer<typeof Lobby>;
 export const AgentState = z.object({
   lcu: z.enum(["disconnected", "connected"]),
   phase: Phase,
+  // only set while the phase is InProgress; null there too when the game has not said, and from agents that predate it
+  game: z.enum(["loading", "running"]).nullable().default(null),
   queueId: z.number().int().nullable(),
   readyCheck: ReadyCheck.nullable(),
   champSelect: ChampSelect.nullable(),

@@ -11,6 +11,7 @@ const player = (cellId: number, over: Partial<Player> = {}): Player => ({
   position: "",
   spell1Id: 4,
   spell2Id: 14,
+  skinId: 0,
   isLocal: false,
   ...over,
 });

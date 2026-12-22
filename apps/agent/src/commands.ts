@@ -1,4 +1,4 @@
-import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type RunePageInput } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type Player, type RunePageInput } from "@mental-illness/protocol";
 import { checkAction, checkSwap } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { PrefsStore } from "./config/prefs";
@@ -14,6 +14,7 @@ import {
   translateReadyCheck,
   translateRecommendedRunePages,
   translateRunePages,
+  translateSkins,
   translateSpellKeys,
 } from "./lcu/translate";
 import type { Logger } from "./log";
@@ -193,6 +194,20 @@ export class CommandHandler {
         await api.setSpells(command.spell1Id, command.spell2Id);
         return { ok: true };
       }
+      case "listSkins": {
+        const me = this.lockedPlayer();
+        if (typeof me === "string") return fail(me);
+        const skins = translateSkins(await api.getSkinCarousel(), me.championId);
+        return skins ? { ok: true, data: { kind: "skins", championId: me.championId, skins } } : fail("lcuError");
+      }
+      case "setSkin": {
+        const me = this.lockedPlayer();
+        if (typeof me === "string") return fail(me);
+        const skins = translateSkins(await api.getSkinCarousel(), me.championId);
+        if (!skins?.some((s) => s.unlocked && s.id === command.skinId)) return fail("skinUnavailable");
+        await api.setSkin(command.skinId);
+        return { ok: true };
+      }
       case "listChampions":
         return this.listChampions(api, command.kind);
       case "getSpellKeys":
@@ -215,6 +230,15 @@ export class CommandHandler {
         else await api.updateRunePage(command.pageId, command.page);
         return { ok: true };
     }
+  }
+
+  // me, once I have a champion to choose a skin for
+  private lockedPlayer(): Player | CommandErrorCode {
+    const cs = this.store.current.champSelect;
+    if (!cs) return "notInChampSelect";
+    if (!cs.supported) return "unsupportedMode";
+    const me = cs.myTeam.find((p) => p.isLocal);
+    return me?.pickLocked && me.championId > 0 ? me : "skinUnavailable";
   }
 
   // The curated modes the client says are available. When its answer cannot be read, all of them are offered and the

@@ -4,6 +4,7 @@ import type { AgentState, Player, SupportedChampSelect } from "./state";
 export const initialState: AgentState = {
   lcu: "disconnected",
   phase: "None",
+  game: null,
   queueId: null,
   readyCheck: null,
   champSelect: null,
@@ -27,6 +28,8 @@ export function applyEvent(state: AgentState, event: StateEvent): AgentState {
       return { ...state, lcu: event.lcu };
     case "phase":
       return { ...state, phase: event.phase };
+    case "game":
+      return { ...state, game: event.game };
     case "queue":
       return { ...state, queueId: event.queueId };
     case "readyCheck":

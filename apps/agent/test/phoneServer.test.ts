@@ -43,6 +43,24 @@ describe("pairing over HTTP", () => {
   });
 });
 
+describe("older phones", () => {
+  test("a protocol 2 phone is not sent the game event", async () => {
+    h = await startAgentHarness();
+    const { phone, creds } = await h.pairedPhone();
+    const old = new PhoneClient(h.wsUrl, creds, 2);
+    await old.connect();
+    await old.until(() => old.seq >= 0);
+    h.agent.store.update({ phase: "InProgress", game: "running" });
+    h.agent.store.update({ phase: "WaitingForStats" });
+    await old.until(() => old.state.phase === "WaitingForStats");
+    await phone.until(() => phone.state.phase === "WaitingForStats");
+    const names = (p: PhoneClient) => p.messages.flatMap((m) => (m.type === "event" ? [m.event.name] : []));
+    expect(names(phone)).toContain("game");
+    expect(names(old)).not.toContain("game");
+    expect(old.resyncs).toBe(0);
+  });
+});
+
 describe("websocket auth", () => {
   test("good credentials get ok and a snapshot", async () => {
     h = await startAgentHarness();

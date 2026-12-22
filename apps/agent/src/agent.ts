@@ -8,6 +8,7 @@ import { DeviceStore } from "./config/devices";
 import { PrefsStore } from "./config/prefs";
 import type { Settings } from "./config/settings";
 import { startControlApi } from "./controlApi";
+import { GameWatcher } from "./game/watcher";
 import { LcuConnection } from "./lcu/connection";
 import { FailureLimiter } from "./limiter";
 import type { Logger } from "./log";
@@ -69,6 +70,7 @@ export async function createAgent(opts: AgentOptions) {
     accept: () => commands.run({ name: "accept" }),
     logger: logs,
   });
+  const gameWatcher = new GameWatcher({ store, port: opts.settings.gamePort, logger: logs });
   const token = await loadOrCreateControlToken(opts.configDir);
   let phonePort = 0;
   let control: ReturnType<typeof startControlApi>;
@@ -120,6 +122,7 @@ export async function createAgent(opts: AgentOptions) {
 
   conn.start();
   autoAccept.start();
+  gameWatcher.start();
   return {
     store,
     conn,
@@ -137,6 +140,7 @@ export async function createAgent(opts: AgentOptions) {
     },
     async stop() {
       autoAccept.stop();
+      gameWatcher.stop();
       phone.stop();
       control.stop();
       await conn.stop();

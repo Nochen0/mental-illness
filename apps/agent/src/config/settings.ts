@@ -7,6 +7,8 @@ export const Settings = z.object({
   phonePort: z.number().int().min(1).max(65535).default(8765),
   controlPort: z.number().int().min(1).max(65535).default(8766),
   lockfilePath: z.string().min(1).default(DEFAULT_WINDOWS_LOCKFILE),
+  // the game's Live Client Data API; the game fixes it at 2999, tests move it
+  gamePort: z.number().int().min(1).max(65535).default(2999),
   // overrides the address put in the pairing QR (a Tailscale address, a tunnel); ws:// or wss://
   publicUrl: z.string().regex(/^wss?:\/\//).optional(),
   // browser origins allowed to call the control API (empty: any request carrying an Origin is rejected)

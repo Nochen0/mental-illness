@@ -3,7 +3,7 @@ import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { bannableChampionIds, pickableChampionIds, teammateHoverIds } from "../src/champSelect/lists";
 
 const player = (cellId: number, pickIntent: number, isLocal = false) => ({
-  cellId, name: null, championId: 0, pickIntent, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, isLocal,
+  cellId, name: null, championId: 0, pickIntent, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, skinId: 0, isLocal,
 });
 const cs = (over: Partial<SupportedChampSelect> = {}): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 1, totalMs: 1,
