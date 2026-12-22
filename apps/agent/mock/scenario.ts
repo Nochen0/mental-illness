@@ -34,6 +34,7 @@ export async function playRankedDraft(mock: MockLcu, opts: ScenarioOptions = {})
   await wait();
 
   mock.startChampSelect();
+  mock.openSwaps("position");
   await wait();
   mock.beginBanPick();
   await wait();

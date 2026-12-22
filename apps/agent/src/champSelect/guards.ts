@@ -24,17 +24,19 @@ export function checkAction(cs: ChampSelect | null, req: ActionRequest): GuardRe
   return { ok: true, action };
 }
 
-export type SwapRequest = { kind: "trade" | "pickOrder"; op: "request" | "cancel" | "accept" | "decline"; id: number };
+export type SwapRequest = { kind: "trade" | "pickOrder" | "position"; op: "request" | "cancel" | "accept" | "decline"; id: number };
 
 // the state each operation needs the swap to be in; the client has the last word, this only stops stale taps
 const REQUIRED_STATE: Record<SwapRequest["op"], SwapState> = { request: "available", cancel: "sent", accept: "received", decline: "received" };
+
+const SWAP_LIST = { trade: "trades", pickOrder: "pickOrderSwaps", position: "positionSwaps" } as const;
 
 export type SwapGuardResult = { ok: true; swap: Swap } | { ok: false; error: CommandErrorCode };
 
 export function checkSwap(cs: ChampSelect | null, req: SwapRequest): SwapGuardResult {
   if (!cs) return { ok: false, error: "notInChampSelect" };
   if (!cs.supported) return { ok: false, error: "unsupportedMode" };
-  const swap = (req.kind === "trade" ? cs.trades : cs.pickOrderSwaps).find((s) => s.id === req.id);
+  const swap = cs[SWAP_LIST[req.kind]].find((s) => s.id === req.id);
   if (!swap || swap.state !== REQUIRED_STATE[req.op]) return { ok: false, error: "swapUnavailable" };
   return { ok: true, swap };
 }

@@ -75,11 +75,16 @@ export type Ban = z.infer<typeof Ban>;
 export const SwapState = z.enum(["available", "sent", "received", "busy", "invalid"]);
 export type SwapState = z.infer<typeof SwapState>;
 
+// how long the client leaves a swap request open
+export const SWAP_TIMEOUT_MS = 15_000;
+
 // id is what the client's swap endpoints take; cellId is the teammate it is with
 export const Swap = z.object({
   id: z.number().int().nonnegative(),
   cellId: z.number().int(),
   state: SwapState,
+  // only on a sent or received swap; agents that predate the request timer leave it out
+  msLeft: z.number().int().nonnegative().optional(),
 });
 export type Swap = z.infer<typeof Swap>;
 
@@ -100,6 +105,7 @@ export const SupportedChampSelect = z.object({
   // agents that predate swaps leave these out
   trades: z.array(Swap).default([]),
   pickOrderSwaps: z.array(Swap).default([]),
+  positionSwaps: z.array(Swap).default([]),
 });
 
 export const UnsupportedChampSelect = z.object({
@@ -111,16 +117,20 @@ export const ChampSelect = z.discriminatedUnion("supported", [SupportedChampSele
 export type ChampSelect = z.infer<typeof ChampSelect>;
 export type SupportedChampSelect = z.infer<typeof SupportedChampSelect>;
 
+// a lane preference: a position name in lower case ("top", "jungle", "middle", "bottom", "utility"), "fill", or null when unset
+export const LobbyPosition = z.string().nullable();
+// first and second lane preference; "fill" is only ever first and has no second
+export const LobbyPositions = z.tuple([LobbyPosition, LobbyPosition]);
+
 export const LobbyMember = z.object({
   name: z.string().nullable(),
   isLeader: z.boolean(),
   ready: z.boolean(),
   isLocal: z.boolean(),
+  // null in modes without a position selector, and from agents that predate it
+  positions: LobbyPositions.nullable().default(null),
 });
 export type LobbyMember = z.infer<typeof LobbyMember>;
-
-// a lane preference: a position name in lower case ("top", "jungle", "middle", "bottom", "utility"), "fill", or null when unset
-export const LobbyPosition = z.string().nullable();
 
 export const Lobby = z.object({
   // null for a lobby the client gives no queue to
@@ -137,7 +147,7 @@ export const Lobby = z.object({
   // what the client says: the leader may press play (false while queueing, or when the party is not ready or the wrong size)
   canStart: z.boolean(),
   // my first and second lane preference, null in modes without a position selector
-  positions: z.tuple([LobbyPosition, LobbyPosition]).nullable(),
+  positions: LobbyPositions.nullable(),
 });
 export type Lobby = z.infer<typeof Lobby>;
 

@@ -50,7 +50,7 @@ export function applyEvent(state: AgentState, event: StateEvent): AgentState {
     case "bansAdded":
       return onChampSelect(state, (cs) => ({ ...cs, bans: [...cs.bans, ...event.bans].sort((a, b) => a.cellId - b.cellId) }));
     case "swaps":
-      return onChampSelect(state, (cs) => ({ ...cs, trades: event.trades, pickOrderSwaps: event.pickOrderSwaps }));
+      return onChampSelect(state, (cs) => ({ ...cs, trades: event.trades, pickOrderSwaps: event.pickOrderSwaps, positionSwaps: event.positionSwaps }));
     case "unavailable":
       return onChampSelect(state, (cs) => ({ ...cs, unavailableChampionIds: event.championIds }));
     case "prefs":

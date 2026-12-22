@@ -16,8 +16,8 @@ export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("myActions"), myActions: z.array(MyAction) }),
   z.object({ name: z.literal("activeCells"), activeCellIds: z.array(z.number().int()) }),
   z.object({ name: z.literal("bansAdded"), bans: z.array(Ban) }),
-  // full replacement of both swap lists: they hold at most four small entries each
-  z.object({ name: z.literal("swaps"), trades: z.array(Swap), pickOrderSwaps: z.array(Swap) }),
+  // full replacement of the swap lists: each holds at most four small entries each
+  z.object({ name: z.literal("swaps"), trades: z.array(Swap), pickOrderSwaps: z.array(Swap), positionSwaps: z.array(Swap).default([]) }),
   z.object({ name: z.literal("unavailable"), championIds: z.array(z.number().int()) }),
   z.object({ name: z.literal("prefs"), prefs: PcPrefsState }),
   z.object({ name: z.literal("autoAccept"), at: z.number().nullable() }),

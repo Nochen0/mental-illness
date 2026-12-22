@@ -1,6 +1,6 @@
 import { READY_CHECK_SECONDS } from "@mental-illness/protocol";
 import { CREATABLE_QUEUES, type QueueGroup } from "@mental-illness/protocol";
-import type { Lobby, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
+import type { Lobby, LobbyMember, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
 
 export type Focus =
   | { kind: "intent"; action: MyAction }
@@ -75,39 +75,44 @@ export const FIRST_NON_CHAMPION_ID = 1000;
 export const withoutNonChampions = (ids: readonly number[], isKnown: (id: number) => boolean): number[] =>
   ids.filter((id) => id < FIRST_NON_CHAMPION_ID || isKnown(id));
 
-export type SwapKind = "trade" | "pickOrder";
+export type SwapKind = "trade" | "pickOrder" | "position";
 export type SwapOffer = { kind: SwapKind; swap: Swap };
 
-export const swapNoun = (kind: SwapKind): string => (kind === "trade" ? "champions" : "pick order");
+const SWAP_NOUN: Record<SwapKind, string> = { trade: "champions", pickOrder: "pick order", position: "position" };
+
+export const swapNoun = (kind: SwapKind): string => SWAP_NOUN[kind];
 
 const offers = (cs: SupportedChampSelect): SwapOffer[] => [
   ...cs.pickOrderSwaps.map((swap) => ({ kind: "pickOrder" as const, swap })),
+  ...cs.positionSwaps.map((swap) => ({ kind: "position" as const, swap })),
   ...cs.trades.map((swap) => ({ kind: "trade" as const, swap })),
 ];
 
 // The client keeps pick-order swaps `available` after a teammate has locked in, so we check that neither of us has picked
-// (mid-turn is fine for either side; the client rejects it itself in the last seconds). A trade is left to the client's own state.
+// (mid-turn is fine for either side; the client rejects it itself in the last seconds). Trades and position swaps are left to the client's own state.
 const canSwapOrder = (cs: SupportedChampSelect, cellId: number): boolean => {
   const mine = cs.myActions.find((a) => a.type === "pick");
   const mate = cs.myTeam.find((p) => p.cellId === cellId);
   return cs.phase !== "finalization" && mine !== undefined && mine.status !== "completed" && !!mate && !mate.pickLocked;
 };
 
-const startable = (cs: SupportedChampSelect, o: SwapOffer): boolean =>
-  o.swap.state === "sent" || (o.swap.state === "available" && (o.kind === "trade" || canSwapOrder(cs, o.swap.cellId)));
+const listed = (cs: SupportedChampSelect, o: SwapOffer): boolean =>
+  o.swap.state === "sent" || o.swap.state === "received" || (o.swap.state !== "invalid" && (o.kind !== "pickOrder" || canSwapOrder(cs, o.swap.cellId)));
 
-// The swap I can start or cancel with this teammate; a pick-order swap wins over a trade: it is only open early, and the trade takes over once it closes.
-export const swapWith = (cs: SupportedChampSelect, cellId: number): SwapOffer | null =>
-  offers(cs).find((o) => o.swap.cellId === cellId && startable(cs, o)) ?? null;
+// Every swap to show for this teammate, including ones the client has blocked while another is in flight.
+export const swapsWith = (cs: SupportedChampSelect, cellId: number): SwapOffer[] => offers(cs).filter((o) => o.swap.cellId === cellId && listed(cs, o));
 
-// The swap I tapped, looked up again by kind and id so the sheet keeps naming the same swap; null once it can no longer be started or cancelled.
-export const swapById = (cs: SupportedChampSelect, kind: SwapKind, id: number): SwapOffer | null => {
-  const swap = (kind === "trade" ? cs.trades : cs.pickOrderSwaps).find((x) => x.id === id);
-  const offer = swap ? { kind, swap } : null;
-  return offer && startable(cs, offer) ? offer : null;
+export type SwapDiscState = "open" | "sent" | "received" | "busy";
+export type SwapDiscModel = { state: SwapDiscState; swap: Swap };
+
+// One disc stands for all of a teammate's swaps, so the most urgent one decides how it looks.
+export const swapDiscOf = (all: readonly SwapOffer[]): SwapDiscModel | null => {
+  const inState = (state: Swap["state"]) => all.find((o) => o.swap.state === state);
+  const found = inState("sent") ?? inState("received") ?? inState("available") ?? inState("busy");
+  if (!found) return null;
+  const { state } = found.swap;
+  return { state: state === "sent" || state === "received" || state === "busy" ? state : "open", swap: found.swap };
 };
-
-export const swapTagOf = ({ kind, swap }: SwapOffer): string => (swap.state === "sent" ? "SENT" : kind === "trade" ? "TRADE" : "ORDER");
 
 // A teammate's offer waiting for my answer.
 export const incomingSwap = (cs: SupportedChampSelect): SwapOffer | null => offers(cs).find((o) => o.swap.state === "received") ?? null;
@@ -225,18 +230,42 @@ export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; a
 
 export type RolePair = readonly [string | null, string | null];
 
-// The pair after tapping a role in one slot. Fill can only be the second choice, and the same lane never sits in both slots.
+// The pair after tapping a role in one slot. Fill is only ever first and has no second, and the same lane never sits in both slots.
 export function pickRole(current: RolePair, slot: 0 | 1, role: string): RolePair {
   const [first, second] = current;
   if (slot === 0) {
-    if (role === "fill") return current;
-    return [role, second === role ? first : second];
+    if (role === "fill") return [role, null];
+    const next = second === role ? first : second;
+    return [role, next === "fill" ? null : next];
   }
-  return role === first ? current : [first, role];
+  return first === "fill" || role === "fill" || role === first ? current : [first, role];
 }
 
 export const ROLES = ["top", "jungle", "middle", "bottom", "utility", "fill"] as const;
-export const PRIMARY_ROLES = ROLES.filter((r) => r !== "fill");
+export const SECONDARY_ROLES = ROLES.filter((r) => r !== "fill");
+
+export const memberName = (member: LobbyMember, index: number): string => member.name ?? (member.isLocal ? "You" : `Player ${index + 1}`);
+
+const listNames = (names: string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+// What the party's roles still get wrong: someone has not chosen, or two members hold the same pair in either order.
+export function roleIssues(lobby: Lobby): { messages: string[]; clashing: ReadonlySet<number> } {
+  const people = lobby.members.map((m, i) => ({ positions: m.positions, label: m.isLocal ? "You" : memberName(m, i), index: i }));
+  const missing = people.filter(({ positions }) => positions && positions[0] !== "fill" && (!positions[0] || !positions[1]));
+  const messages = missing.length ? [`${listNames(missing.map((p) => p.label))} still ${missing.length > 1 || missing[0]?.label === "You" ? "need" : "needs"} to pick roles.`] : [];
+  const clashing = new Set<number>();
+  people.forEach((a, i) => {
+    const [first, second] = a.positions ?? [null, null];
+    if (!first || !second || first === "fill") return;
+    for (const b of people.slice(i + 1)) {
+      const other = b.positions;
+      if (!other || !((other[0] === first && other[1] === second) || (other[0] === second && other[1] === first))) continue;
+      clashing.add(a.index).add(b.index);
+      messages.push(`${a.label} and ${b.label} both picked ${roleName(first)} + ${roleName(second)}.`);
+    }
+  });
+  return { messages, clashing };
+}
 
 const QUEUE_GROUPS: readonly { group: QueueGroup; title: string }[] = [
   { group: "sr", title: "Summoner's Rift" },

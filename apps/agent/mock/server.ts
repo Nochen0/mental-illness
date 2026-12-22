@@ -18,6 +18,14 @@ const MAX_RUNE_PAGES = 3;
 // internals are deliberately loose: the agent's zod schemas are what is under test
 type Obj = Record<string, any>;
 
+type SwapKind = "trade" | "pickOrder" | "position";
+const SWAP_KINDS: SwapKind[] = ["trade", "pickOrder", "position"];
+const SWAPS = {
+  trade: { list: "trades", path: "champion-swaps" },
+  pickOrder: { list: "pickOrderSwaps", path: "pick-order-swaps" },
+  position: { list: "positionSwaps", path: "position-swaps" },
+} as const;
+
 export type MockOptions = { password?: string; localCell?: number; queueId?: number; ownedReady?: boolean };
 export type WriteRecord = { method: string; path: string; body: unknown; status: number };
 
@@ -84,14 +92,16 @@ function buildSession(local: number, queueId: number): Obj {
 
 // shaped like the lobby recorded from a real client (fields the agent does not read are left out)
 function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
+  // distinct pairs, so a mock party can queue
+  const roles = [["MIDDLE", "BOTTOM"], ["JUNGLE", "TOP"], ["TOP", "UTILITY"], ["UTILITY", "BOTTOM"], ["FILL", "UNSELECTED"]];
   const member = (i: number): Obj => ({
     puuid: `puuid-${i}`,
     summonerName: i === 0 ? "Me" : `Friend ${i}`,
     isLeader: i === 0,
     isSpectator: false,
     ready: true,
-    firstPositionPreference: i === 0 ? "MIDDLE" : "UNSELECTED",
-    secondPositionPreference: i === 0 ? "BOTTOM" : "UNSELECTED",
+    firstPositionPreference: roles[i % roles.length]![0],
+    secondPositionPreference: roles[i % roles.length]![1],
   });
   const members = Array.from({ length: memberCount }, (_, i) => member(i));
   return {
@@ -420,7 +430,7 @@ export class MockLcu {
   // ---- HTTP ----
 
   // a teammate sends me a swap offer (or withdraws it with state "available")
-  botSwap(kind: "trade" | "pickOrder", cell: number, state: "available" | "received" | "invalid"): void {
+  botSwap(kind: SwapKind, cell: number, state: "available" | "received" | "invalid"): void {
     const swap = this.swapList(kind)?.find((x) => x.cellId === cell);
     if (!swap) return;
     swap.state = state.toUpperCase();
@@ -428,21 +438,21 @@ export class MockLcu {
   }
 
   // makes every teammate swappable, as in the recordings (picks with ids 0..3 for cells 0-4 minus mine)
-  openSwaps(kind: "trade" | "pickOrder", state = "AVAILABLE"): void {
+  openSwaps(kind: SwapKind, state = "AVAILABLE"): void {
     const session = this.session;
     if (!session) return;
-    session[kind === "trade" ? "trades" : "pickOrderSwaps"] = session.myTeam
+    session[SWAPS[kind].list] = session.myTeam
       .filter((p: Obj) => p.cellId !== this.localCell)
       .map((p: Obj, i: number) => ({ cellId: p.cellId, id: i, state }));
     this.emitSession("Update");
   }
 
-  private swapList(kind: "trade" | "pickOrder"): Obj[] | undefined {
-    return this.session?.[kind === "trade" ? "trades" : "pickOrderSwaps"];
+  private swapList(kind: SwapKind): Obj[] | undefined {
+    return this.session?.[SWAPS[kind].list];
   }
 
   // errors are assumed; transitions are the obvious ones: request -> SENT, cancel -> AVAILABLE, accept completes, decline -> AVAILABLE
-  private swapOp(kind: "trade" | "pickOrder", id: number, op: string): Response {
+  private swapOp(kind: SwapKind, id: number, op: string): Response {
     const swap = this.swapList(kind)?.find((x) => x.id === id);
     if (!swap) return fail(404, "No such swap");
     const next: Record<string, [string, string]> = { request: ["AVAILABLE", "SENT"], cancel: ["SENT", "AVAILABLE"], accept: ["RECEIVED", "BUSY"], decline: ["RECEIVED", "AVAILABLE"] };
@@ -531,8 +541,8 @@ export class MockLcu {
     if (key === "GET /lol-game-settings/v1/input-settings") return json({ GameEvents: { evtCastAvatarSpell1: "[D]", evtCastAvatarSpell2: "[F]" } });
     if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSpells(body);
 
-    const swap = /^POST \/lol-champ-select\/v1\/session\/(champion-swaps|pick-order-swaps)\/(\d+)\/(request|cancel|accept|decline)$/.exec(key);
-    if (swap) return this.swapOp(swap[1] === "champion-swaps" ? "trade" : "pickOrder", Number(swap[2]), swap[3]!);
+    const swap = /^POST \/lol-champ-select\/v1\/session\/(champion-swaps|pick-order-swaps|position-swaps)\/(\d+)\/(request|cancel|accept|decline)$/.exec(key);
+    if (swap) return this.swapOp(SWAP_KINDS.find((k) => SWAPS[k].path === swap[1])!, Number(swap[2]), swap[3]!);
 
     const action = /^(PATCH|POST) \/lol-champ-select\/v1\/session\/actions\/(\d+)(\/complete)?$/.exec(key);
     if (action) return this.actOn(action[1]!, Number(action[2]), action[3] !== undefined, body);

@@ -40,6 +40,14 @@ describe("diffState", () => {
     expect(events.reduce(applyEvent, a)).toEqual(b);
   });
 
+  test("a position swap changing state sends a swaps event, and it round-trips", () => {
+    const a = inSelect(withSwaps(rankedDraft(), "positionSwaps", [{ id: 0, cellId: 1, state: "AVAILABLE" }]));
+    const b = inSelect(withSwaps(rankedDraft(), "positionSwaps", [{ id: 0, cellId: 1, state: "SENT" }]));
+    const events = diffState(a, b);
+    expect(names(events)).toEqual(["swaps"]);
+    expect(events.reduce(applyEvent, a)).toEqual(b);
+  });
+
   test("a teammate hover sends one player event", () => {
     const a = inSelect(rankedDraft());
     const b = inSelect(patchPlayer(rankedDraft(), 3, { championPickIntent: 38 }));

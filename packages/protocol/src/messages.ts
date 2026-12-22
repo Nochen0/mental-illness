@@ -81,7 +81,7 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("ban"), actionId, championId: z.union([championId, noBan]) }),
   z.object({
     name: z.literal("swap"),
-    kind: z.enum(["trade", "pickOrder"]),
+    kind: z.enum(["trade", "pickOrder", "position"]),
     op: z.enum(["request", "cancel", "accept", "decline"]),
     id: z.number().int().nonnegative(),
   }),

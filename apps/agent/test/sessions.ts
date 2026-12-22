@@ -57,6 +57,7 @@ export function rankedDraft(opts: { local?: number; queueId?: number } = {}) {
     ],
     trades: [] as RawSwap[],
     pickOrderSwaps: [] as RawSwap[],
+    positionSwaps: [] as RawSwap[],
     myTeam: [0, 1, 2, 3, 4].map((c) => player(c, local)),
     theirTeam: [5, 6, 7, 8, 9].map((c) => player(c, local)),
     timer: { phase: "BAN_PICK", adjustedTimeLeftInPhase: 25000, totalTimeInPhase: 30000 },
@@ -65,7 +66,7 @@ export function rankedDraft(opts: { local?: number; queueId?: number } = {}) {
 
 export type RawSwap = { id: number; cellId: number; state: string };
 
-export function withSwaps(session: RawSession, kind: "trades" | "pickOrderSwaps", swaps: RawSwap[]): RawSession {
+export function withSwaps(session: RawSession, kind: "trades" | "pickOrderSwaps" | "positionSwaps", swaps: RawSwap[]): RawSession {
   return { ...session, [kind]: swaps };
 }
 

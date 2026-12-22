@@ -7,6 +7,7 @@ import { discoverCredentials, type Credentials } from "./credentials";
 import { LcuHttp } from "./rest";
 import { openLcuSocket, type LcuEvent, type SocketHooks } from "./socket";
 import { translateLobby, translatePhase, translateReadyCheck, translateSession } from "./translate";
+import { SwapClock } from "../champSelect/swapClock";
 
 const URI_PHASE = "/lol-gameflow/v1/gameflow-phase";
 const URI_READY_CHECK = "/lol-matchmaking/v1/ready-check";
@@ -37,6 +38,7 @@ export class LcuConnection {
   private wake: (() => void) | null = null;
   // fields an event updated while a GET was in flight: the event is newer, so the GET result is dropped
   private readonly touched = new Set<Field>();
+  private readonly swapClock = new SwapClock();
   private readonly retryMs: number;
 
   constructor(private readonly opts: ConnectionOptions) {
@@ -128,7 +130,7 @@ export class LcuConnection {
     if (!this.touched.has("lobby")) patch.lobby = translateLobby(lobby);
     if (!this.touched.has("champSelect")) {
       const translated = session === null ? null : translateSession(session);
-      patch.champSelect = translated?.champSelect ?? null;
+      patch.champSelect = this.swapClock.stamp(translated?.champSelect ?? null);
       patch.queueId = translated?.queueId ?? null;
     }
     this.opts.store.update(patch);
@@ -157,6 +159,7 @@ export class LcuConnection {
       case URI_CHAMP_SELECT: {
         this.touched.add("champSelect");
         if (event.eventType === "Delete") {
+          this.swapClock.stamp(null);
           store.update({ champSelect: null, queueId: null });
           return;
         }
@@ -165,7 +168,7 @@ export class LcuConnection {
           logger.warn("unparseable champ select session, ignoring");
           return;
         }
-        store.update({ champSelect: translated.champSelect, queueId: translated.queueId });
+        store.update({ champSelect: this.swapClock.stamp(translated.champSelect), queueId: translated.queueId });
         return;
       }
     }

@@ -1,11 +1,12 @@
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
 import { CreateLobbyButton } from "../components/CreateLobbyButton";
+import { LobbyMemberRow } from "../components/LobbyMemberRow";
 import { PcLink } from "../components/PcLink";
 import { RoleSlots } from "../components/RoleSlots";
-import { lobbyTitle, startBlocker } from "../champSelect/derive";
+import { lobbyTitle, memberName, roleIssues, startBlocker } from "../champSelect/derive";
 import { useQueueCommand } from "../hooks/useQueueCommand";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { colors } from "../theme/tokens";
@@ -15,9 +16,13 @@ export function LobbyScreen() {
   const { run, pending, error } = useQueueCommand("startQueue");
   if (!lobby) return null;
   const blocker = startBlocker(lobby);
+  const roles = roleIssues(lobby);
+  const rolesBlock = roles.messages.length > 0;
+  // the role messages say more than the client's generic "can't start"
+  const hint = rolesBlock && lobby.isLeader && !lobby.isCustom ? null : blocker;
   return (
     <View style={styles.root}>
-      <View style={styles.middle}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.middle}>
         <AppText variant="label">In the lobby</AppText>
         <AppText variant="title">{lobbyTitle(lobby)}</AppText>
         <View style={styles.chips}>
@@ -26,21 +31,26 @@ export function LobbyScreen() {
           {lobby.isCustom ? <Chip label="Custom" /> : null}
         </View>
         <View style={styles.members}>
-          {lobby.members.map((m, i) => (
-            <View key={i} style={styles.member}>
-              <View style={[styles.dot, { backgroundColor: m.ready ? colors.good : colors.warn }]} />
-              <AppText variant={m.isLocal ? "body" : "dim"}>{m.name ?? (m.isLocal ? "You" : `Player ${i + 1}`)}</AppText>
-              {m.isLeader ? <AppText variant="mono">leader</AppText> : null}
+          {lobby.positions ? (
+            <View style={styles.columns}>
+              <AppText variant="mono" style={styles.column}>1ST</AppText>
+              <AppText variant="mono" style={styles.column}>2ND</AppText>
             </View>
+          ) : null}
+          {lobby.members.map((m, i) => (
+            <LobbyMemberRow key={i} member={m} name={memberName(m, i)} clashing={roles.clashing.has(i)} />
           ))}
         </View>
         {lobby.positions ? <RoleSlots positions={lobby.positions} /> : null}
-      </View>
+      </ScrollView>
       <View style={styles.footer}>
         {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
-        {blocker ? <AppText variant="dim" style={styles.hint}>{blocker}</AppText> : null}
+        {roles.messages.map((message) => (
+          <AppText key={message} variant="dim" style={styles.error}>{message}</AppText>
+        ))}
+        {hint ? <AppText variant="dim" style={styles.hint}>{hint}</AppText> : null}
         {lobby.isLeader && !lobby.isCustom ? <CreateLobbyButton label="Change mode" variant="ghost" current={lobby.queueId} /> : null}
-        <Button label={pending ? "Starting…" : "Find match"} disabled={blocker !== null || pending} onPress={() => void run()} style={styles.start} />
+        <Button label={pending ? "Starting…" : "Find match"} disabled={blocker !== null || rolesBlock || pending} onPress={() => void run()} style={styles.start} />
         <PcLink />
       </View>
     </View>
@@ -49,11 +59,13 @@ export function LobbyScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  middle: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
+  scroll: { flex: 1 },
+  middle: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
-  members: { gap: 6, alignItems: "flex-start", marginTop: 8 },
-  member: { flexDirection: "row", alignItems: "center", gap: 8 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  members: { alignSelf: "stretch", gap: 6, marginTop: 8 },
+  // lines the headings up with the role boxes in the rows below
+  columns: { flexDirection: "row", justifyContent: "flex-end", gap: 6, paddingRight: 11 },
+  column: { width: 36, textAlign: "center", fontSize: 9 },
   footer: { alignItems: "center", gap: 10, paddingBottom: 22, paddingHorizontal: 20 },
   start: { alignSelf: "stretch" },
   hint: { textAlign: "center", fontSize: 13 },

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: party roles preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 920px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 640px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 70px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 14px; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col > p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; max-width: 390px; min-height: 36px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --good: #4ade80; --warn: #f0a33c; --err: #ff9a9d; --err-line: #6e1f23; --mono: "JetBrains Mono", ui-monospace, monospace;
+           width: 390px; height: 800px; position: relative; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text);
+           border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .status { height: 30px; flex: none; }
+  .middle { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 0 20px; }
+  .middle > * { flex: none; }
+  .label { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+  .title { font-weight: 700; font-size: 24px; letter-spacing: -.3px; }
+  .chip { padding: 4px 9px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font: 600 10.5px var(--mono); letter-spacing: .6px; color: var(--dim); text-transform: uppercase; }
+
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--good); flex: none; }
+  .dot.wait { background: var(--warn); }
+  .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--dim); }
+  .name.me { color: var(--text); }
+  .tag { font: 600 11px var(--mono); color: var(--dim); }
+  .role { flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font: 600 12px var(--mono); padding: 0; }
+  .role img { filter: brightness(0) invert(.96); }
+  button.role { cursor: pointer; border-color: var(--line-hi); }
+
+  .list { align-self: stretch; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .head { display: flex; justify-content: flex-end; gap: 6px; padding-right: 11px; font: 700 9px var(--mono); color: var(--dim); letter-spacing: 1px; }
+  .head i { width: 36px; text-align: center; font-style: normal; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .item .role { width: 36px; height: 36px; background: var(--panel2); margin-left: -2px; }
+  .item .name { margin-right: 4px; }
+  .item .role + .role { margin-left: -2px; }
+
+  .mine { display: flex; gap: 24px; margin-top: 12px; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 5px; font: 600 12px var(--mono); color: var(--dim); }
+  .mine .role { width: 56px; height: 56px; }
+
+  .card { align-self: stretch; padding: 8px 10px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+  .card.me { border-color: var(--line-hi); }
+  .card .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .card .who div { display: flex; align-items: center; gap: 8px; }
+  .card .who .tag { padding-left: 16px; }
+  .card .slot { gap: 3px; font-size: 10px; width: 56px; }
+  .card .role { width: 48px; height: 48px; background: var(--panel2); }
+
+  .item.clash, .card.clash { border-color: var(--err-line); background: #1b1012; }
+
+  .footer { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 20px 22px; }
+  .err { color: var(--err); font-size: 13px; text-align: center; }
+  .hint { color: var(--dim); font-size: 13px; font-weight: 500; text-align: center; }
+  .btn { align-self: stretch; padding: 15px; border-radius: 8px; border: 1px solid transparent; font: 800 15px Montserrat, sans-serif; letter-spacing: .3px; text-align: center; background: var(--accent); color: #fff; }
+  .btn.ghost { background: none; border-color: var(--line-hi); font-weight: 700; }
+  .btn.off { background: var(--panel2); border-color: var(--line); color: var(--dim); }
+  .link { font-weight: 600; font-size: 12.5px; color: var(--dim); text-decoration: underline; }
+
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+  .menu { position: absolute; width: 228px; padding: 10px; background: var(--panel); border: 1px solid var(--line-hi); border-radius: 10px; }
+  .menu h4 { margin: 0 0 8px; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); text-transform: uppercase; }
+  .menu .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt { background: none; border: 0; padding: 0; cursor: pointer; color: var(--dim); font: 600 10px Montserrat, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .opt .role { position: relative; width: 64px; height: 64px; background: var(--panel2); }
+  .opt.cur .role { border: 2px solid var(--accent); }
+  .opt s { position: absolute; top: 3px; right: 3px; font: 700 8.5px var(--mono); background: var(--accent); color: #fff; border-radius: 3px; padding: 1px 4px; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Party roles in the lobby</h1>
+  <p class="lead">Two layouts, same data and same rule. A clash is two members with the same two roles, in either order (Mid/Bot against Mid/Bot or Bot/Mid). The pick is still allowed; an error appears and the leader can't press Find match. Your own role buttons work: tap them to create or clear a clash.</p>
+  <div id="controls"></div>
+  <div class="row">
+    <div class="col"><h2>A: roles in the member list</h2><p>Compact rows with two small icons. Your large buttons stay where they are today. Five players fit without scrolling.</p><div class="phone" id="a"></div></div>
+    <div class="col"><h2>B: one card per member</h2><p>Bigger icons, and your buttons live in your own card. With five players it nearly fills or scrolls the screen.</p><div class="phone" id="b"></div></div>
+  </div>
+</div>
+<script>
+const BASE = "https://raw.communitydragon.org/latest/plugins/";
+const NAMES = { top: "Top", jungle: "Jungle", middle: "Mid", bottom: "Bot", utility: "Support", fill: "Fill" };
+const icon = (r, s) => !r ? "–" : `<img alt="${NAMES[r]}" title="${NAMES[r]}" width="${s}" height="${s}" src="${BASE}${r === "fill"
+  ? "rcp-fe-lol-parties/global/default/icon-position-fill.png" : `rcp-fe-lol-champ-select/global/default/svg/position-${r}.svg`}">`;
+
+const CONTROLS = {
+  size: ["Party", [[1, "solo"], [2, "duo"], [5, "five"]]],
+  leader: ["You are", [[true, "leader"], [false, "member"]]],
+  scene: ["Roles", [["ok", "no clash"], ["mine", "you clash"], ["others", "two others clash (five)"], ["unset", "someone hasn't picked"]]],
+};
+const state = { size: 5, leader: true, scene: "ok" };
+let party, open = null;
+
+function reset() {
+  party = [
+    { name: "You", roles: ["middle", "bottom"] },
+    { name: "Kestrel", roles: ["jungle", "fill"] },
+    { name: "AVeryLongSummonerName", roles: ["top", "utility"] },
+    { name: "Mira", roles: ["utility", "bottom"], wait: true },
+    { name: "Pax", roles: ["bottom", "top"] },
+  ].slice(0, state.size);
+  const other = party[1];
+  if (state.scene === "mine" && other) other.roles = ["bottom", "middle"];
+  if (state.scene === "others" && party[2]) party[2].roles = ["fill", "jungle"];
+  if (state.scene === "unset" && other) other.roles = [null, null];
+  open = null;
+}
+
+const leaderIndex = () => state.leader || party.length < 2 ? 0 : 1;
+
+function clashes() {
+  const pairs = [];
+  party.forEach((a, i) => party.forEach((b, j) => {
+    if (j > i && a.roles.every(Boolean) && b.roles.every(Boolean) && [...a.roles].sort().join() === [...b.roles].sort().join()) pairs.push([i, j]);
+  }));
+  return pairs;
+}
+
+const dot = (m) => `<span class="dot${m.wait ? " wait" : ""}"></span>`;
+const nameOf = (m, i) => `<span class="name${i === 0 ? " me" : ""}">${m.name}</span>`;
+const lead = (i) => i === leaderIndex() ? `<span class="tag">leader</span>` : "";
+const mySlot = (slot, size) => `<div class="slot"><button class="role" data-slot="${slot}">${icon(party[0].roles[slot], size)}</button>${slot ? "Secondary" : "Primary"}</div>`;
+
+function membersA(bad) {
+  return `<div class="list"><div class="head"><i>1ST</i><i>2ND</i></div>${party.map((m, i) =>
+    `<div class="item${bad.has(i) ? " clash" : ""}">${dot(m)}${nameOf(m, i)}${lead(i)}${m.roles.map((r) => `<span class="role">${icon(r, 20)}</span>`).join("")}</div>`).join("")}</div>
+    <div class="mine">${mySlot(0, 26)}${mySlot(1, 26)}</div>`;
+}
+
+function membersB(bad) {
+  return `<div class="list">${party.map((m, i) =>
+    `<div class="card${i === 0 ? " me" : ""}${bad.has(i) ? " clash" : ""}"><div class="who"><div>${dot(m)}${nameOf(m, i)}</div>${lead(i)}</div>${
+      i === 0 ? mySlot(0, 24) + mySlot(1, 24) : m.roles.map((r, s) => `<div class="slot"><span class="role">${icon(r, 24)}</span>${s ? "Second" : "Primary"}</div>`).join("")}</div>`).join("")}</div>`;
+}
+
+function phone(id, members) {
+  const found = clashes();
+  const bad = new Set(found.flat());
+  const amLeader = leaderIndex() === 0;
+  const errors = found.map(([i, j]) => `<div class="err">${party[i].name} and ${party[j].name} both picked ${party[i].roles.map((r) => NAMES[r]).join(" + ")}.</div>`).join("");
+  const el = document.getElementById(id);
+  el.innerHTML = `<div class="status"></div>
+    <div class="middle"><div class="label">In the lobby</div><div class="title">Ranked Flex</div><div class="chip">${party.length}/5 players</div>${members(bad)}</div>
+    <div class="footer">${errors}${amLeader ? "" : `<div class="hint">Waiting for the party leader to start.</div>`}
+      ${amLeader ? `<div class="btn ghost">Change mode</div>` : ""}<div class="btn${found.length || !amLeader ? " off" : ""}">Find match</div><div class="link">Switch or remove PC</div></div>`;
+  if (open && open.id === id) menu(el);
+}
+
+function menu(el) {
+  const slot = open.slot;
+  const roles = Object.keys(NAMES).filter((r) => slot === 1 || r !== "fill");
+  const anchor = el.querySelector(`[data-slot="${slot}"]`).getBoundingClientRect(), box = el.getBoundingClientRect();
+  const scrim = document.createElement("div");
+  scrim.className = "scrim";
+  scrim.innerHTML = `<div class="menu"><h4>${slot ? "Secondary" : "Primary"} role</h4><div class="grid">${roles.map((r) =>
+    `<button class="opt${r === party[0].roles[slot] ? " cur" : ""}" data-role="${r}"><span class="role">${icon(r, 24)}${r === party[0].roles[1 - slot] ? "<s>OTHER</s>" : ""}</span>${NAMES[r]}</button>`).join("")}</div></div>`;
+  el.appendChild(scrim);
+  const m = scrim.firstChild;
+  m.style.left = Math.max(8, Math.min(anchor.left - box.left + anchor.width / 2 - 114, box.width - 236)) + "px";
+  m.style.top = Math.max(8, anchor.top - box.top - m.offsetHeight - 8) + "px";
+}
+
+// same behaviour as pickRole in the app
+function choose(slot, role) {
+  const roles = party[0].roles, [first, second] = roles;
+  if (slot === 0) { roles[0] = role; roles[1] = second === role ? first : second; }
+  else if (role !== first) roles[1] = role;
+}
+
+function render() {
+  document.getElementById("controls").innerHTML = Object.entries(CONTROLS).map(([key, [label, options]]) =>
+    `<div class="keys"><span>${label}</span>${options.map(([value, text]) => `<button data-key="${key}" data-value='${JSON.stringify(value)}' class="${state[key] === value ? "on" : ""}">${text}</button>`).join("")}</div>`).join("");
+  phone("a", membersA);
+  phone("b", membersB);
+}
+
+document.addEventListener("click", (e) => {
+  const control = e.target.closest("[data-key]"), slot = e.target.closest("[data-slot]"), role = e.target.closest("[data-role]");
+  if (control) {
+    state[control.dataset.key] = JSON.parse(control.dataset.value);
+    if (control.dataset.key === "scene" && state.scene === "others") state.size = 5;
+    if (control.dataset.key === "scene" && state.scene !== "ok" && state.size === 1) state.size = 2;
+    reset();
+  } else if (slot) open = { id: slot.closest(".phone").id, slot: Number(slot.dataset.slot) };
+  else if (role) { choose(open.slot, role.dataset.role); open = null; }
+  else if (e.target.closest(".scrim") && !e.target.closest(".menu")) open = null;
+  else return;
+  render();
+});
+
+reset();
+render();
+</script>
+</body>
+</html>

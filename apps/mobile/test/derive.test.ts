@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapById, swapTagOf, swapWith, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, PRIMARY_ROLES, pickRole, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
-  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], ...over,
+  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], positionSwaps: [], ...over,
 });
 const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
 const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
@@ -202,15 +202,49 @@ describe("pickRole", () => {
     expect(pickRole(["top", "middle"], 0, "middle")).toEqual(["middle", "top"]);
     expect(pickRole(["top", "middle"], 1, "top")).toEqual(["top", "middle"]);
   });
-  test("fill is only a second choice, and changing the first keeps it", () => {
-    expect(pickRole(["top", "middle"], 1, "fill")).toEqual(["top", "fill"]);
-    expect(pickRole(["top", "fill"], 0, "jungle")).toEqual(["jungle", "fill"]);
-    expect(pickRole(["top", "middle"], 0, "fill")).toEqual(["top", "middle"]);
-    expect(pickRole([null, null], 0, "fill")).toEqual([null, null]);
+  test("fill is only a first choice and has no second", () => {
+    expect(pickRole(["top", "middle"], 0, "fill")).toEqual(["fill", null]);
+    expect(pickRole([null, null], 0, "fill")).toEqual(["fill", null]);
+    expect(pickRole(["fill", null], 1, "top")).toEqual(["fill", null]);
+    expect(pickRole(["top", "middle"], 1, "fill")).toEqual(["top", "middle"]);
+    expect(pickRole(["fill", null], 0, "top")).toEqual(["top", null]);
+    expect(pickRole(["top", "fill"], 0, "jungle")).toEqual(["jungle", null]);
   });
-  test("the primary menu has no fill, the secondary has", () => {
-    expect(PRIMARY_ROLES).not.toContain("fill");
+  test("the secondary menu has no fill, the primary has", () => {
+    expect(SECONDARY_ROLES).not.toContain("fill");
     expect(ROLES).toContain("fill");
+  });
+});
+
+describe("roleIssues", () => {
+  type Pair = [string | null, string | null];
+  const party = (...pairs: (Pair | null)[]) =>
+    roleIssues({
+      members: pairs.map((positions, i) => ({ name: i === 0 ? null : `Friend ${i}`, isLeader: i === 0, ready: true, isLocal: i === 0, positions })),
+    } as Parameters<typeof roleIssues>[0]);
+
+  test("distinct pairs, sharing one lane, and any number of fills are fine", () => {
+    expect(party(["middle", "bottom"], ["middle", "top"], ["fill", null], ["fill", null]).messages).toEqual([]);
+  });
+  test("the same pair clashes in either order", () => {
+    for (const other of [["middle", "bottom"], ["bottom", "middle"]] as Pair[]) {
+      const issues = party(["middle", "bottom"], other);
+      expect(issues.messages).toEqual(["You and Friend 1 both picked Mid + Bot."]);
+      expect([...issues.clashing]).toEqual([0, 1]);
+    }
+  });
+  test("two other members can clash", () => {
+    const issues = party(["middle", "bottom"], ["top", "jungle"], ["jungle", "top"]);
+    expect(issues.messages).toEqual(["Friend 1 and Friend 2 both picked Top + Jungle."]);
+    expect([...issues.clashing]).toEqual([1, 2]);
+  });
+  test("everyone must have chosen", () => {
+    expect(party([null, null]).messages).toEqual(["You still need to pick roles."]);
+    expect(party(["top", "middle"], ["top", null]).messages).toEqual(["Friend 1 still needs to pick roles."]);
+    expect(party(["top", null], [null, null], [null, null]).messages).toEqual(["You, Friend 1 and Friend 2 still need to pick roles."]);
+  });
+  test("modes without positions have no rules", () => {
+    expect(party(null, null).messages).toEqual([]);
   });
 });
 
@@ -250,13 +284,14 @@ describe("swaps", () => {
     pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }, { id: 1, cellId: 3, state: "received" }, { id: 2, cellId: 4, state: "sent" }],
   });
 
-  test("swapWith offers an available or sent swap, a pick-order swap before a trade", () => {
-    expect(swapWith(swapCs, 1)).toEqual({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } });
-    const both = cs({ ...early, trades: [{ id: 5, cellId: 2, state: "available" }], pickOrderSwaps: [{ id: 6, cellId: 2, state: "available" }] });
-    expect(swapWith(both, 2)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ ...early, trades: both.trades }), 2)?.kind).toBe("trade");
-    expect(swapWith(swapCs, 4)?.swap.state).toBe("sent");
-    expect(swapWith(swapCs, 9)).toBeNull();
+  const kinds = (c: Parameters<typeof swapsWith>[0], cellId: number) => swapsWith(c, cellId).map((o) => o.kind);
+  const open = (id: number, cellId: number) => [{ id, cellId, state: "available" as const }];
+
+  test("swapsWith lists every open swap: pick order, position, champion", () => {
+    const all = cs({ ...early, trades: open(5, 2), pickOrderSwaps: open(6, 2), positionSwaps: open(7, 2) });
+    expect(kinds(all, 2)).toEqual(["pickOrder", "position", "trade"]);
+    expect(swapsWith(swapCs, 4).map((o) => o.swap.state)).toEqual(["sent"]);
+    expect(swapsWith(swapCs, 9)).toEqual([]);
   });
 
   test("incomingSwap finds the offer waiting for my answer", () => {
@@ -264,43 +299,52 @@ describe("swaps", () => {
     expect(incomingSwap(cs({}))).toBeNull();
   });
 
-  test("swapById keeps naming the tapped kind and drops out once the swap closes", () => {
-    const open = cs({ ...early, trades: [{ id: 0, cellId: 1, state: "invalid" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" }] });
-    expect(swapById(open, "pickOrder", 0)?.kind).toBe("pickOrder");
-    expect(swapById(open, "trade", 0)).toBeNull();
-    const closed = cs({ ...early, trades: [{ id: 0, cellId: 1, state: "available" }], pickOrderSwaps: [{ id: 0, cellId: 1, state: "invalid" }] });
-    expect(swapById(closed, "pickOrder", 0)).toBeNull();
+  test("an invalid swap drops out, a blocked one is still listed", () => {
+    expect(kinds(cs({ ...early, trades: [{ id: 0, cellId: 1, state: "invalid" }], positionSwaps: [{ id: 0, cellId: 1, state: "busy" }] }), 1)).toEqual(["position"]);
   });
 
-  test("the tag names the kind, or says sent", () => {
-    expect(swapTagOf({ kind: "pickOrder", swap: { id: 0, cellId: 1, state: "available" } })).toBe("ORDER");
-    expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "available" } })).toBe("TRADE");
-    expect(swapTagOf({ kind: "trade", swap: { id: 0, cellId: 1, state: "sent" } })).toBe("SENT");
+  test("the disc shows the most urgent state", () => {
+    const disc = (over: Parameters<typeof cs>[0]) => swapDiscOf(swapsWith(cs({ ...early, ...over }), 1))?.state ?? null;
+    const one = (state: "available" | "sent" | "received" | "busy") => [{ id: 0, cellId: 1, state }];
+    expect(disc({ positionSwaps: one("available") })).toBe("open");
+    expect(disc({ trades: one("available"), positionSwaps: one("sent") })).toBe("sent");
+    expect(disc({ trades: one("available"), positionSwaps: one("received") })).toBe("received");
+    expect(disc({ trades: one("busy"), positionSwaps: one("available") })).toBe("open");
+    expect(disc({ positionSwaps: one("busy") })).toBe("busy");
+    expect(disc({})).toBeNull();
+  });
+
+  test("a position swap follows the client's state alone: while planning, after locks, in finalization", () => {
+    const offer = { positionSwaps: open(0, 1) };
+    const picked = { myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], myActions: [action("pick", "completed")] };
+    expect(kinds(cs({ ...early, ...offer, phase: "planning" }), 1)).toEqual(["position"]);
+    expect(kinds(cs({ ...picked, ...offer }), 1)).toEqual(["position"]);
+    expect(kinds(cs({ ...picked, ...offer, phase: "finalization" }), 1)).toEqual(["position"]);
   });
 
   test("a pick-order swap is not offered once I or the teammate has picked, but still is while either of us is mid-turn", () => {
     const offer = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" as const }] };
-    expect(swapWith(cs({ ...early, ...offer }), 1)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })] }), 1)).toBeNull();
-    expect(swapWith(cs({ ...early, ...offer, activeCellIds: [1] }), 1)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "inProgress")] }), 1)?.kind).toBe("pickOrder");
-    expect(swapWith(cs({ ...early, ...offer, myActions: [action("pick", "completed")] }), 1)).toBeNull();
-    expect(swapWith(cs({ ...early, ...offer, phase: "finalization" }), 1)).toBeNull();
+    expect(swapsWith(cs({ ...early, ...offer }), 1)[0]?.kind).toBe("pickOrder");
+    expect(swapsWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })] }), 1)).toEqual([]);
+    expect(swapsWith(cs({ ...early, ...offer, activeCellIds: [1] }), 1)[0]?.kind).toBe("pickOrder");
+    expect(swapsWith(cs({ ...early, ...offer, myActions: [action("pick", "inProgress")] }), 1)[0]?.kind).toBe("pickOrder");
+    expect(swapsWith(cs({ ...early, ...offer, myActions: [action("pick", "completed")] }), 1)).toEqual([]);
+    expect(swapsWith(cs({ ...early, ...offer, phase: "finalization" }), 1)).toEqual([]);
   });
 
   test("a preset champion without a locked pick does not hide the swap", () => {
     const offer = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "available" as const }] };
-    expect(swapWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54 })] }), 1)?.kind).toBe("pickOrder");
+    expect(swapsWith(cs({ ...early, ...offer, myTeam: [player({ cellId: 1, championId: 54 })] }), 1)[0]?.kind).toBe("pickOrder");
   });
 
   test("a trade follows the client's state alone, a picked teammate included", () => {
     const trade = { trades: [{ id: 0, cellId: 1, state: "available" as const }] };
     const picked = { myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], myActions: [action("pick", "completed")] };
-    expect(swapWith(cs({ ...picked, ...trade }), 1)?.kind).toBe("trade");
+    expect(swapsWith(cs({ ...picked, ...trade }), 1)[0]?.kind).toBe("trade");
   });
 
   test("a swap I already sent can still be cancelled", () => {
     const sent = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "sent" as const }] };
-    expect(swapWith(cs({ myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], ...sent }), 1)?.swap.state).toBe("sent");
+    expect(swapsWith(cs({ myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], ...sent }), 1)[0]?.swap.state).toBe("sent");
   });
 });

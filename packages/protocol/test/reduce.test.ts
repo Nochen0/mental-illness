@@ -30,6 +30,7 @@ const cs: SupportedChampSelect = {
   bansBlockTeammateHovers: true,
   trades: [],
   pickOrderSwaps: [],
+  positionSwaps: [],
 };
 
 const inSelect: AgentState = { ...initialState, lcu: "connected", phase: "ChampSelect", queueId: 420, champSelect: cs };
@@ -77,8 +78,8 @@ describe("applyEvent", () => {
 
   test("swaps replaces both lists", () => {
     const trades = [{ id: 0, cellId: 1, state: "sent" as const }];
-    const next = applyEvent(inSelect, { name: "swaps", trades, pickOrderSwaps: [] });
-    expect(next.champSelect).toMatchObject({ trades, pickOrderSwaps: [] });
+    const next = applyEvent(inSelect, { name: "swaps", trades, pickOrderSwaps: [], positionSwaps: trades });
+    expect(next.champSelect).toMatchObject({ trades, pickOrderSwaps: [], positionSwaps: trades });
   });
 
   test("champ select events are ignored without a supported champ select", () => {

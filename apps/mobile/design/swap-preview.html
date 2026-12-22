@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: swap design preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 1260px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 700px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 70px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 14px; }
+  .col { width: 390px; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col > p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; min-height: 54px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --accent-text: #fff;
+           --mono: "JetBrains Mono", ui-monospace, monospace;
+           width: 390px; height: 700px; position: relative; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .phone[data-mode="ban"] { --panel: #2a0f11; --panel2: #381517; --line: #5a2327; --line-hi: #8a3a3f; background: radial-gradient(120% 60% at 50% 0, #4a1013 0, #1c0809 70%); }
+  .phone[data-mode="pick"] { --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --line-hi: #0f7c8a; --dim: #8fa6ad; --accent: #0ac8b9; --accent-text: #010a13; background: radial-gradient(120% 60% at 50% 0, #0b3a4d 0, #010a13 70%); }
+
+  .head { padding: 34px 14px 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .head b { font-size: 19px; }
+  .head i { font: 700 22px var(--mono); font-style: normal; }
+  .bans { display: flex; justify-content: space-between; margin: 10px 14px 0; }
+  .bans div { display: flex; gap: 3px; }
+  .bans i { width: 28px; height: 28px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); }
+
+  .teams { margin: 6px 14px 0; display: flex; flex-direction: column; gap: 5px; }
+  .team { display: flex; gap: 5px; }
+  .slot { flex: 1; min-width: 0; position: relative; }
+  .card { height: 68px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2) center top / cover; position: relative; display: block; width: 100%; padding: 0; color: inherit; font: inherit; }
+  .card::after { content: ""; position: absolute; inset: 0; border-radius: 7px; background: rgba(0,0,0,.28); }
+  .card.me { border: 2px solid var(--accent); }
+  .card > * { z-index: 1; }
+  .card .role { position: absolute; left: 4px; top: 4px; width: 18px; height: 18px; }
+  .card .name { position: absolute; left: 3px; right: 3px; bottom: 4px; text-align: center; font-weight: 600; font-size: 10.5px; color: #c9c9d0; text-shadow: 0 0 4px #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .you { position: absolute; right: 4px; top: 4px; padding: 2px 5px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 700 8.5px var(--mono); letter-spacing: .9px; }
+
+  /* the client's own icons, used as masks so they take any colour */
+  .ico { display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+
+  /* the client's swap arrows in the app's colours; a pending request has a ring that drains with the 15s timer */
+  .swap { position: relative; flex: none; width: var(--s, 28px); height: var(--s, 28px); border-radius: 50%; border: 1px solid var(--line-hi); background: var(--panel); color: var(--text); display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .swap .ico { width: 66%; height: 66%; }
+  .swap.in { background: var(--accent); border-color: var(--accent); color: var(--accent-text); animation: pulse 1.4s ease-in-out infinite; }
+  .swap.sent { border-color: var(--line); }
+  .swap.sent .ico { opacity: .55; }
+  .swap.sent::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--left) * 360deg), transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
+  .secs { font: 700 13px var(--mono); color: var(--accent); min-width: 26px; text-align: right; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--left) * 100%); background: var(--accent); }
+  @keyframes pulse { 50% { box-shadow: 0 0 10px 3px color-mix(in srgb, var(--accent) 60%, transparent); } }
+
+  /* A: disc straddling the card's bottom edge */
+  .vA .team.ally { margin-bottom: 11px; }
+  .vA .slot > .swap { position: absolute; left: 50%; margin-left: -12px; bottom: -12px; z-index: 2; --s: 24px; }
+  .vA .team.ally .name { bottom: 14px; }
+  /* B: its own button under each card */
+  .vB .rail { margin-top: 4px; width: 100%; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .vB .rail .swap { --s: 24px; }
+  .vB .rail.off { opacity: .35; cursor: default; }
+  .vB .rail.off .swap { border-color: var(--line-hi); color: var(--dim); }
+  /* C: one button for the whole team */
+  .teambtn { margin: 6px 14px 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 700 13px Montserrat, sans-serif; cursor: pointer; }
+  .teambtn .swap { --s: 24px; }
+
+  .grid { margin: 12px 14px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .grid i { aspect-ratio: 1; border-radius: 12px; background: var(--panel) center / cover; border: 1px solid var(--line); }
+
+  .banner { position: relative; overflow: hidden; margin: 6px 14px 0; padding: 8px 10px 10px; display: flex; align-items: center; gap: 10px; border-radius: 8px; border: 1px solid var(--accent); background: var(--panel); }
+  .banner .msg { flex: 1; min-width: 0; font: 600 12px Montserrat, sans-serif; color: var(--text); }
+  .trade { display: flex; align-items: center; gap: 7px; margin-top: 3px; color: var(--text); }
+  .trade .ico { width: 20px; height: 20px; }
+  .trade .ico.arrows { width: 14px; height: 14px; transform: rotate(90deg); color: var(--dim); }
+  .face { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-hi); background: center / cover; display: inline-block; }
+  .num { font: 700 14px var(--mono); }
+  .act { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); display: grid; place-items: center; cursor: pointer; }
+  .act .ico { width: 18px; height: 18px; }
+  .act.no { border-color: var(--line-hi); background: transparent; color: var(--text); }
+
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.66); display: flex; align-items: flex-end; z-index: 5; }
+  .sheet { width: 100%; padding: 14px 14px 20px; border-radius: 16px 16px 0 0; background: var(--panel); border-top: 1px solid var(--line-hi); display: flex; flex-direction: column; gap: 8px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); text-align: center; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); }
+  .opt .txt { flex: 1; min-width: 0; }
+  .opt .txt b { display: block; font-size: 13px; }
+  .opt .swap { --s: 36px; }
+  .slot.blocked > .swap, .slot.blocked .rail .swap { border-color: var(--line); color: var(--dim); }
+  .opt.busy { opacity: .35; }
+  .mate { font: 700 12px Montserrat, sans-serif; color: var(--dim); margin-top: 4px; }
+  .x { align-self: center; width: 37px; height: 37px; border-radius: 50%; border: 1px solid var(--line-hi); background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .x .ico { width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Swaps with the League client's own icons</h1>
+  <p class="lead">The client uses one icon for every swap, the up/down arrows, drawn here in the app's colours. A request lasts 15 seconds: the ring drains around the button, and the incoming banner has a draining bar. Accept and decline use the client's check and X. What is being swapped is shown by role icons, champion portraits or pick numbers. Tap any swap button to try it.</p>
+  <div class="keys"><span>Phase</span><button data-k="mode" data-v="base">Planning</button><button data-k="mode" data-v="ban">Ban</button><button data-k="mode" data-v="pick">Pick / final</button></div>
+  <div class="keys"><span>State</span><button data-k="state" data-v="open">Available</button><button data-k="state" data-v="sent">Requested</button><button data-k="state" data-v="in">Incoming offer</button></div>
+  <div class="row">
+    <div class="col"><h2>A · Disc on the card (closest to the client)</h2><p>No extra height except a little under your team. Art stays mostly clear. The button is small, so the whole card is tappable too.</p><div class="phone vA" data-variant="A"></div></div>
+    <div class="col"><h2>B · Button under each card</h2><p>Biggest, clearest target and nothing covers the art. Costs about 36px of picker height, and your own column stays dimmed.</p><div class="phone vB" data-variant="B"></div></div>
+    <div class="col"><h2>C · One team swap button</h2><p>Cards stay clean; one button lists every teammate and swap kind. One tap more to send, but no row of five icons all game.</p><div class="phone vC" data-variant="C"></div></div>
+  </div>
+</div>
+<script>
+const CD = "https://raw.communitydragon.org/latest/plugins/";
+const SRC = {
+  arrows: CD + "rcp-fe-lol-champ-select/global/default/images/summoner/up-down.svg",
+  check: CD + "rcp-fe-lol-static-assets/global/default/images/check_mask.png",
+  x: CD + "rcp-fe-lol-uikit/global/default/images/x-icon.png",
+};
+const role = (p) => CD + `rcp-fe-lol-champ-select/global/default/svg/position-${p}.svg`;
+const art = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${id}_0.jpg`;
+const tile = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${id}_0.jpg`;
+const ico = (src, cls = "") => `<i class="ico ${cls}" style="--src:url('${src}')"></i>`;
+
+const TEAM = [["Ally 1", "top", "Garen"], ["Ally 2", "jungle", "LeeSin"], ["Ally 3", "middle", "Ahri"], ["You", "bottom", "Jinx"], ["Ally 5", "utility", "Thresh"]];
+const ME = 3, TARGET = 2;
+const view = { mode: "base", state: "open" };
+const sheets = { A: null, B: null, C: null };
+
+// champion swaps only open after picks, pick order swaps only before them
+const kinds = () => (view.mode === "pick" ? ["position", "champion"] : ["pick order", "position"]);
+
+const KIND = {
+  position: (i) => ico(role(TEAM[ME][1])) + ico(SRC.arrows, "arrows") + ico(role(TEAM[i][1])),
+  champion: (i) => `<span class="face" style="background-image:url(${tile(TEAM[ME][2])})"></span>${ico(SRC.arrows, "arrows")}<span class="face" style="background-image:url(${tile(TEAM[i][2])})"></span>`,
+  "pick order": (i) => `<span class="num">${ME + 1}</span>${ico(SRC.arrows, "arrows")}<span class="num">${i + 1}</span>`,
+};
+
+const cardState = (i) => (i === TARGET && view.state !== "open" ? view.state : "open");
+const blocked = (i) => view.state === "sent" && i !== TARGET;
+const disc = (state) => `<span class="swap ${state === "open" ? "" : state}">${ico(SRC.arrows)}</span>`;
+
+function ally(v, [name, pos, champ], i) {
+  const me = i === ME;
+  const tap = me ? "" : `data-open="${i}"`;
+  const card = `<button class="card ${me ? "me" : ""}" ${v === "C" ? "" : tap} style="background-image:url(${art(champ)})">
+    <img class="role" src="${role(pos)}" style="filter:brightness(0) invert(1)" alt="${pos}">${me ? '<span class="you">YOU</span>' : ""}<span class="name">${name}</span></button>`;
+  let extra = "";
+  if (v === "A" && !me) extra = `<button class="swap ${cardState(i) === "open" ? "" : cardState(i)}" ${tap}>${ico(SRC.arrows)}</button>`;
+  if (v === "B") extra = `<button class="rail ${me ? "off" : ""}" ${tap}>${disc(me ? "open" : cardState(i))}</button>`;
+  return `<div class="slot ${blocked(i) ? "blocked" : ""}">${card}${extra}</div>`;
+}
+
+const enemy = (champ, i) => `<div class="slot"><div class="card" style="background-image:url(${art(champ)})"><span class="name">Enemy ${i + 1}</span></div></div>`;
+
+const SECONDS = 15;
+let startedAt = 0;
+const left = () => Math.max(0, 1 - (performance.now() - startedAt) / (SECONDS * 1000));
+const secs = () => `<span class="secs">${Math.ceil(left() * SECONDS)}s</span>`;
+function tick() {
+  document.documentElement.style.setProperty("--left", left());
+  document.querySelectorAll(".secs").forEach((el) => (el.textContent = `${Math.ceil(left() * SECONDS)}s`));
+}
+
+function options(i) {
+  return kinds().map((k, n) => {
+    const sent = view.state === "sent" && i === TARGET && n === 0;
+    const busy = view.state === "sent" && !sent;
+    return `<div class="opt ${busy ? "busy" : ""}"><div class="txt"><b>${sent ? "Requested " : "Swap "}${k}</b><div class="trade">${KIND[k](i)}</div></div>
+      ${sent ? secs() : ""}
+      <button class="swap ${sent ? "sent" : ""}" data-send ${busy ? "disabled" : ""} aria-label="${sent ? "Cancel" : "Request"}">${ico(SRC.arrows)}</button></div>`;
+  }).join("");
+}
+
+function sheet(v) {
+  const open = sheets[v];
+  if (open === null) return "";
+  const body = open === "team"
+    ? TEAM.map((p, i) => (i === ME ? "" : `<div class="mate">${p[0]}</div>${options(i)}`)).join("")
+    : `<h3>Swap with ${TEAM[open][0]}</h3>${options(open)}`;
+  return `<div class="scrim"><div class="sheet" style="max-height:92%;overflow:auto">${body}<button class="x" data-close aria-label="Close">${ico(SRC.x)}</button></div></div>`;
+}
+
+function banner() {
+  if (view.state !== "in") return "";
+  const k = kinds()[0];
+  return `<div class="banner"><span class="swap in">${ico(SRC.arrows)}</span><div class="msg">${TEAM[TARGET][0]} wants to swap ${k}<div class="trade">${KIND[k](TARGET)}</div></div>
+    ${secs()}<button class="act no" data-answer aria-label="Decline">${ico(SRC.x)}</button><button class="act" data-answer aria-label="Accept">${ico(SRC.check)}</button><i class="bar"></i></div>`;
+}
+
+function render() {
+  document.querySelectorAll(".phone").forEach((el) => {
+    const v = el.dataset.variant;
+    el.dataset.mode = view.mode;
+    const teamButton = v === "C" ? `<button class="teambtn" data-open="team">${disc(view.state === "open" ? "open" : view.state)}${view.state === "sent" ? `Swap requested ${secs()}` : "Swap with a teammate"}</button>` : "";
+    el.innerHTML = `
+      <div class="head"><b>${{ base: "Declare your champion", ban: "Your ban", pick: "Final picks" }[view.mode]}</b><i>0:24</i></div>
+      <div class="bans"><div>${"<i></i>".repeat(5)}</div><div>${"<i></i>".repeat(5)}</div></div>
+      ${banner()}
+      <div class="teams"><div class="team ally">${TEAM.map((p, i) => ally(v, p, i)).join("")}</div>
+      <div class="team">${["Darius", "Vi", "Zed", "Caitlyn", "Lux"].map(enemy).join("")}</div></div>
+      ${teamButton}
+      <div class="grid">${["Aatrox", "Ashe", "Braum", "Caitlyn", "Ekko", "Ezreal", "Fiora", "Janna", "Kaisa", "Leona", "Lulu", "Nami", "Orianna", "Sett", "Sona"].map((c) => `<i style="background-image:url(${tile(c)})"></i>`).join("")}</div>
+      ${sheet(v)}`;
+  });
+  document.querySelectorAll(".keys button").forEach((b) => b.classList.toggle("on", view[b.dataset.k] === b.dataset.v));
+}
+
+document.addEventListener("click", (e) => {
+  const key = e.target.closest(".keys button");
+  if (key) {
+    view[key.dataset.k] = key.dataset.v;
+    startedAt = performance.now();
+    return render();
+  }
+  const phone = e.target.closest(".phone");
+  if (!phone) return;
+  if (e.target.closest("[data-answer]")) {
+    view.state = "open";
+    return render();
+  }
+  const v = phone.dataset.variant;
+  const opener = e.target.closest("[data-open]");
+  if (opener) sheets[v] = opener.dataset.open === "team" ? "team" : Number(opener.dataset.open);
+  else if (e.target.closest("[data-close]") || e.target.classList.contains("scrim")) sheets[v] = null;
+  else if (e.target.closest("[data-send]")) {
+    view.state = view.state === "sent" ? "open" : "sent";
+    startedAt = performance.now();
+    sheets[v] = null;
+  }
+  render();
+});
+
+// ?mode=pick&state=sent&sheet=2 opens a given screen directly
+const query = new URLSearchParams(location.search);
+for (const k of ["mode", "state"]) if (query.has(k)) view[k] = query.get(k);
+if (query.has("sheet")) sheets.A = sheets.B = Number(query.get("sheet")), (sheets.C = "team");
+startedAt = performance.now();
+tick();
+render();
+setInterval(() => {
+  tick();
+  if (view.state !== "open" && left() === 0) {
+    view.state = "open";
+    render();
+  }
+}, 200);
+</script>
+</body>
+</html>

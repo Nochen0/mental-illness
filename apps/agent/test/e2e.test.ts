@@ -74,6 +74,30 @@ describe("phone drives a full ranked draft", () => {
     expect(phone.state).toEqual(h.agent.store.current);
   });
 
+  test("a position swap: request, cancel, then a teammate's offer is accepted", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.startChampSelect();
+    await phone.until(() => phone.state.champSelect?.supported === true);
+    h.mock.openSwaps("position");
+    const swaps = () => (phone.state.champSelect?.supported ? phone.state.champSelect.positionSwaps : []);
+    await phone.until(() => swaps().length === 4);
+
+    expect((await phone.command({ name: "swap", kind: "position", op: "request", id: 1 })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === 1)?.state === "sent");
+    expect(swaps().find((x) => x.id === 1)!.msLeft).toBeGreaterThan(14000);
+    expect((await phone.command({ name: "swap", kind: "position", op: "cancel", id: 1 })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === 1)?.state === "available");
+
+    h.mock.botSwap("position", 3, "received");
+    await phone.until(() => swaps().some((x) => x.state === "received"));
+    const offer = swaps().find((x) => x.state === "received")!;
+    expect((await phone.command({ name: "swap", kind: "position", op: "accept", id: offer.id })).ok).toBe(true);
+    await phone.until(() => swaps().find((x) => x.id === offer.id)?.state === "busy");
+    expect(h.mock.writes.every((w) => w.status < 300)).toBe(true);
+    expect(phone.state).toEqual(h.agent.store.current);
+  });
+
   test("list commands during champ select keep owned, pickable and bannable apart", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

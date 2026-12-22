@@ -32,6 +32,10 @@ function translatePosition(raw: string | null | undefined): string | null {
   return !position || position === "unselected" || position === "none" ? null : position;
 }
 
+type Member = z.infer<typeof RawMember>;
+
+const translatePositions = (m: Member): [string | null, string | null] => [translatePosition(m.firstPositionPreference), translatePosition(m.secondPositionPreference)];
+
 // A lobby the player is in; null when the client has none (it answers 404 outside of one).
 export function translateLobby(raw: unknown): Lobby | null {
   const parsed = RawLobby.safeParse(raw);
@@ -41,7 +45,7 @@ export function translateLobby(raw: unknown): Lobby | null {
   const isLocal = (puuid: string) => puuid !== "" && puuid === localMember.puuid;
   const people: LobbyMember[] = members
     .filter((m) => !m.isSpectator)
-    .map((m) => ({ name: m.summonerName?.trim() || null, isLeader: m.isLeader, ready: m.ready, isLocal: isLocal(m.puuid) }));
+    .map((m) => ({ name: m.summonerName?.trim() || null, isLeader: m.isLeader, ready: m.ready, isLocal: isLocal(m.puuid), positions: config.showPositionSelector ? translatePositions(m) : null }));
   return {
     queueId,
     gameMode: config.gameMode,
@@ -52,8 +56,6 @@ export function translateLobby(raw: unknown): Lobby | null {
     maxMembers: config.maxLobbySize,
     isLeader: localMember.isLeader,
     canStart: canStartActivity,
-    positions: config.showPositionSelector
-      ? [translatePosition(localMember.firstPositionPreference), translatePosition(localMember.secondPositionPreference)]
-      : null,
+    positions: config.showPositionSelector ? translatePositions(localMember) : null,
   };
 }

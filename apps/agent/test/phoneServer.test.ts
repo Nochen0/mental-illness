@@ -226,14 +226,14 @@ describe("the lobby", () => {
     const { phone } = await h.pairedPhone();
     h.mock.enterLobby();
     await phone.until(() => phone.state.lobby?.positions?.[0] === "middle");
-    expect(await phone.command({ name: "setPositions", first: "top", second: "fill" })).toMatchObject({ ok: true });
-    await phone.until(() => phone.state.lobby?.positions?.[0] === "top");
-    expect(phone.state.lobby?.positions).toEqual(["top", "fill"]);
-    expect(h.mock.writes.at(-1)).toMatchObject({ method: "PUT", body: { firstPreference: "TOP", secondPreference: "FILL" } });
+    expect(await phone.command({ name: "setPositions", first: "fill", second: null })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.lobby?.positions?.[0] === "fill");
+    expect(phone.state.lobby?.positions).toEqual(["fill", null]);
+    expect(h.mock.writes.at(-1)).toMatchObject({ method: "PUT", body: { firstPreference: "FILL", secondPreference: "UNSELECTED" } });
     expect(await phone.command({ name: "setPositions", first: "top", second: null })).toMatchObject({ ok: true });
     await phone.until(() => phone.state.lobby?.positions?.[1] === null);
   });
-  test("setPositions refuses the same lane twice, fill as the first role, modes without roles, and no lobby", async () => {
+  test("setPositions refuses the same lane twice, a second role with or as fill, modes without roles, and no lobby", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "notInLobby" });
@@ -241,6 +241,7 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby !== null);
     expect(await phone.command({ name: "setPositions", first: "top", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
     expect(await phone.command({ name: "setPositions", first: "fill", second: "top" })).toMatchObject({ ok: false, error: "invalid" });
+    expect(await phone.command({ name: "setPositions", first: "top", second: "fill" })).toMatchObject({ ok: false, error: "invalid" });
     expect(await phone.command({ name: "setPositions", first: "fill", second: "fill" })).toMatchObject({ ok: false, error: "invalid" });
     h.mock.enterLobby({ queueId: 450, gameMode: "ARAM", showPositionSelector: false });
     await phone.until(() => phone.state.lobby?.positions === null);

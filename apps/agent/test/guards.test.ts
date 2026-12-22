@@ -107,6 +107,12 @@ describe("checkSwap", () => {
     expect(checkSwap(withOffer("AVAILABLE"), { kind: "trade", op: "request", id: 1 })).toEqual({ ok: false, error: "swapUnavailable" });
   });
 
+  test("a position swap is looked up in its own list", () => {
+    const open = cs(withSwaps(rankedDraft(), "positionSwaps", [{ id: 2, cellId: 3, state: "AVAILABLE" }]));
+    expect(checkSwap(open, { kind: "position", op: "request", id: 2 }).ok).toBe(true);
+    expect(checkSwap(open, { kind: "trade", op: "request", id: 2 })).toEqual({ ok: false, error: "swapUnavailable" });
+  });
+
   test("needs a supported champ select", () => {
     expect(checkSwap(null, { kind: "trade", op: "request", id: 0 })).toEqual({ ok: false, error: "notInChampSelect" });
     expect(checkSwap({ supported: false, queueId: 450 }, { kind: "trade", op: "request", id: 0 })).toEqual({ ok: false, error: "unsupportedMode" });

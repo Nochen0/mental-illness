@@ -46,6 +46,7 @@ const RawSession = z.object({
   actions: z.array(z.array(z.unknown())).default([]),
   trades: z.array(z.unknown()).default([]),
   pickOrderSwaps: z.array(z.unknown()).default([]),
+  positionSwaps: z.array(z.unknown()).default([]),
   myTeam: z.array(z.unknown()).default([]),
   theirTeam: z.array(z.unknown()).default([]),
   timer: z
@@ -76,6 +77,7 @@ export type Session = {
   actions: Action[];
   trades: Swap[];
   pickOrderSwaps: Swap[];
+  positionSwaps: Swap[];
   myTeam: RawPlayerT[];
   theirTeam: RawPlayerT[];
   timer: { phase: string; msLeft: number; totalMs: number };
@@ -126,6 +128,7 @@ export function parseSession(raw: unknown): Session | null {
     actions,
     trades: swaps(s.trades),
     pickOrderSwaps: swaps(s.pickOrderSwaps),
+    positionSwaps: swaps(s.positionSwaps),
     myTeam: players(s.myTeam),
     theirTeam: players(s.theirTeam),
     timer: { phase: s.timer.phase, msLeft: s.timer.adjustedTimeLeftInPhase, totalMs: s.timer.totalTimeInPhase },
@@ -207,6 +210,7 @@ export function toChampSelect(s: Session): ChampSelect {
     bansBlockTeammateHovers: s.bansBlockTeammateHovers,
     trades: s.trades,
     pickOrderSwaps: s.pickOrderSwaps,
+    positionSwaps: s.positionSwaps,
   };
 }
 

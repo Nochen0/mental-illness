@@ -147,8 +147,8 @@ export class CommandHandler {
         if (!lobby) return fail("notInLobby");
         if (!lobby.positions) return fail("unsupportedMode");
         const { first, second } = command;
-        // fill is only ever a second choice, and the same lane cannot be both
-        if (first === "fill" || (first !== null && first === second)) return fail("invalid");
+        // fill is only ever the first choice and takes no second; the same lane cannot be both
+        if (second === "fill" || (first === "fill" && second !== null) || (first !== null && first === second)) return fail("invalid");
         await api.setPositions(first, second);
         return { ok: true };
       }

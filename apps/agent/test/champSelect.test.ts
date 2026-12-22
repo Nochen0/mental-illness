@@ -148,11 +148,19 @@ describe("swaps", () => {
     expect(cs.pickOrderSwaps).toEqual([]);
   });
 
+  test("position swaps are read into their own list", () => {
+    const cs = supported(withSwaps(rankedDraft(), "positionSwaps", [{ id: 4, cellId: 1, state: "BUSY" }]));
+    expect(cs.positionSwaps).toEqual([{ id: 4, cellId: 1, state: "busy" }]);
+    expect(cs.trades).toEqual([]);
+  });
+
   test("a session without swap fields has none", () => {
     const s = rankedDraft() as Record<string, unknown>;
     delete s.trades;
     delete s.pickOrderSwaps;
+    delete s.positionSwaps;
     expect(supported(s as never).trades).toEqual([]);
+    expect(supported(s as never).positionSwaps).toEqual([]);
   });
 });
 

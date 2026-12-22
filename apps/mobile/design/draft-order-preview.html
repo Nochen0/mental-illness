@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: draft order preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 1260px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 760px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 90px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 14px; }
+  .col { width: 390px; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col > p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; min-height: 54px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --accent-text: #fff;
+           --mono: "JetBrains Mono", ui-monospace, monospace; --ours: #0ac8b9; --theirs: #ff4d50;
+           width: 390px; height: 600px; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .phone[data-mode="ban"] { --panel: #2a0f11; --panel2: #381517; --line: #5a2327; background: radial-gradient(120% 60% at 50% 0, #4a1013 0, #1c0809 70%); }
+  .phone[data-mode="pick"] { --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --dim: #8fa6ad; --accent: #0ac8b9; --accent-text: #010a13; background: radial-gradient(120% 60% at 50% 0, #0b3a4d 0, #010a13 70%); }
+  body.one-colour .phone { --theirs: #0ac8b9; }
+
+  .head { padding: 30px 16px 0; display: flex; align-items: center; gap: 12px; min-height: 92px; }
+  .clock { width: 52px; height: 52px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-items: center; font: 700 16px var(--mono); }
+  .head small { display: block; color: var(--accent); font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; }
+  .head b { font-size: 18px; }
+  .head .nextline { display: block; font: 600 11.5px Montserrat, sans-serif; color: var(--dim); }
+  .bans { display: flex; justify-content: space-between; margin: 8px 14px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .bans div { display: flex; gap: 4px; }
+  .bans i { width: 28px; height: 28px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); }
+
+  .teams { margin: 6px 14px 0; display: flex; flex-direction: column; gap: 5px; }
+  .team { display: flex; gap: 5px; }
+  .card { --side: var(--ours); flex: 1; min-width: 0; height: 68px; border-radius: 8px; position: relative; background: var(--panel2); }
+  .theirs .card { --side: var(--theirs); }
+  .art, .shade, .frame { position: absolute; inset: 0; border-radius: 8px; }
+  .art { background: center top / cover; overflow: hidden; }
+  .shade { background: rgba(0,0,0,.28); }
+  .frame { border: 1px solid var(--line); }
+  .card.me .frame { border: 2px solid rgba(244,244,245,.55); }
+  .q { position: absolute; inset: 0; display: grid; place-items: center; font: 600 22px Montserrat, sans-serif; color: rgba(255,255,255,.2); }
+  .role { position: absolute; left: 4px; top: 4px; width: 18px; height: 18px; filter: brightness(0) invert(1); }
+  .name { position: absolute; left: 3px; right: 3px; bottom: 4px; text-align: center; font-weight: 600; font-size: 10.5px; color: #c9c9d0; text-shadow: 0 0 4px #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { position: absolute; right: 4px; top: 4px; padding: 2px 5px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 700 8.5px var(--mono); letter-spacing: .9px; }
+  .num { position: absolute; right: 4px; top: 4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 4px; background: rgba(0,0,0,.72); color: #c9c9d0; font: 700 9px/15px var(--mono); text-align: center; }
+  .card.me .num { top: 21px; }
+  .tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; font: 700 8px/12px var(--mono); letter-spacing: 1px; z-index: 2; background: var(--side); color: #010a13; }
+  body.no-num .num { display: none; }
+
+  /* first pick: a small label over each row */
+  .label { display: flex; align-items: center; gap: 6px; font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); margin-top: 2px; }
+  .label em { font-style: normal; padding: 1px 5px; border-radius: 3px; background: var(--text); color: #000; }
+  body.no-first .label { display: none; }
+
+  /* A: pulse */
+  .vA .picking .frame { border: 2px solid var(--side); animation: ring 1.3s ease-in-out infinite; }
+  .vA .next .frame { border: 2px dashed var(--side); opacity: .6; }
+  .vA .next .tag { background: #000; color: var(--side); border: 1px solid var(--side); }
+  @keyframes ring { 0%, 100% { box-shadow: 0 0 0 0 transparent; opacity: .65; } 50% { box-shadow: 0 0 12px 3px color-mix(in srgb, var(--side) 75%, transparent); opacity: 1; } }
+
+  /* B: spotlight. Nothing moves; everyone who is not picking is greyed out */
+  .vB .card > :not(.tag) { transition: filter .3s, opacity .3s; }
+  .vB.live .later .art, .vB.live .next .art { filter: grayscale(1) brightness(.55); }
+  .vB.live .later > :is(.role, .name, .q, .num) { opacity: .4; }
+  .vB.live .done .art { filter: saturate(.55) brightness(.8); }
+  .vB .picking .frame { border: 2px solid var(--side); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--side) 55%, transparent); }
+  .vB .picking .tag { background: var(--side); color: #010a13; }
+  .vB .next .frame { border: 1px solid var(--side); }
+  .vB .next .tag { background: #000; color: var(--side); }
+
+  /* C: both. Picking breathes and lifts, next pulses faintly, the rest is greyed */
+  .vC.live .later .art { filter: grayscale(1) brightness(.5); }
+  .vC.live .later > :is(.role, .name, .q) { opacity: .45; }
+  .vC .picking { transform: translateY(-2px); }
+  .vC .picking .frame { border: 2px solid var(--side); animation: ring 1.3s ease-in-out infinite; }
+  .vC .picking .shade { background: linear-gradient(transparent 35%, color-mix(in srgb, var(--side) 60%, transparent)); animation: breathe 1.3s ease-in-out infinite; }
+  .vC .picking .art, .vC .picking .q { animation: zoom 1.3s ease-in-out infinite; }
+  .vC .picking .q { color: var(--side); }
+  .vC .next .art { filter: grayscale(.6) brightness(.75); }
+  .vC .next .frame { border: 1px solid var(--side); animation: faint 2.6s ease-in-out infinite; }
+  .vC .next .tag { background: #000; color: var(--side); }
+  @keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  @keyframes zoom { 50% { transform: scale(1.07); } }
+  @keyframes faint { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+
+  .grid { margin: 14px 14px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grid i { aspect-ratio: 1; border-radius: 12px; background: var(--panel) center / cover; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Draft order on the current cards</h1>
+  <p class="lead">Same layout, only the card states change. The order is the client's own (1, 2, 2, 2, 2, 1). Cards are done, picking, next or waiting. Enemies show no art until they lock in, because their hovers are never sent. Press Play to watch a whole draft.</p>
+  <div class="keys"><span>Draft</span><button data-step="-1">‹ Back</button><button data-step="1">Next ›</button><button data-play>Play</button><b id="where"></b></div>
+  <div class="keys"><span>First pick</span><button data-k="first" data-v="ours">Your team</button><button data-k="first" data-v="theirs">Enemy team</button></div>
+  <div class="keys"><span>Enemy colour</span><button data-k="colour" data-v="two">Red</button><button data-k="colour" data-v="one">Same as yours</button></div>
+  <div class="keys"><span>Show</span><button data-t="num">Pick numbers</button><button data-t="first">First pick label</button><button data-t="line">"Next" line in header</button></div>
+  <div class="row">
+    <div class="col"><h2>A · Pulse</h2><p>Picking cards pulse in their team's colour. The next turn has a still, dashed outline. Nothing else changes.</p><div class="phone vA"></div></div>
+    <div class="col"><h2>B · Spotlight (no motion)</h2><p>Waiting cards are greyed out, so only the picking cards keep full colour. The next turn is greyed too, with a coloured outline and tag.</p><div class="phone vB"></div></div>
+    <div class="col"><h2>C · Pulse + grey</h2><p>Picking cards lift, pulse and breathe. The next turn is half-greyed with a slow faint pulse. Waiting cards are greyed.</p><div class="phone vC"></div></div>
+  </div>
+</div>
+<script>
+const CD = "https://raw.communitydragon.org/latest/plugins/";
+const role = (p) => CD + `rcp-fe-lol-champ-select/global/default/svg/position-${p}.svg`;
+const art = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${id}_0.jpg`;
+const tile = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${id}_0.jpg`;
+
+const ROLES = ["top", "jungle", "middle", "bottom", "utility"];
+const TEAMS = {
+  ours: { names: ["Top", "Jungle", "Mid", "You", "Support"], champs: ["Garen", "LeeSin", "Ahri", "Jinx", "Thresh"] },
+  theirs: { names: ["Enemy 1", "Enemy 2", "Enemy 3", "Enemy 4", "Enemy 5"], champs: ["Darius", "Vi", "Zed", "Caitlyn", "Lux"] },
+};
+const ME = 3;
+// slots per turn; F is the first-pick team, S the other
+const TURNS = [["F", [0]], ["S", [0, 1]], ["F", [1, 2]], ["S", [2, 3]], ["F", [3, 4]], ["S", [4]]];
+
+const view = { first: "ours", colour: "two", step: 4 };
+const show = { num: true, first: true, line: true };
+// 0 planning, 1 bans, 2..7 pick turns, 8 final
+const LAST = TURNS.length + 2;
+
+const side = (letter) => ((letter === "F") === (view.first === "ours") ? "ours" : "theirs");
+const turnOf = (team, i) => TURNS.findIndex(([l, slots]) => side(l) === team && slots.includes(i));
+const firstNumber = (turn) => TURNS.slice(0, turn).reduce((n, [, s]) => n + s.length, 1);
+const numberOf = (team, i) => firstNumber(turnOf(team, i)) + TURNS[turnOf(team, i)][1].indexOf(i);
+
+function stateOf(team, i) {
+  const turn = turnOf(team, i);
+  const current = view.step - 2;
+  if (view.step >= LAST) return "done";
+  if (current < 0) return turn === 0 ? "next" : "later";
+  if (turn < current) return "done";
+  if (turn === current) return "picking";
+  return turn === current + 1 ? "next" : "later";
+}
+
+function card(team, i) {
+  const state = stateOf(team, i);
+  const me = team === "ours" && i === ME;
+  const champ = TEAMS[team].champs[i];
+  // allies show a declared or hovered champion, enemies nothing until they lock in
+  const visible = state === "done" || team === "ours";
+  const tag = state === "picking" ? "PICKING" : state === "next" ? "NEXT" : "";
+  return `<div class="card ${state} ${me ? "me" : ""}">
+    ${visible ? `<div class="art" style="background-image:url(${art(champ)})"></div>` : `<span class="q">?</span>`}
+    <div class="shade"></div><div class="frame"></div>
+    <img class="role" src="${role(ROLES[i])}" alt="${ROLES[i]}">
+    ${me ? '<span class="chip">YOU</span>' : ""}<span class="num">${numberOf(team, i)}</span>
+    <span class="name">${TEAMS[team].names[i]}</span>${tag ? `<span class="tag">${tag}</span>` : ""}</div>`;
+}
+
+const teamRow = (team) => `<div class="label">${team === "ours" ? "YOUR TEAM" : "ENEMY TEAM"}${side("F") === team ? "<em>FIRST PICK</em>" : ""}</div>
+  <div class="team ${team}">${[0, 1, 2, 3, 4].map((i) => card(team, i)).join("")}</div>`;
+
+const names = (turn) => {
+  const [l, slots] = TURNS[turn];
+  return slots.map((i) => TEAMS[side(l)].names[i]).join(" + ");
+};
+
+function header() {
+  const turn = view.step - 2;
+  const mine = turn >= 0 && turn < TURNS.length && side(TURNS[turn][0]) === "ours" && TURNS[turn][1].includes(ME);
+  const [phase, title] = view.step === 0 ? ["Declare intent", "Declare your pick"]
+    : view.step === 1 ? ["Ban phase", "Ban a champion"]
+    : view.step >= LAST ? ["Final picks", "Spells and runes"]
+    : ["Pick phase", mine ? "Pick your champion" : `${names(turn)} picking`];
+  const upcoming = view.step < 2 ? 0 : turn + 1;
+  const line = show.line && view.step < LAST && upcoming < TURNS.length ? `<span class="nextline">${view.step < 2 ? "First pick" : "Next"}: ${names(upcoming)}</span>` : "";
+  return `<div class="head"><div class="clock">24</div><div><small>${phase}</small><b>${title}</b>${line}</div></div>`;
+}
+
+function render() {
+  const mode = view.step === 1 ? "ban" : view.step >= 2 && view.step < LAST ? "pick" : "base";
+  document.body.classList.toggle("one-colour", view.colour === "one");
+  document.body.classList.toggle("no-num", !show.num);
+  document.body.classList.toggle("no-first", !show.first);
+  document.querySelectorAll(".phone").forEach((el) => {
+    el.dataset.mode = mode;
+    el.classList.toggle("live", view.step >= 2 && view.step < LAST);
+    el.innerHTML = `${header()}
+      <div class="bans"><div>${"<i></i>".repeat(5)}</div><div>${"<i></i>".repeat(5)}</div></div>
+      <div class="teams">${teamRow("ours")}${teamRow("theirs")}</div>
+      <div class="grid">${["Aatrox", "Ashe", "Braum", "Ekko", "Ezreal", "Fiora", "Janna", "Kaisa", "Leona", "Lulu", "Nami", "Orianna", "Sett", "Sona", "Yasuo"].map((c) => `<i style="background-image:url(${tile(c)})"></i>`).join("")}</div>`;
+  });
+  document.querySelector("#where").textContent = view.step === 0 ? "Planning" : view.step === 1 ? "Bans" : view.step >= LAST ? "Final picks" : `Pick turn ${view.step - 1} of ${TURNS.length}`;
+  document.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", view[b.dataset.k] === b.dataset.v));
+  document.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("on", show[b.dataset.t]));
+}
+
+let timer = null;
+const stop = () => {
+  clearInterval(timer);
+  timer = null;
+  document.querySelector("[data-play]").classList.remove("on");
+};
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".keys button");
+  if (!b) return;
+  if (b.dataset.step) {
+    stop();
+    view.step = Math.min(LAST, Math.max(0, view.step + Number(b.dataset.step)));
+  } else if (b.dataset.k) view[b.dataset.k] = b.dataset.v;
+  else if (b.dataset.t) show[b.dataset.t] = !show[b.dataset.t];
+  else if (timer) return stop();
+  else {
+    view.step = 0;
+    b.classList.add("on");
+    timer = setInterval(() => {
+      view.step += 1;
+      render();
+      if (view.step >= LAST) stop();
+    }, 2200);
+  }
+  render();
+});
+
+// ?step=4&first=theirs opens a given moment directly
+const query = new URLSearchParams(location.search);
+if (query.has("step")) view.step = Number(query.get("step"));
+if (query.has("first")) view.first = query.get("first");
+render();
+</script>
+</body>
+</html>

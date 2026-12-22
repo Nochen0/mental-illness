@@ -75,7 +75,7 @@ describe("translateLobby", () => {
       mapId: 11,
       isCustom: false,
       draft: true,
-      members: [{ name: null, isLeader: true, ready: true, isLocal: true }],
+      members: [{ name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"] }],
       maxMembers: 2,
       isLeader: true,
       canStart: true,
@@ -85,7 +85,7 @@ describe("translateLobby", () => {
 
   test("modes without a position selector carry no positions, and are not draft", () => {
     const aram = translateLobby(raw({ queueId: 450, gameMode: "ARAM", mapId: 12, maxLobbySize: 5, showPositionSelector: false }));
-    expect(aram).toMatchObject({ queueId: 450, draft: false, positions: null });
+    expect(aram).toMatchObject({ queueId: 450, draft: false, positions: null, members: [{ positions: null }] });
   });
 
   test("unset preferences are null, not a position", () => {
@@ -98,12 +98,12 @@ describe("translateLobby", () => {
   });
 
   test("a party: only the local member is local, spectators do not count, names are kept", () => {
-    const friend = member({ puuid: "h:other", summonerName: "Friend", isLeader: false, ready: false });
+    const friend = member({ puuid: "h:other", summonerName: "Friend", isLeader: false, ready: false, firstPositionPreference: "FILL", secondPositionPreference: "UNSELECTED" });
     const watcher = member({ puuid: "h:watch", isSpectator: true });
     const lobby = translateLobby(raw({}, { members: [member(), friend, watcher], canStartActivity: false }));
     expect(lobby?.members).toEqual([
-      { name: null, isLeader: true, ready: true, isLocal: true },
-      { name: "Friend", isLeader: false, ready: false, isLocal: false },
+      { name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"] },
+      { name: "Friend", isLeader: false, ready: false, isLocal: false, positions: ["fill", null] },
     ]);
     expect(lobby?.canStart).toBe(false);
   });
