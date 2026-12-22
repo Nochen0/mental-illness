@@ -52,44 +52,26 @@
   .chip { position: absolute; right: 4px; top: 4px; padding: 2px 5px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 700 8.5px var(--mono); letter-spacing: .9px; }
   .num { position: absolute; right: 4px; top: 4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 4px; background: rgba(0,0,0,.72); color: #c9c9d0; font: 700 9px/15px var(--mono); text-align: center; }
   .card.me .num { top: 21px; }
-  .tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; font: 700 8px/12px var(--mono); letter-spacing: 1px; z-index: 2; background: var(--side); color: #010a13; }
+  .tag { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 6px; border-radius: 3px; font: 700 8px/12px var(--mono); letter-spacing: 1px; z-index: 2; }
   body.no-num .num { display: none; }
 
   /* first pick: a small label over each row */
   .label { display: flex; align-items: center; gap: 6px; font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); margin-top: 2px; }
-  .label em { font-style: normal; padding: 1px 5px; border-radius: 3px; background: var(--text); color: #000; }
+  .label em { font-style: normal; font-weight: 600; color: var(--dim); opacity: .6; }
+  .label em::before { content: "·"; margin-right: 6px; }
   body.no-first .label { display: none; }
 
-  /* A: pulse */
-  .vA .picking .frame { border: 2px solid var(--side); animation: ring 1.3s ease-in-out infinite; }
-  .vA .next .frame { border: 2px dashed var(--side); opacity: .6; }
-  .vA .next .tag { background: #000; color: var(--side); border: 1px solid var(--side); }
-  @keyframes ring { 0%, 100% { box-shadow: 0 0 0 0 transparent; opacity: .65; } 50% { box-shadow: 0 0 12px 3px color-mix(in srgb, var(--side) 75%, transparent); opacity: 1; } }
+  /* picking: a slow, soft glow. Next: a plain muted outline and a grey tag */
+  .picking .frame { border: 2px solid var(--side); animation: glow 2.4s ease-in-out infinite; }
+  .picking .tag { background: color-mix(in srgb, var(--side) 85%, #000); color: #010a13; }
+  .next .frame { border: 1px solid color-mix(in srgb, var(--side) 40%, var(--line)); }
+  .next .tag { background: var(--panel); color: var(--dim); border: 1px solid var(--line); }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--side) 25%, transparent); } 50% { box-shadow: 0 0 9px 2px color-mix(in srgb, var(--side) 50%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .picking .frame { animation: none; } }
 
-  /* B: spotlight. Nothing moves; everyone who is not picking is greyed out */
-  .vB .card > :not(.tag) { transition: filter .3s, opacity .3s; }
   .vB.live .later .art, .vB.live .next .art { filter: grayscale(1) brightness(.55); }
   .vB.live .later > :is(.role, .name, .q, .num) { opacity: .4; }
   .vB.live .done .art { filter: saturate(.55) brightness(.8); }
-  .vB .picking .frame { border: 2px solid var(--side); box-shadow: 0 0 10px 1px color-mix(in srgb, var(--side) 55%, transparent); }
-  .vB .picking .tag { background: var(--side); color: #010a13; }
-  .vB .next .frame { border: 1px solid var(--side); }
-  .vB .next .tag { background: #000; color: var(--side); }
-
-  /* C: both. Picking breathes and lifts, next pulses faintly, the rest is greyed */
-  .vC.live .later .art { filter: grayscale(1) brightness(.5); }
-  .vC.live .later > :is(.role, .name, .q) { opacity: .45; }
-  .vC .picking { transform: translateY(-2px); }
-  .vC .picking .frame { border: 2px solid var(--side); animation: ring 1.3s ease-in-out infinite; }
-  .vC .picking .shade { background: linear-gradient(transparent 35%, color-mix(in srgb, var(--side) 60%, transparent)); animation: breathe 1.3s ease-in-out infinite; }
-  .vC .picking .art, .vC .picking .q { animation: zoom 1.3s ease-in-out infinite; }
-  .vC .picking .q { color: var(--side); }
-  .vC .next .art { filter: grayscale(.6) brightness(.75); }
-  .vC .next .frame { border: 1px solid var(--side); animation: faint 2.6s ease-in-out infinite; }
-  .vC .next .tag { background: #000; color: var(--side); }
-  @keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-  @keyframes zoom { 50% { transform: scale(1.07); } }
-  @keyframes faint { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
 
   .grid { margin: 14px 14px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .grid i { aspect-ratio: 1; border-radius: 12px; background: var(--panel) center / cover; border: 1px solid var(--line); }
@@ -98,15 +80,14 @@
 <body>
 <div class="page">
   <h1>Draft order on the current cards</h1>
-  <p class="lead">Same layout, only the card states change. The order is the client's own (1, 2, 2, 2, 2, 1). Cards are done, picking, next or waiting. Enemies show no art until they lock in, because their hovers are never sent. Press Play to watch a whole draft.</p>
+  <p class="lead">Same layout, only the card states change. Picking cards glow slowly and the next turn has a quiet outline and grey tag. The order is the client's own (1, 2, 2, 2, 2, 1). Cards are done, picking, next or waiting. Enemies show no art until they lock in, because their hovers are never sent. Press Play to watch a whole draft.</p>
   <div class="keys"><span>Draft</span><button data-step="-1">‹ Back</button><button data-step="1">Next ›</button><button data-play>Play</button><b id="where"></b></div>
   <div class="keys"><span>First pick</span><button data-k="first" data-v="ours">Your team</button><button data-k="first" data-v="theirs">Enemy team</button></div>
   <div class="keys"><span>Enemy colour</span><button data-k="colour" data-v="two">Red</button><button data-k="colour" data-v="one">Same as yours</button></div>
   <div class="keys"><span>Show</span><button data-t="num">Pick numbers</button><button data-t="first">First pick label</button><button data-t="line">"Next" line in header</button></div>
   <div class="row">
-    <div class="col"><h2>A · Pulse</h2><p>Picking cards pulse in their team's colour. The next turn has a still, dashed outline. Nothing else changes.</p><div class="phone vA"></div></div>
-    <div class="col"><h2>B · Spotlight (no motion)</h2><p>Waiting cards are greyed out, so only the picking cards keep full colour. The next turn is greyed too, with a coloured outline and tag.</p><div class="phone vB"></div></div>
-    <div class="col"><h2>C · Pulse + grey</h2><p>Picking cards lift, pulse and breathe. The next turn is half-greyed with a slow faint pulse. Waiting cards are greyed.</p><div class="phone vC"></div></div>
+    <div class="col"><h2>A · Calm glow</h2><p>Only the picking and next cards are marked. Everything else stays in full colour.</p><div class="phone vA"></div></div>
+    <div class="col"><h2>B · Calm glow, waiting greyed</h2><p>The same glow, with cards that are not picking yet greyed out.</p><div class="phone vB"></div></div>
   </div>
 </div>
 <script>

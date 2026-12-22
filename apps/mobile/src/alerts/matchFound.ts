@@ -18,7 +18,6 @@ export async function startMatchFoundAlerts(session: Session): Promise<() => voi
     name: "Match found",
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 400, 200, 400, 200, 400],
-    sound: "default",
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
   await Notifications.setNotificationCategoryAsync(CHANNEL, [

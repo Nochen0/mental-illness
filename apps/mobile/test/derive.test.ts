@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, draftOrderOf, nextTurnLine, turnStateOf, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
-  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], positionSwaps: [], ...over,
+  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], positionSwaps: [], pickTurns: [], ...over,
 });
 const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
 const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
@@ -272,6 +272,31 @@ describe("banSlots hovers", () => {
     const slots = banSlots(cs({ myTeam, bans: [{ cellId: 2, championId: 44, isAlly: true }] }));
     expect(slots.ally.slice(0, 3)).toEqual([null, null, 44]);
     expect(slots.allyHover.slice(0, 3)).toEqual([null, 22, null]);
+  });
+});
+
+describe("draft order", () => {
+  const team = (ids: number[]) => ids.map((cellId) => player({ cellId }));
+  const draft = { myTeam: team([0, 1, 2]), theirTeam: team([5, 6, 7]), pickTurns: [[0], [5, 6], [1, 2], [7]] };
+
+  test("picking and next follow the active turn", () => {
+    const order = draftOrderOf(cs({ ...draft, activeCellIds: [5, 6] }), { kind: "waitPick", cellIds: [5, 6] });
+    expect([order.picking, order.next]).toEqual([[5, 6], [1, 2]]);
+    expect([turnStateOf(order, 5), turnStateOf(order, 1), turnStateOf(order, 0)]).toEqual(["picking", "next", null]);
+    expect(order.numbers.get(1)).toBe(4);
+    expect(order.allyFirst).toBe(true);
+  });
+
+  test("before picks the first turn is next; after them nothing is", () => {
+    const early = draftOrderOf(cs(draft), { kind: "waitBans" });
+    expect([early.picking, early.next]).toEqual([[], [0]]);
+    expect(draftOrderOf(cs(draft), { kind: "other", label: "Final picks" }).next).toEqual([]);
+    expect(nextTurnLine(cs(draft), early)).toStartWith("First pick: ");
+  });
+
+  test("an agent without turns still marks who is picking", () => {
+    const order = draftOrderOf(cs({ activeCellIds: [2] }), { kind: "waitPick", cellIds: [2] });
+    expect([order.picking, order.next, order.allyFirst]).toEqual([[2], [], null]);
   });
 });
 

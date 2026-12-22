@@ -8,7 +8,7 @@ const player = (cellId: number, pickIntent: number, isLocal = false) => ({
 const cs = (over: Partial<SupportedChampSelect> = {}): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 1, totalMs: 1,
   myTeam: [player(0, 7, true), player(1, 8), player(2, 0)], theirTeam: [],
-  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [3], bansBlockTeammateHovers: true, trades: [], pickOrderSwaps: [], positionSwaps: [], ...over,
+  myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [3], bansBlockTeammateHovers: true, trades: [], pickOrderSwaps: [], positionSwaps: [], pickTurns: [], ...over,
 });
 
 describe("champion lists", () => {

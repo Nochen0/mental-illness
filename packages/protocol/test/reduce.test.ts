@@ -31,6 +31,7 @@ const cs: SupportedChampSelect = {
   trades: [],
   pickOrderSwaps: [],
   positionSwaps: [],
+  pickTurns: [],
 };
 
 const inSelect: AgentState = { ...initialState, lcu: "connected", phase: "ChampSelect", queueId: 420, champSelect: cs };

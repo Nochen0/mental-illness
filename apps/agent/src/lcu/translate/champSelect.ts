@@ -75,6 +75,7 @@ export type Session = {
   queueId: number;
   bansBlockTeammateHovers: boolean;
   actions: Action[];
+  pickTurns: number[][];
   trades: Swap[];
   pickOrderSwaps: Swap[];
   positionSwaps: Swap[];
@@ -99,12 +100,15 @@ export function parseSession(raw: unknown): Session | null {
   if (!parsed.success) return null;
   const s = parsed.data;
   const actions: Action[] = [];
+  const pickTurns: number[][] = [];
   for (const group of s.actions) {
+    const picking: number[] = [];
     for (const item of group) {
       const a = RawAction.safeParse(item);
       if (!a.success) continue;
       const type = a.data.type;
       if (type !== "ban" && type !== "pick") continue;
+      if (type === "pick") picking.push(a.data.actorCellId);
       actions.push({
         id: a.data.id,
         cellId: a.data.actorCellId,
@@ -115,6 +119,8 @@ export function parseSession(raw: unknown): Session | null {
         isAlly: a.data.isAllyAction,
       });
     }
+    // the client groups actions by turn, so each group of picks is one turn
+    if (picking.length > 0) pickTurns.push(picking);
   }
   const players = (list: unknown[]) =>
     list.flatMap((p) => {
@@ -126,6 +132,7 @@ export function parseSession(raw: unknown): Session | null {
     queueId: s.queueId,
     bansBlockTeammateHovers: s.disallowBanningTeammateHoveredChampions,
     actions,
+    pickTurns,
     trades: swaps(s.trades),
     pickOrderSwaps: swaps(s.pickOrderSwaps),
     positionSwaps: swaps(s.positionSwaps),
@@ -211,6 +218,7 @@ export function toChampSelect(s: Session): ChampSelect {
     trades: s.trades,
     pickOrderSwaps: s.pickOrderSwaps,
     positionSwaps: s.positionSwaps,
+    pickTurns: s.pickTurns,
   };
 }
 

@@ -17,6 +17,9 @@ export const colors = {
   errorText: "#ff9a9d",
 } as const;
 
+// which team a turn marker belongs to; fixed, so it does not change with the draft mode
+export const sides = { ally: "#0ac8b9", enemy: "#ff4d50" } as const;
+
 export const radius = { r: 8, rs: 6, tile: 12 } as const;
 
 export const fonts = {

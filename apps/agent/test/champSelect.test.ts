@@ -131,6 +131,15 @@ describe("pickLocked", () => {
   });
 });
 
+describe("draft order", () => {
+  test("each group of pick actions is one turn; bans and other actions are not turns", () => {
+    const s = rankedDraft();
+    const turns = supported(s).pickTurns;
+    expect(turns.flat().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(turns.map((t) => t.length)).toEqual([1, 2, 2, 2, 2, 1]);
+  });
+});
+
 describe("swaps", () => {
   test("states are mapped, unknown ones are invalid, malformed entries skipped", () => {
     let s = withSwaps(rankedDraft(), "trades", [

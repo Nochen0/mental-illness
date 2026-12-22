@@ -69,6 +69,44 @@ export const phaseLabel = (focus: Focus): string =>
 export const listKind = (focus: Focus): "bannable" | "pickable" =>
   focus.kind === "myBan" || (focus.kind === "waitBans" && !focus.action) ? "bannable" : "pickable";
 
+export type TurnState = "picking" | "next" | null;
+export type DraftOrder = {
+  picking: readonly number[];
+  next: readonly number[];
+  numbers: ReadonlyMap<number, number>;
+  allyFirst: boolean | null;
+};
+
+// Where the draft stands in the client's turn order. Before the pick phase the first turn is the next one.
+export function draftOrderOf(cs: SupportedChampSelect, focus: Focus): DraftOrder {
+  const turns = cs.pickTurns;
+  const numbers = new Map(turns.flat().map((cellId, i) => [cellId, i + 1]));
+  const first = turns[0]?.[0];
+  const allyFirst = first === undefined ? null : cs.myTeam.some((p) => p.cellId === first);
+  if (focus.kind === "myPick" || focus.kind === "waitPick") {
+    const current = turns.findIndex((turn) => turn.some((c) => cs.activeCellIds.includes(c)));
+    const picking = focus.kind === "waitPick" ? focus.cellIds : (turns[current] ?? [cs.localCellId]);
+    return { picking, next: current < 0 ? [] : (turns[current + 1] ?? []), numbers, allyFirst };
+  }
+  const upcoming = focus.kind === "intent" || focus.kind === "myBan" || focus.kind === "waitBans";
+  return { picking: [], next: upcoming ? (turns[0] ?? []) : [], numbers, allyFirst };
+}
+
+export const turnStateOf = (order: DraftOrder, cellId: number): TurnState => (order.picking.includes(cellId) ? "picking" : order.next.includes(cellId) ? "next" : null);
+
+// "Next: Enemy 3 + Enemy 4", or null once there is no turn to come.
+export function nextTurnLine(cs: SupportedChampSelect, order: DraftOrder): string | null {
+  const names = order.next.flatMap((cellId) => {
+    const ally = cs.myTeam.findIndex((p) => p.cellId === cellId);
+    const team = ally < 0 ? cs.theirTeam : cs.myTeam;
+    const i = ally < 0 ? cs.theirTeam.findIndex((p) => p.cellId === cellId) : ally;
+    const player = team[i];
+    return player ? [playerLabel(player, i, ally >= 0)] : [];
+  });
+  if (names.length === 0) return null;
+  return `${order.picking.length > 0 ? "Next" : "First pick"}: ${names.join(" + ")}`;
+}
+
 // Champion ids are all below 1000, but the client's all-champions grid (the ban list) also holds ids such as 6001 that are not
 // champions and that Data Dragon has nothing for. An unknown id below 1000 is kept: it is a champion newer than our data.
 export const FIRST_NON_CHAMPION_ID = 1000;

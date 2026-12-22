@@ -106,6 +106,8 @@ export const SupportedChampSelect = z.object({
   trades: z.array(Swap).default([]),
   pickOrderSwaps: z.array(Swap).default([]),
   positionSwaps: z.array(Swap).default([]),
+  // cell ids of each pick turn, in order; agents that predate the draft order leave it out
+  pickTurns: z.array(z.array(z.number().int())).default([]),
 });
 
 export const UnsupportedChampSelect = z.object({
