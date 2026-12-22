@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: ally card preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 1260px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; align-items: center; color: #8b97a6; font-size: 12.5px; flex-wrap: wrap; }
+  .keys span { width: 60px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 14px; }
+  .col { width: 390px; }
+  .col h2 { font-size: 13px; margin: 0 0 4px; }
+  .col > p { margin: 0 0 8px; color: #8b97a6; font-size: 12.5px; min-height: 54px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --accent-text: #fff; --ally: #0ac8b9; --enemy: #ff4d50;
+           --mono: "JetBrains Mono", ui-monospace, monospace;
+           width: 390px; height: 780px; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .phone[data-mode="pick"] { --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --line-hi: #0f7c8a; --dim: #8fa6ad; --accent: #0ac8b9; --accent-text: #010a13; background: radial-gradient(120% 60% at 50% 0, #0b3a4d 0, #010a13 70%); }
+
+  .head { padding: 30px 14px 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .head b { font-size: 19px; }
+  .head em { font: 700 22px var(--mono); font-style: normal; }
+  .bans { display: flex; justify-content: space-between; margin: 8px 14px 0; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .bans div { display: flex; gap: 4px; }
+  .bans i { width: 29px; height: 29px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); }
+  .label { margin: 8px 14px 4px; font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); }
+
+  .ico { display: inline-block; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+  .art { background: var(--panel2) center top / cover; border: 1px solid var(--line); border-radius: 8px; position: relative; flex: none; }
+  .art.empty { display: grid; place-items: center; color: #ffffff33; font: 600 18px Montserrat, sans-serif; }
+
+  .swap { position: relative; flex: none; border-radius: 8px; border: 1px solid var(--line-hi); background: var(--panel); color: var(--text); display: grid; place-items: center; }
+  .swap .ico { width: 22px; height: 22px; }
+  .swap.in { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .swap.sent { border-color: var(--accent); font: 700 13px var(--mono); color: var(--accent); }
+
+  .name { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font: 600 10px var(--mono); color: var(--dim); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .sub img { width: 13px; height: 13px; filter: brightness(0) invert(.75); }
+  .tag { padding: 0 5px; border-radius: 3px; line-height: 13px; font: 700 8.5px var(--mono); letter-spacing: .8px; }
+  .tag.picking { background: var(--side); color: #010a13; }
+  .tag.next { border: 1px solid var(--line-hi); color: var(--dim); }
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+
+  /* today's cards; the enemy row is the same in every column */
+  .team { margin: 0 14px; display: flex; gap: 5px; align-items: flex-start; }
+  .slot { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; }
+  .card { width: 100%; height: 68px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2) center top / cover; position: relative; display: grid; place-items: center; color: #ffffff33; font: 600 22px Montserrat, sans-serif; }
+  .card.has::after { content: ""; position: absolute; inset: 0; border-radius: 7px; background: rgba(0,0,0,.28); }
+  .card > * { z-index: 1; }
+  .card.me { border: 2px solid var(--accent); }
+  .card.picking { border: 2px solid var(--side); box-shadow: 0 0 9px 2px color-mix(in srgb, var(--side) 50%, transparent); }
+  .card.next { border-color: color-mix(in srgb, var(--side) 40%, transparent); }
+  .card .role { position: absolute; left: 4px; top: 4px; width: 18px; height: 18px; filter: brightness(0) invert(1); }
+  .you, .num { position: absolute; right: 4px; top: 4px; border-radius: 3px; font: 700 8.5px var(--mono); }
+  .you { padding: 2px 5px; background: var(--accent); color: var(--accent-text); letter-spacing: .9px; }
+  .num { min-width: 15px; line-height: 15px; text-align: center; font-size: 9px; color: #c9c9d0; background: #000000b8; }
+  .me .num { top: 21px; }
+  .in-name { position: absolute; left: 3px; right: 3px; bottom: 4px; text-align: center; font: 600 10.5px Montserrat, sans-serif; color: #c9c9d0; text-shadow: 0 0 4px #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .in-name.raised { bottom: 14px; }
+  .tag { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; padding: 0 5px; border-radius: 3px; line-height: 11px; font: 700 8px var(--mono); letter-spacing: .8px; border: 1px solid transparent; }
+  .tag.picking { background: var(--side); color: #010a13; }
+  .tag.next { background: var(--panel); border-color: var(--line); color: var(--dim); }
+  .out-name { margin-top: 9px; height: 26px; width: 100%; text-align: center; font: 600 10.5px/13px Montserrat, sans-serif; color: #c9c9d0; overflow: hidden; overflow-wrap: anywhere; }
+  .out-name.me-name { color: #fff; font-weight: 700; }
+
+  .swap { flex: none; border-radius: 50%; border: 1px solid var(--line-hi); background: var(--panel); color: var(--text); display: grid; place-items: center; }
+  .swap .ico { width: 66%; height: 66%; }
+  .swap.in { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .swap.sent { border: 3px solid var(--accent); }
+  .swap.sent .ico { opacity: .55; }
+  .swap.disc { position: absolute; left: 50%; margin-left: -12px; top: 56px; width: 24px; height: 24px; z-index: 2; }
+  .swap.below { margin-top: 6px; width: 34px; height: 34px; }
+  .swap.under { margin-top: 12px; width: 34px; height: 34px; }
+  .grid { margin: 10px 14px 0; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: max-content; gap: 6px; overflow: hidden; }
+  .grid i { aspect-ratio: 1; border-radius: 12px; background: var(--panel) center / cover; border: 1px solid var(--line); }
+  .dock { margin: 8px 14px 16px; height: 52px; flex: none; border-radius: 8px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-weight: 800; }
+  .new .you { right: 3px; top: 3px; padding: 1px 3px; font-size: 7px; letter-spacing: .4px; }
+  .new .in-name.raised { bottom: 9px; }
+  .new .swap.disc { top: 61px; }
+  .new .team.allies { margin-top: 8px; margin-bottom: 13px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ally cards: less cluttered</h1>
+  <div class="keys" data-key="mode"><span>Phase</span><button data-v="base">declare</button><button data-v="pick" class="on">pick</button></div>
+  <div class="keys" data-key="swap"><span>Swap</span><button data-v="open" class="on">available</button><button data-v="sent">requested</button><button data-v="in">incoming</button></div>
+  <div class="row" id="row"></div>
+</div>
+<script>
+const CD = "https://raw.communitydragon.org/latest/plugins/";
+const ARROWS = CD + "rcp-fe-lol-champ-select/global/default/images/summoner/up-down.svg";
+const role = (p) => CD + `rcp-fe-lol-champ-select/global/default/svg/position-${p}.svg`;
+const art = (id) => id ? ` style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${id}_0.jpg)"` : "";
+const ico = (src) => `<i class="ico" style="--src:url('${src}')"></i>`;
+
+const view = { mode: "pick", swap: "open" };
+const ME = 3, PICKING = 2, NEXT = 4, TARGET = 1;
+const TEAM = [["Darius Enjoyer", "top", "Garen", "Top", 1], ["xX_JungleDiff_Xx", "jungle", "LeeSin", "Jungle", 4], ["Faker Jr", "middle", "Ahri", "Mid", 5], ["You", "bottom", "Jinx", "Bot", 8], ["Ward Bot", "utility", "", "Support", 9]];
+const FOE = [["Darius", 2], ["Vi", 3], ["Zed", 6], ["", 7], ["", 10]];
+
+const turn = (i) => view.mode !== "pick" ? null : i === PICKING ? "picking" : i === NEXT ? "next" : null;
+const swapEl = (i, cls) => {
+  if (i === ME) return "";
+  const s = i === TARGET ? view.swap : "open";
+  return `<span class="swap ${cls} ${s === "open" ? "" : s}">${ico(ARROWS)}</span>`;
+};
+
+const card = ([name, pos, champ, , n], i, inName, extra = "", numbers = true) => `<div class="card ${champ ? "has" : ""} ${i === ME ? "me" : ""} ${turn(i) || ""}" style="--side:var(--ally)${champ ? `;background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${champ}_0.jpg)` : ""}">
+  ${champ ? "" : "+"}<img class="role" src="${role(pos)}" alt="">${i === ME ? '<span class="you">YOU</span>' : ""}${numbers && view.mode === "pick" ? `<span class="num">${n}</span>` : ""}${inName ? `<span class="in-name ${extra}">${name}</span>` : ""}</div>`;
+const tag = (i, top) => turn(i) ? `<span class="tag ${turn(i)}" style="--side:var(--ally);top:${top}px">${turn(i).toUpperCase()}</span>` : "";
+
+const ALLY = {
+  now: (p, i) => card(p, i, true, "raised") + tag(i, 27) + swapEl(i, "disc"),
+  A: (p, i) => card(p, i, true, "raised", false) + tag(i, -6) + swapEl(i, "disc"),
+};
+
+const foes = (numbers) => `<div class="team">${FOE.map(([champ, n], i) => `<div class="slot"><div class="card ${champ ? "has" : ""}"${champ ? ` style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${champ}_0.jpg)"` : ""}>${champ ? "" : "?"}${numbers && view.mode === "pick" ? `<span class="num">${n}</span>` : ""}<span class="in-name">Enemy ${i + 1}</span></div></div>`).join("")}</div>`;
+
+const OPTIONS = {
+  now: ["Today", "Role, pick number, YOU, name, turn tag and swap disc all share a 68px box."],
+  A: ["New", "Today's card without pick numbers. PICKING / NEXT is on the top edge of ally cards, the YOU badge is smaller, and the name and swap disc sit a bit lower."],
+};
+
+const GRID = ["Aatrox", "Ahri", "Akali", "Ashe", "Braum", "Caitlyn", "Draven", "Ekko", "Ezreal", "Fiora", "Fizz", "Galio", "Gnar", "Graves", "Irelia", "Janna", "Jhin", "Kaisa", "Karma", "Katarina", "Kayle", "Leona", "Lulu", "Lux", "Yasuo"];
+
+function render() {
+  document.getElementById("row").innerHTML = Object.entries(OPTIONS).map(([key, [title, text]]) => `<div class="col"><h2>${title}</h2><p>${text}</p>
+    <div class="phone ${key === "A" ? "new" : ""}" data-mode="${view.mode}"><div class="head"><b>${view.mode === "pick" ? "Faker Jr is picking" : "Declare your champion"}</b><em>24</em></div>
+    <div class="bans"><div><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="label">YOUR TEAM</div><div class="team allies">${TEAM.map((p, i) => `<div class="slot">${ALLY[key](p, i)}</div>`).join("")}</div><div class="label">ENEMY TEAM</div>${foes(key === "now")}<div class="grid">${GRID.map((c) => `<i${art(c)}></i>`).join("")}</div><div class="dock">LOCK IN</div></div></div>`).join("");
+}
+
+document.querySelectorAll(".keys").forEach((group) => group.addEventListener("click", (e) => {
+  const v = e.target.dataset.v;
+  if (!v) return;
+  view[group.dataset.key] = v;
+  group.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.target));
+  render();
+}));
+render();
+</script>
+</body>
+</html>

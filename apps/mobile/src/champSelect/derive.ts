@@ -73,23 +73,21 @@ export type TurnState = "picking" | "next" | null;
 export type DraftOrder = {
   picking: readonly number[];
   next: readonly number[];
-  numbers: ReadonlyMap<number, number>;
   allyFirst: boolean | null;
 };
 
 // Where the draft stands in the client's turn order. Before the pick phase the first turn is the next one.
 export function draftOrderOf(cs: SupportedChampSelect, focus: Focus): DraftOrder {
   const turns = cs.pickTurns;
-  const numbers = new Map(turns.flat().map((cellId, i) => [cellId, i + 1]));
   const first = turns[0]?.[0];
   const allyFirst = first === undefined ? null : cs.myTeam.some((p) => p.cellId === first);
   if (focus.kind === "myPick" || focus.kind === "waitPick") {
     const current = turns.findIndex((turn) => turn.some((c) => cs.activeCellIds.includes(c)));
     const picking = focus.kind === "waitPick" ? focus.cellIds : (turns[current] ?? [cs.localCellId]);
-    return { picking, next: current < 0 ? [] : (turns[current + 1] ?? []), numbers, allyFirst };
+    return { picking, next: current < 0 ? [] : (turns[current + 1] ?? []), allyFirst };
   }
   const upcoming = focus.kind === "intent" || focus.kind === "myBan" || focus.kind === "waitBans";
-  return { picking: [], next: upcoming ? (turns[0] ?? []) : [], numbers, allyFirst };
+  return { picking: [], next: upcoming ? (turns[0] ?? []) : [], allyFirst };
 }
 
 export const turnStateOf = (order: DraftOrder, cellId: number): TurnState => (order.picking.includes(cellId) ? "picking" : order.next.includes(cellId) ? "next" : null);

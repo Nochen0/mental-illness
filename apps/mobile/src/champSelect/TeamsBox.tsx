@@ -47,7 +47,6 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
           artUrl={art(p)}
           isMe={p.isLocal}
           turn={turnStateOf(order, p.cellId)}
-          pickNumber={order.numbers.get(p.cellId) ?? null}
           ally={ally}
           placeholder={ally ? "+" : "?"}
           swap={swap}
@@ -73,8 +72,8 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
 const styles = StyleSheet.create({
   root: { marginHorizontal: 14, marginTop: 6, gap: 5 },
   row: { flexDirection: "row", gap: 5 },
-  // room for the swap discs hanging off the cards
-  allies: { marginBottom: 8 },
+  // room for the turn tags above the ally cards and the swap discs hanging below them
+  allies: { marginTop: 8, marginBottom: 13 },
   // and for the turn tags hanging off the enemy cards
   enemies: { marginBottom: 6 },
 });

@@ -8,7 +8,7 @@ const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   myActions: [], activeCellIds: [], bans: [], unavailableChampionIds: [], bansBlockTeammateHovers: false, trades: [], pickOrderSwaps: [], positionSwaps: [], pickTurns: [], ...over,
 });
 const action = (type: "ban" | "pick", status: MyAction["status"]): MyAction => ({ actionId: 1, type, championId: 0, status });
-const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, isLocal: false, ...over });
+const player = (over: Partial<Player>): Player => ({ cellId: 1, name: null, championId: 0, pickIntent: 0, banHover: 0, pickLocked: false, position: "", spell1Id: 0, spell2Id: 0, skinId: 0, isLocal: false, ...over });
 
 describe("focusOf", () => {
   test("my in-progress ban and pick", () => {
@@ -283,7 +283,6 @@ describe("draft order", () => {
     const order = draftOrderOf(cs({ ...draft, activeCellIds: [5, 6] }), { kind: "waitPick", cellIds: [5, 6] });
     expect([order.picking, order.next]).toEqual([[5, 6], [1, 2]]);
     expect([turnStateOf(order, 5), turnStateOf(order, 1), turnStateOf(order, 0)]).toEqual(["picking", "next", null]);
-    expect(order.numbers.get(1)).toBe(4);
     expect(order.allyFirst).toBe(true);
   });
 

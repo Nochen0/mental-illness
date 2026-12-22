@@ -39,6 +39,7 @@ export function Router() {
   const champSelect = useSessionSelector((s) => s.state.champSelect);
   const lcu = useSessionSelector((s) => s.state.lcu);
   const hasLobby = useSessionSelector((s) => s.state.lobby !== null);
+  const loading = useSessionSelector((s) => s.state.game === "loading");
 
   switch (status.kind) {
     case "starting":
@@ -95,6 +96,7 @@ export function Router() {
       </IdleScreen>
     );
   }
+  if (phase === "InProgress" && loading) return <IdleScreen title="Loading" subtitle="Waiting for the match to start." />;
   const copy = IDLE_COPY[phase];
   return <IdleScreen title={copy?.title} subtitle={copy?.subtitle} />;
 }

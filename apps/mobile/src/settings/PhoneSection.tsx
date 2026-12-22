@@ -9,9 +9,15 @@ import { ToggleRow } from "./rows/ToggleRow";
 export function PhoneSection() {
   const keepScreenOn = useLocalPrefs((s) => s.keepScreenOn);
   const matchFoundAlerts = useLocalPrefs((s) => s.matchFoundAlerts);
+  const gameLoadedAlerts = useLocalPrefs((s) => s.gameLoadedAlerts);
   const set = useLocalPrefs((s) => s.set);
   const { permission, request } = useNotificationPermission();
-  const blocked = matchFoundAlerts && permission === "blocked";
+  const blockedHint =
+    permission === "blocked" ? (
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openSettings()}>
+        <AppText variant="dim" style={styles.blocked}>Blocked in Android settings. Tap to open them.</AppText>
+      </Pressable>
+    ) : null;
 
   return (
     <SettingsSection title="This phone">
@@ -25,11 +31,18 @@ export function PhoneSection() {
           if (v && permission === "askable") void request();
         }}
       >
-        {blocked ? (
-          <Pressable accessibilityRole="link" onPress={() => void Linking.openSettings()}>
-            <AppText variant="dim" style={styles.blocked}>Blocked in Android settings. Tap to open them.</AppText>
-          </Pressable>
-        ) : null}
+        {matchFoundAlerts ? blockedHint : null}
+      </ToggleRow>
+      <ToggleRow
+        label="Match-start notifications"
+        description="Alerts you when the loading screen ends while the app is in the background."
+        value={gameLoadedAlerts}
+        onChange={(v) => {
+          set({ gameLoadedAlerts: v });
+          if (v && permission === "askable") void request();
+        }}
+      >
+        {gameLoadedAlerts ? blockedHint : null}
       </ToggleRow>
     </SettingsSection>
   );

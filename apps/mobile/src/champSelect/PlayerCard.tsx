@@ -7,13 +7,15 @@ import type { SwapDiscModel, TurnState } from "./derive";
 import { PickingGlow } from "./PickingGlow";
 import { SwapDisc } from "./SwapDisc";
 
-type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; placeholder: string; ally: boolean; turn?: TurnState; pickNumber?: number | null; swap?: SwapDiscModel | null; onPress?: () => void };
+type Props = { label: string; position: string; artUrl: string | null; isMe: boolean; placeholder: string; ally: boolean; turn?: TurnState; swap?: SwapDiscModel | null; onPress?: () => void };
 
 const DISC = 24;
+// how far the swap disc hangs below the card
+const DISC_DROP = 17;
 const HEIGHT = 68;
 
-// An ally's name and turn tag sit higher, clear of the swap disc that straddles the bottom edge.
-export function PlayerCard({ label, position, artUrl, isMe, placeholder, ally, turn = null, pickNumber = null, swap = null, onPress }: Props) {
+// An ally's turn tag sits on the top edge and their name higher, clear of the swap disc that straddles the bottom edge.
+export function PlayerCard({ label, position, artUrl, isMe, placeholder, ally, turn = null, swap = null, onPress }: Props) {
   const palette = usePalette();
   const side = ally ? sides.ally : sides.enemy;
   return (
@@ -29,7 +31,6 @@ export function PlayerCard({ label, position, artUrl, isMe, placeholder, ally, t
             <Text style={[styles.youText, { color: palette.accentText }]}>YOU</Text>
           </View>
         ) : null}
-        {pickNumber !== null ? <Text style={[styles.number, isMe && styles.numberMe]}>{pickNumber}</Text> : null}
         <Text style={[styles.name, ally && styles.nameRaised, isMe && styles.nameMe]} numberOfLines={1}>
           {label}
         </Text>
@@ -58,16 +59,14 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.28)" },
   placeholder: { fontFamily: fonts.semibold, fontSize: 22, color: "rgba(255,255,255,0.2)" },
   role: { position: "absolute", left: 4, top: 4 },
-  you: { position: "absolute", right: 4, top: 4, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 3 },
-  youText: { fontFamily: fonts.monoBold, fontSize: 8.5, letterSpacing: 0.9 },
-  number: { position: "absolute", right: 4, top: 4, minWidth: 15, paddingHorizontal: 3, borderRadius: 4, overflow: "hidden", textAlign: "center", lineHeight: 15, fontFamily: fonts.monoBold, fontSize: 9, color: "#c9c9d0", backgroundColor: "rgba(0,0,0,0.72)" },
-  numberMe: { top: 21 },
+  you: { position: "absolute", right: 4, top: 4, paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
+  youText: { fontFamily: fonts.monoBold, fontSize: 7, letterSpacing: 0.4 },
   tagRow: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  tagAlly: { top: HEIGHT - 41 },
+  tagAlly: { top: -6 },
   tagEnemy: { top: HEIGHT - 6 },
   tag: { paddingHorizontal: 5, borderRadius: 3, borderWidth: 1, borderColor: "transparent", overflow: "hidden", lineHeight: 11, fontFamily: fonts.monoBold, fontSize: 8, letterSpacing: 0.8 },
   name: { position: "absolute", left: 3, right: 3, bottom: 4, textAlign: "center", fontFamily: fonts.semibold, fontSize: 10.5, color: "#a9a9b1", textShadowColor: "#000", textShadowRadius: 4 },
-  nameRaised: { bottom: 14 },
+  nameRaised: { bottom: 9 },
   nameMe: { color: "#dcdce1", fontFamily: fonts.bold },
-  disc: { position: "absolute", left: 0, right: 0, bottom: -DISC / 2, alignItems: "center" },
+  disc: { position: "absolute", left: 0, right: 0, bottom: -DISC_DROP, alignItems: "center" },
 });

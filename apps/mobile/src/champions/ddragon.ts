@@ -48,3 +48,7 @@ export const championSplashUrl = (champion: Champion, skin = 0) =>
 // Wide portrait crop used on player cards.
 export const championCenteredUrl = (champion: Champion, skin = 0) =>
   `${DDRAGON}/cdn/img/champion/centered/${champion.icon.replace(/\.png$/, "")}_${skin}.jpg`;
+
+// Tall portrait, as on the loading screen.
+export const championLoadingUrl = (champion: Champion, skin = 0) =>
+  `${DDRAGON}/cdn/img/champion/loading/${champion.icon.replace(/\.png$/, "")}_${skin}.jpg`;
