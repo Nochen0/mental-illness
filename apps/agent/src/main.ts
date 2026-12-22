@@ -9,6 +9,7 @@ import { loadSettings } from "./config/settings";
 import { controlClient } from "./controlClient";
 import { DebugDump } from "./debugDump";
 import { FileLogger, teeLogger } from "./fileLogger";
+import { recordGameApi } from "./game/debugRecorder";
 import { consoleLogger } from "./log";
 import { realPlatform } from "./platform/real";
 
@@ -62,6 +63,10 @@ if (agent.firstRunPairing) {
   console.log(`\nScan to pair (valid until ${new Date(agent.firstRunPairing.expiresAt).toLocaleTimeString()}):\n`);
   console.log(agent.firstRunPairing.qrAscii);
   console.log(`address: ${agent.firstRunPairing.url}`);
+}
+if (parsed.debug) {
+  const recorder = recordGameApi(agent.store, logger);
+  process.stdin.on("data", recorder.mark);
 }
 const shutdown = () => void agent.stop().then(() => process.exit(0));
 process.on("SIGINT", shutdown);
