@@ -36,7 +36,7 @@ bun run start               # later runs: Metro for the installed dev client
   - Selecting **your own page** makes it current in the client. Edits to it stay on the phone until you save.
   - Selecting a **recommended page**, and every edit to it, is applied at once to a separate page called **`Mobile`** that the agent creates and reuses, so your own pages are never overwritten. The `Mobile` page itself is not listed.
   - If your pages are full and there is no `Mobile` page yet, the app asks you to delete one in the client.
-- **Skins:** once your pick is locked the splash card is also the skin picker. Swiping to a skin you own, or tapping its card in the deck below, chooses it; skins you don't own are greyed. Skins you own come first. Chromas are picked on the PC. Teammates' cards still show default art.
+- **Skins:** once your pick is locked the splash card is also the skin picker. Swiping to a skin you own, or tapping its card in the deck below, chooses it; skins you don't own are greyed. Skins you own come first. A skin's chromas are listed by colour and name under the splash. Teammates' cards still show default art.
 
 `design/preview.html` (with `runes-preview.html` and `spells-preview.html`) are the interactive design mocks the screens were built from. Open it in a browser (it loads art and fonts live).
 

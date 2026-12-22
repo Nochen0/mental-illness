@@ -156,15 +156,23 @@ describe("phone drives a full ranked draft", () => {
       kind: "skins",
       championId: 111,
       skins: [
-        { id: 111000, name: "Champion 111", unlocked: true, chromaIds: [] },
-        { id: 111001, name: "Owned Skin", unlocked: true, chromaIds: [111002, 111003] },
-        { id: 111004, name: "Unowned Skin", unlocked: false, chromaIds: [] },
+        { id: 111000, name: "Champion 111", unlocked: true, chromas: [] },
+        {
+          id: 111001,
+          name: "Owned Skin",
+          unlocked: true,
+          chromas: [
+            { id: 111002, name: "Owned Skin Amber", unlocked: true, colors: ["#D8A100", "#D8A100"] },
+            { id: 111003, name: "Owned Skin Brick", unlocked: false, colors: ["#9A2D43", "#9A2D43"] },
+          ],
+        },
+        { id: 111004, name: "Unowned Skin", unlocked: false, chromas: [] },
       ],
     });
     expect(await phone.command({ name: "setSkin", skinId: 111004 })).toMatchObject({ ok: false, error: "skinUnavailable" });
-    expect(await phone.command({ name: "setSkin", skinId: 111002 })).toMatchObject({ ok: false, error: "skinUnavailable" });
-    expect((await phone.command({ name: "setSkin", skinId: 111001 })).ok).toBe(true);
-    await phone.until(() => me()?.skinId === 111001);
+    expect(await phone.command({ name: "setSkin", skinId: 111003 })).toMatchObject({ ok: false, error: "skinUnavailable" });
+    expect((await phone.command({ name: "setSkin", skinId: 111002 })).ok).toBe(true);
+    await phone.until(() => me()?.skinId === 111002);
     expect(phone.state).toEqual(h.agent.store.current);
   });
 

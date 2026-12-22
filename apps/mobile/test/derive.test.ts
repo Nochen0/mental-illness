@@ -67,6 +67,12 @@ describe("focusOf", () => {
     expect(canSelect(f)).toBe(true);
     expect(canSelect(focusOf(cs({ myActions: [action("ban", "completed")], activeCellIds: [1, 2] })))).toBe(false);
   });
+  test("my pick still hovers during the ban reveal, when nobody is active", () => {
+    const f = focusOf(cs({ myActions: [action("ban", "completed"), { ...action("pick", "pending"), actionId: 2 }], activeCellIds: [] }));
+    expect(f).toMatchObject({ kind: "waitBans", action: { actionId: 2 } });
+    expect(canSelect(f)).toBe(true);
+    expect(listKind(f)).toBe("pickable");
+  });
   test("other phases and nobody active", () => {
     expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
     expect(focusOf(cs({ phase: "finalization" }))).toEqual({ kind: "other", label: "Final picks" });

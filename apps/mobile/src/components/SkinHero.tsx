@@ -9,6 +9,7 @@ import { useChampSelectBackdrop } from "../hooks/useChampSelectBackdrop";
 import { useSkinChoice } from "../hooks/useSkinChoice";
 import { useSkins } from "../hooks/useSkins";
 import { colors, fonts } from "../theme/tokens";
+import { ChromaRow } from "./ChromaRow";
 import { SkinDeck } from "./SkinDeck";
 import { SkinPager } from "./SkinPager";
 
@@ -28,6 +29,7 @@ export function SkinHero({ championId, champion, focusKind, actingChampionId }: 
   useEffect(() => setPage(chosenPage), [chosenPage]);
 
   // The top splash follows whoever is still picking, and shows my own skin once nobody is (the preparation phase).
+  // a chroma has no splash of its own, so its skin's is used
   const chosen = skins[chosenPage];
   const backdropId = actingChampionId ?? (focusKind === "other" ? championId : null);
   useChampSelectBackdrop(focusKind, null, backdropId, actingChampionId === null && chosen ? skinNumber(chosen.id) : 0);
@@ -66,6 +68,7 @@ export function SkinHero({ championId, champion, focusKind, actingChampionId }: 
           ) : null}
         </View>
       </View>
+      {skin && skin.chromas.length > 0 ? <ChromaRow skin={skin} selectedId={skinId} onChoose={choose} /> : null}
       {champion && skins.length > 1 ? <SkinDeck champion={champion} skins={skins} page={page} chosenPage={chosenPage} onPage={show} /> : null}
     </>
   );

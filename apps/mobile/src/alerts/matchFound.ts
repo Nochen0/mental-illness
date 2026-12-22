@@ -66,7 +66,7 @@ export async function startMatchFoundAlerts(session: Session): Promise<() => voi
     }
     const keep = (enabled && canFindMatch(snapshot)) || (gameLoadedAlerts && canStartMatch(snapshot));
     if (keep !== keptAlive) {
-      if (keep) keptAlive = startKeepAlive("Background connection", "Connected to your PC", "So you're told when a match is found or starts.");
+      if (keep) keptAlive = startKeepAlive("Background connection", "Connected to your PC", "You will be notified when a match is found or starts.");
       else {
         stopKeepAlive();
         keptAlive = false;
@@ -78,7 +78,7 @@ export async function startMatchFoundAlerts(session: Session): Promise<() => voi
       announced = true;
       void Notifications.scheduleNotificationAsync({
         identifier: LOADED,
-        content: { title: "Match started", body: "The loading screen is over." },
+        content: { title: "Match started", body: "Your match has started." },
         trigger: { channelId: LOADED },
       });
     } else if (announced && (!gameLoadedAlerts || phase !== "InProgress")) {

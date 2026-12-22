@@ -39,9 +39,12 @@ export function focusOf(cs: SupportedChampSelect): Focus {
   }
   const mine = cs.myActions.find((a) => a.status === "inProgress");
   if (mine) return mine.type === "ban" ? { kind: "myBan", action: mine } : { kind: "myPick", action: mine };
-  if (cs.phase !== "banPick" || cs.activeCellIds.length === 0) return { kind: "other", label: OTHER_LABEL[cs.phase] };
+  const other: Focus = { kind: "other", label: OTHER_LABEL[cs.phase] };
+  if (cs.phase !== "banPick") return other;
   // Not my turn yet, but my pick can already hover a champion.
   const action = cs.myActions.find((a) => a.type === "pick" && a.status === "pending");
+  // Nobody is active while the client reveals the bans, a few seconds in which my pick can still hover.
+  if (cs.activeCellIds.length === 0) return action && cs.myActions.some((a) => a.type === "ban") ? { kind: "waitBans", action } : other;
   if (waitingOnBans(cs)) return { kind: "waitBans", ...(action && { action }) };
   return { kind: "waitPick", cellIds: cs.activeCellIds, ...(action && { action }) };
 }

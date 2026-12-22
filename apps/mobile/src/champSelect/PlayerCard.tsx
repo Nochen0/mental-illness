@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   shade: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.28)" },
   placeholder: { fontFamily: fonts.semibold, fontSize: 22, color: "rgba(255,255,255,0.2)" },
   role: { position: "absolute", left: 4, top: 4 },
-  you: { position: "absolute", right: 4, top: 4, paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
+  you: { position: "absolute", right: 4, top: 8, paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
   youText: { fontFamily: fonts.monoBold, fontSize: 7, letterSpacing: 0.4 },
   tagRow: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   tagAlly: { top: -6 },

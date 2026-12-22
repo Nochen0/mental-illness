@@ -79,6 +79,11 @@
   .card2 { flex: none; width: 46px; height: 70px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: #1b1b1e center / cover; cursor: pointer; }
   .card2.viewed { border-color: #f4f4f5; }
   .card2.on { border-color: #e5383b; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-radius: 17px; border: 1px solid #2a2a2e; background: #131315; color: #8d8d96; font: 600 12px Montserrat, system-ui, sans-serif; cursor: pointer; }
+  .chip i { width: 16px; height: 16px; border-radius: 50%; }
+  .chip.on { border-color: #e5383b; color: #f4f4f5; }
+  .chip:disabled { opacity: .45; cursor: default; }
   .ticks i.no { background: #fff1; }
   .ticks i.no.on { background: #8d8d96; }
 </style>
@@ -92,8 +97,8 @@
 </div>
 <script>
   const DD = "https://ddragon.leagueoflegends.com/cdn/img/champion";
-  const CASES = {"several owned": [{"num": 0, "name": "Ahri", "owned": true}, {"num": 7, "name": "Arcade Ahri", "owned": true}, {"num": 27, "name": "Spirit Blossom Ahri", "owned": true}, {"num": 1, "name": "Dynasty Ahri", "owned": false}, {"num": 2, "name": "Midnight Ahri", "owned": false}, {"num": 4, "name": "Popstar Ahri", "owned": false}, {"num": 14, "name": "Star Guardian Ahri", "owned": false}, {"num": 15, "name": "K/DA Ahri", "owned": false}], "only the default owned": [{"num": 0, "name": "Ahri", "owned": true}, {"num": 7, "name": "Arcade Ahri", "owned": false}, {"num": 27, "name": "Spirit Blossom Ahri", "owned": false}, {"num": 1, "name": "Dynasty Ahri", "owned": false}, {"num": 2, "name": "Midnight Ahri", "owned": false}, {"num": 4, "name": "Popstar Ahri", "owned": false}, {"num": 14, "name": "Star Guardian Ahri", "owned": false}, {"num": 15, "name": "K/DA Ahri", "owned": false}]};
-  let which = Object.keys(CASES)[0], page = 0, chosen = 0;
+  const CASES = {"several owned": [{"num": 0, "name": "Ahri", "owned": true, "chromas": []}, {"num": 7, "name": "Arcade Ahri", "owned": true, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": true}]}, {"num": 27, "name": "Spirit Blossom Ahri", "owned": true, "chromas": [{"name": "Aquamarine", "colors": ["#6ABBEE", "#6ABBEE"], "owned": true}, {"name": "Pearl", "colors": ["#ECF9F8", "#ECF9F8"], "owned": true}, {"name": "Rose Quartz", "colors": ["#E58BA5", "#E58BA5"], "owned": false}, {"name": "Obsidian", "colors": ["#27211C", "#27211C"], "owned": false}, {"name": "Night Blossom", "colors": ["#0C0C0F", "#B2D1E4"], "owned": false}, {"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 1, "name": "Dynasty Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 2, "name": "Midnight Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 4, "name": "Popstar Ahri", "owned": false, "chromas": [{"name": "Amethyst", "colors": ["#9C68D7", "#9C68D7"], "owned": false}, {"name": "Rose Quartz", "colors": ["#E58BA5", "#E58BA5"], "owned": false}, {"name": "Citrine", "colors": ["#DF9117", "#DF9117"], "owned": false}, {"name": "Ruby", "colors": ["#D33528", "#D33528"], "owned": false}, {"name": "Pearl", "colors": ["#ECF9F8", "#ECF9F8"], "owned": false}, {"name": "Catseye", "colors": ["#FFEE59", "#FFEE59"], "owned": false}]}, {"num": 14, "name": "Star Guardian Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 15, "name": "K/DA Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}], "only the default owned": [{"num": 0, "name": "Ahri", "owned": true, "chromas": []}, {"num": 7, "name": "Arcade Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 27, "name": "Spirit Blossom Ahri", "owned": false, "chromas": [{"name": "Aquamarine", "colors": ["#6ABBEE", "#6ABBEE"], "owned": false}, {"name": "Pearl", "colors": ["#ECF9F8", "#ECF9F8"], "owned": false}, {"name": "Rose Quartz", "colors": ["#E58BA5", "#E58BA5"], "owned": false}, {"name": "Obsidian", "colors": ["#27211C", "#27211C"], "owned": false}, {"name": "Night Blossom", "colors": ["#0C0C0F", "#B2D1E4"], "owned": false}, {"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 1, "name": "Dynasty Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 2, "name": "Midnight Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 4, "name": "Popstar Ahri", "owned": false, "chromas": [{"name": "Amethyst", "colors": ["#9C68D7", "#9C68D7"], "owned": false}, {"name": "Rose Quartz", "colors": ["#E58BA5", "#E58BA5"], "owned": false}, {"name": "Citrine", "colors": ["#DF9117", "#DF9117"], "owned": false}, {"name": "Ruby", "colors": ["#D33528", "#D33528"], "owned": false}, {"name": "Pearl", "colors": ["#ECF9F8", "#ECF9F8"], "owned": false}, {"name": "Catseye", "colors": ["#FFEE59", "#FFEE59"], "owned": false}]}, {"num": 14, "name": "Star Guardian Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}, {"num": 15, "name": "K/DA Ahri", "owned": false, "chromas": [{"name": "Ahri-versary", "colors": ["#2E38C4", "#C8003F"], "owned": false}]}]};
+  let which = Object.keys(CASES)[0], page = 0, chosen = 0, chroma = -1;
   const phone = document.getElementById("phone");
   const skins = () => CASES[which];
   const wide = (s) => `${DD}/splash/Ahri_${s.num}.jpg`;
@@ -111,6 +116,7 @@
           <div class="over"><div><div class="nm">Ahri</div><div class="tt">${s.num ? s.name : "the Nine-Tailed Fox"}</div></div>
             <div class="status2"><b>${s.owned ? "" : "NOT OWNED"}</b><span>${page + 1} / ${list.length}</span></div></div>
         </div>
+        ${s.chromas.length ? `<div class="chips">${[{ name: "Default", colors: ["#55555c"], owned: s.owned }, ...s.chromas].map((c, i) => `<button class="chip ${page === chosen && chroma === i - 1 ? "on" : ""}" ${c.owned ? "" : "disabled"} data-chroma="${i - 1}"><i style="background:linear-gradient(90deg, ${c.owned ? c.colors[0] : "#55555c"} 50%, ${c.owned ? c.colors[1] || c.colors[0] : "#55555c"} 50%)"></i>${c.name}</button>`).join("")}</div>` : ""}
         <div class="row2">${list.map((x, i) => `<button class="card2 ${x.owned ? "" : "locked"} ${i === page ? "viewed" : ""} ${i === chosen ? "on" : ""}" data-page="${i}" aria-label="${x.name}" style="background-image:url(${DD}/loading/Ahri_${x.num}.jpg)"></button>`).join("")}</div>
         <div class="box stub lab">SUMMONER SPELLS</div><div class="box stub lab" style="height:220px">RUNES</div>
       </div>`;
@@ -127,7 +133,7 @@
   function go(next) {
     if (next === page || !skins()[next]) return;
     page = next;
-    if (skins()[next].owned) chosen = next;
+    if (skins()[next].owned && next !== chosen) { chosen = next; chroma = -1; }
     render();
   }
   const keys = document.querySelector(".keys");
@@ -136,10 +142,11 @@
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.case) {
-      which = b.dataset.case; page = 0; chosen = 0;
+      which = b.dataset.case; page = 0; chosen = 0; chroma = -1;
       keys.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
     } else if (b.dataset.step) return go(page + Number(b.dataset.step));
     else if (b.dataset.page) return go(Number(b.dataset.page));
+    else if (b.dataset.chroma) { chosen = page; chroma = Number(b.dataset.chroma); }
     render();
   });
   render();

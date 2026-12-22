@@ -8,4 +8,8 @@ export const ownedFirst = (skins: readonly Skin[]) => [...skins.filter((s) => s.
 
 // a chroma belongs to the page of its skin; the default skin when the id is unknown
 export const skinIndexOf = (skins: readonly Skin[], skinId: number) =>
-  Math.max(0, skins.findIndex((s) => s.id === skinId || s.chromaIds.includes(skinId)));
+  Math.max(0, skins.findIndex((s) => s.id === skinId || s.chromas.some((c) => c.id === skinId)));
+
+// "Nemesis Jax Sand Cream" or "Arcade Ahri (Ruby)" under its skin reads as "Sand Cream" or "Ruby"
+export const chromaLabel = (chromaName: string, skinName: string) =>
+  (chromaName.startsWith(skinName) ? chromaName.slice(skinName.length) : chromaName).trim().replace(/^\((.*)\)$/, "$1");

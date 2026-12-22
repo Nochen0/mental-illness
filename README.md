@@ -161,7 +161,7 @@ All of this was worked out from recordings of the real client and has since been
   - If you're at the page cap and no `Mobile` page exists, the agent tries a temporary page; if the client refuses that too, the phone asks you to delete a page in the client.
 - **Logs** served by the control API are an in-memory buffer of the last 500 entries; the full history is in `agent.log`.
 - **Single instance** relies on the control port: if another program holds that port, the agent says so and exits instead of guessing.
-- **Skins:** once your pick is locked the phone lists the champion's skins from `GET /lol-champ-select/v1/skin-carousel-skins`, and chooses one with `selectedSkinId` on `my-selection`. That write has not yet been tried on the real client.
+- **Skins:** once your pick is locked the phone lists the champion's skins and chromas from `GET /lol-champ-select/v1/skin-carousel-skins`, and chooses one with `selectedSkinId` on `my-selection`. That write has not yet been tried on the real client.
 
 ## License
 

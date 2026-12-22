@@ -149,13 +149,23 @@ export const RunePage = z.object({
 });
 export type RunePage = z.infer<typeof RunePage>;
 
+export const Chroma = z.object({
+  id: z.number().int().positive(),
+  // the client's full name, which usually starts with the skin's
+  name: z.string(),
+  unlocked: z.boolean(),
+  // CSS hex strings
+  colors: z.array(z.string()),
+});
+export type Chroma = z.infer<typeof Chroma>;
+
 export const Skin = z.object({
   id: z.number().int().positive(),
   name: z.string(),
   // false for skins I cannot choose; they are still listed so the phone can show them greyed
   unlocked: z.boolean(),
-  // not offered on the phone, only here so a chroma picked on the PC is recognised as this skin
-  chromaIds: z.array(z.number().int().positive()),
+  // agents that predate chroma names leave it out
+  chromas: z.array(Chroma).default([]),
 });
 export type Skin = z.infer<typeof Skin>;
 

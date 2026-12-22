@@ -204,7 +204,7 @@ export class CommandHandler {
         const me = this.lockedPlayer();
         if (typeof me === "string") return fail(me);
         const skins = translateSkins(await api.getSkinCarousel(), me.championId);
-        if (!skins?.some((s) => s.unlocked && s.id === command.skinId)) return fail("skinUnavailable");
+        if (!skins?.some((s) => (s.unlocked && s.id === command.skinId) || s.chromas.some((c) => c.unlocked && c.id === command.skinId))) return fail("skinUnavailable");
         await api.setSkin(command.skinId);
         return { ok: true };
       }

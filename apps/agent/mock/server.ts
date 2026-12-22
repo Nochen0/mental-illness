@@ -138,10 +138,10 @@ const initialPages = (): Obj[] =>
 function buildSkins(championId: number): Obj[] {
   const id = (n: number) => championId * 1000 + n;
   const skin = (n: number, name: string, unlocked: boolean, childSkins: Obj[] = []): Obj => ({ id: id(n), championId, name, unlocked, disabled: false, childSkins });
-  const chroma = (n: number, color: string, unlocked: boolean): Obj => ({ id: id(n), championId, parentSkinId: id(1), colors: [color, color], unlocked, disabled: false });
+  const chroma = (n: number, name: string, color: string, unlocked: boolean): Obj => ({ id: id(n), name: `Owned Skin ${name}`, championId, parentSkinId: id(1), colors: [color, color], unlocked, disabled: false });
   return [
     skin(0, `Champion ${championId}`, true),
-    skin(1, "Owned Skin", true, [chroma(2, "#D8A100", true), chroma(3, "#9A2D43", false)]),
+    skin(1, "Owned Skin", true, [chroma(2, "Amber", "#D8A100", true), chroma(3, "Brick", "#9A2D43", false)]),
     skin(4, "Unowned Skin", false),
   ];
 }

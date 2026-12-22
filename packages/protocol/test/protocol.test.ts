@@ -123,3 +123,9 @@ describe("server messages", () => {
     expect(PairResponse.safeParse({ protocol: 99, deviceId: "d", token: "t" }).success).toBe(false);
   });
 });
+
+test("a skin list from an agent without chroma names still parses", () => {
+  const skin = { id: 84004, name: "Nurse Akali", unlocked: true, chromaIds: [84033] };
+  const parsed = ServerMessage.parse({ type: "commandResult", id: "9", ok: true, data: { kind: "skins", championId: 84, skins: [skin] } });
+  expect(parsed).toMatchObject({ data: { skins: [{ id: 84004, chromas: [] }] } });
+});
