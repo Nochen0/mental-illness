@@ -1,10 +1,10 @@
-# mental-illness
+# Mental Illness
 
 Run League of Legends from your Android phone while you're away from your desk: create a lobby, pick your roles, queue, accept the match, then ban, pick and set your runes.
 
 **This is a LAN app: your phone and PC must be on the same network.** There is no relay server, so it doesn't work over the internet on its own.
 
-mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+Mental Illness isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## How it works
 
@@ -44,9 +44,9 @@ You need a Windows PC (Windows 10 1809 or newer) with League, and an arm64 Andro
 
 Use the desktop app, or [run the agent without it](#without-the-desktop-app).
 
-1. Download `mental-illness_<version>_x64-setup.exe` from the [latest release](../../releases/latest) and run it. It isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
+1. Download `Mental.Illness_<version>_x64-setup.exe` from the [latest release](../../releases/latest) and run it. It isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
 2. It installs for your user only, without admin rights.
-3. Open **mental-illness**. If Windows Firewall asks, allow it on **private networks**. Your phone can't reach it otherwise.
+3. Open **Mental Illness**. If Windows Firewall asks, allow it on **private networks**. Your phone can't reach it otherwise.
 
 With no phone paired yet, the window shows a QR code that works once, for 5 minutes. League doesn't need to be open yet.
 

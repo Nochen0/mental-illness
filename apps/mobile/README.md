@@ -1,4 +1,4 @@
-# mental-illness mobile
+# Mental Illness mobile
 
 The phone app: pair with one or more PCs, create a lobby and queue, accept the match, then ban, pick, swap and set spells and runes. Expo (SDK 58), Android first. Tested on a real Android phone against the real League client.
 
@@ -56,7 +56,7 @@ The generated project signs release builds with the public debug key, so re-sign
 
 ```
 "$ANDROID_HOME"/build-tools/<version>/apksigner sign --ks ~/keys/mental-illness.jks \
-  --out mental-illness-<version>.apk app/build/outputs/apk/release/app-release.apk
+  --out "Mental Illness-<version>.apk" app/build/outputs/apk/release/app-release.apk
 ```
 
 Raise `version` and `android.versionCode` in `app.json` for every release, or Android won't treat it as an update. Release builds are arm64 only.

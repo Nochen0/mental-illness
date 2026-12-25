@@ -1,4 +1,4 @@
-# mental-illness desktop
+# Mental Illness desktop
 
 The Windows app: a small window and tray icon around the [agent](../agent/README.md), built with Tauri 2 and React.
 

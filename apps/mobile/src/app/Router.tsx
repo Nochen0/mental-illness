@@ -43,7 +43,7 @@ export function Router() {
 
   switch (status.kind) {
     case "starting":
-      return <MessageScreen title="mental-illness" busy />;
+      return <MessageScreen title="Mental Illness" busy />;
     case "pairing":
       return <MessageScreen title="Pairing…" busy />;
     case "unpaired":

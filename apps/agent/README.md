@@ -1,4 +1,4 @@
-# mental-illness agent
+# Mental Illness agent
 
 The program that runs on the PC with League. It ships inside the [desktop app](../desktop/README.md), and can also be run from source. For installing and everyday use, see the [root README](../../README.md).
 
