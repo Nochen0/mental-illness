@@ -79,6 +79,8 @@ export async function createAgent(opts: AgentOptions) {
       port: opts.settings.controlPort,
       token,
       settings: opts.settings,
+      configDir: opts.configDir,
+      prefs,
       phonePort: () => phonePort,
       store,
       devices,
@@ -111,7 +113,7 @@ export async function createAgent(opts: AgentOptions) {
   phonePort = phone.port;
 
   const pairingInfo = (secret: string): PairingInfo =>
-    buildPairingInfo({ secret, port: phone.port, publicUrl: opts.settings.publicUrl, interfaces: networkInterfaces() });
+    buildPairingInfo({ secret, port: phone.port, publicUrl: opts.settings.publicUrl, pairingUrl: opts.settings.pairingUrl, interfaces: networkInterfaces() });
 
   let firstRunPairing: (PairingInfo & { expiresAt: number }) | null = null;
   if ((opts.autoPairing ?? true) && devices.count === 0) {

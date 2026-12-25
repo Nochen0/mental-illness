@@ -4,7 +4,7 @@ import { addArgs, deleteArgs, displayCommand, isCompiledExe, launchCommand, quer
 import { AgentNotRunningError, controlClient } from "./controlClient";
 
 export type Parsed =
-  | { command: "run"; debug: boolean }
+  | { command: "run"; debug: boolean; exitWithParent: boolean }
   | { command: "pair" | "status" | "reset"; yes: boolean }
   | { command: "autostart"; action: "enable" | "disable" | "status"; yes: boolean }
   | { command: "help" }
@@ -23,7 +23,7 @@ export const USAGE = `lol-remote agent
 export function parseArgs(argv: string[]): Parsed {
   const flags = new Set(argv.filter((a) => a.startsWith("--")));
   const words = argv.filter((a) => !a.startsWith("--"));
-  const known = new Set(["--debug", "--yes", "--help"]);
+  const known = new Set(["--debug", "--yes", "--help", "--exit-with-parent"]);
   const unknown = [...flags].find((f) => !known.has(f));
   if (unknown) return { command: "error", message: `unknown option ${unknown}` };
   if (flags.has("--help")) return { command: "help" };
@@ -31,7 +31,7 @@ export function parseArgs(argv: string[]): Parsed {
   const [command = "run", sub] = words;
   switch (command) {
     case "run":
-      return { command: "run", debug: flags.has("--debug") };
+      return { command: "run", debug: flags.has("--debug"), exitWithParent: flags.has("--exit-with-parent") };
     case "pair":
     case "status":
     case "reset":

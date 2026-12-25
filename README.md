@@ -26,46 +26,62 @@ Champ select works in draft modes only. See [supported modes](#supported-modes).
 
 ## Install
 
-You need a Windows PC with League, and an arm64 Android phone (Android 7 or newer) on the same network. There is no iOS build.
+You need a Windows PC (Windows 10 1809 or newer) with League, and an arm64 Android phone (Android 7 or newer) on the same network. There is no iOS build.
 
-There is no desktop app yet, so you start the agent yourself and leave its window open while you play.
+There is no desktop app yet, so you run the agent from its source and leave its window open while you play. A desktop app is on the way.
 
 ### 1. Start the agent on your PC
 
-1. Download `agent.exe` from the [latest release](../../releases/latest) and put it in a folder where it can stay.
-2. Run it. The program isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
-3. If Windows Firewall asks, allow it on **private networks**. Your phone can't reach it otherwise.
+1. Install [Bun](https://bun.sh) by running this in PowerShell, then open a new terminal. The remaining steps work in any terminal:
+   ```powershell
+   powershell -c "irm bun.sh/install.ps1|iex"
+   ```
+2. Get the code. This needs [Git](https://git-scm.com/download/win):
+   ```sh
+   git clone --branch 0.1.0 https://github.com/Nochen0/mental-illness.git
+   cd mental-illness
+   bun install
+   ```
+3. Start the agent:
+   ```sh
+   cd apps/agent
+   bun run start
+   ```
+4. If Windows Firewall asks, allow Bun on **private networks**. Your phone can't reach the agent otherwise.
 
-On first start the agent prints a QR code that works once, for 5 minutes. League doesn't need to be open yet.
+With no phone paired yet, the agent prints a QR code that works once, for 5 minutes. League doesn't need to be open yet.
 
 ### 2. Install the app on your phone
 
-1. Download the `.apk` from the same release.
+1. Download the `.apk` from the [latest release](../../releases/latest).
 2. Open it and allow installing from that source when Android asks.
 3. Open the app and scan the QR code. If you can't scan it, use **Paste pairing code** with the code the agent prints under it.
 
-Update the agent and the app together: use both files from the same release.
+Use the same version for the agent and the app.
 
 ### Day to day
 
-Run these from a terminal in the folder that holds `agent.exe`:
+Start the agent with `bun run start` in `apps/agent`. For the other commands, leave it running and open a second terminal in the same folder:
 
-```
-agent.exe                        start the agent
-agent.exe pair                   show a new QR code (the agent must be running)
-agent.exe status                 what the running agent is doing
-agent.exe reset                  unpair every phone
-agent.exe autostart enable       start the agent when you log in to Windows
-agent.exe autostart disable
+```sh
+bun src/main.ts pair      # show a new QR code, to pair another phone or pair again
+bun src/main.ts status    # what the running agent is doing
+bun src/main.ts reset     # unpair every phone
 ```
 
-`autostart` adds one entry to your user's Run key. It shows the command and asks first. Don't move `agent.exe` after enabling it.
+To update, run these in the `mental-illness` folder with the new version number, then install that release's APK:
+
+```sh
+git fetch --tags
+git checkout <version>
+bun install
+```
 
 ### If the phone can't connect
 
 - Check that the phone and the PC are on the same network. Guest Wi-Fi often blocks devices from seeing each other.
-- Check that Windows lists the network as private and that the firewall allows `agent.exe` (TCP port 8765).
-- `agent.exe status` shows the addresses the agent found. If the QR code holds the wrong one (VPNs and virtual adapters can cause this), set `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://192.168.1.20:8765`, then restart and pair again.
+- Check that Windows lists the network as private and that the firewall allows Bun (TCP port 8765).
+- `bun src/main.ts status` shows the addresses the agent found. If the QR code holds the wrong one (VPNs and virtual adapters can cause this), set `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://192.168.1.20:8765`, then restart and pair again.
 - Logs are in `%APPDATA%\lol-remote\agent.log`.
 
 ## Supported modes
@@ -119,7 +135,7 @@ bun run build:agent      # dist/agent.exe, one file, no Bun install needed on th
 | `apps/mobile` | The Expo app for Android. [Its README](apps/mobile/README.md) covers building and design |
 | `tools/lcu-probe` | Read-only recorder for studying the real client; [see its README](tools/lcu-probe/README.md) |
 
-A desktop app that wraps the agent (window, tray, autostart) is planned and not started.
+A desktop app that wraps the agent (window, tray, autostart) is in progress.
 
 ## License
 

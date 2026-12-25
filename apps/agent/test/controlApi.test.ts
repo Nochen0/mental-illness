@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
 import { pairPhone } from "../mock/phoneClient";
 import { startAgentHarness } from "./agentHarness";
@@ -66,5 +68,34 @@ describe("control API actions", () => {
     const body = (await (await h.control("/logs?tail=5")).json()) as { entries: { message: string }[] };
     expect(body.entries.length).toBeLessThanOrEqual(5);
     expect(JSON.stringify(body)).not.toContain(h.agent.controlToken);
+  });
+});
+
+describe("control API settings", () => {
+  const put = (path: string, body: unknown) => h.control(path, { method: "PUT", body: JSON.stringify(body) });
+
+  test("prefs: writes on the current rev, refuses a stale one", async () => {
+    h = await startAgentHarness();
+    const values = { autoAccept: { mode: "instant", delaySeconds: 5, delayedAcknowledged: false } };
+    expect((await put("/prefs", { baseRev: 0, values })).status).toBe(200);
+    expect((await put("/prefs", { baseRev: 0, values })).status).toBe(409);
+    const status = (await (await h.control("/status")).json()) as { prefs: { rev: number; values: typeof values } };
+    expect(status.prefs).toEqual({ rev: 1, values });
+  });
+
+  test("address: only a listed one, saved without losing other config keys", async () => {
+    h = await startAgentHarness({ settings: { publicUrl: "ws://tunnel.example:8765" } });
+    const path = join(h.dir, "config", "config.json");
+    await writeFile(path, JSON.stringify({ phonePort: 9000 }));
+    const open = async () => (await (await h.control("/pairing", { method: "POST" })).json()) as { url: string; candidates: string[] };
+    expect((await put("/address", { url: "ws://evil.example:1" })).status).toBe(400);
+    const { candidates } = await open();
+    const other = candidates[1];
+    if (!other) return; // a machine with no LAN address has nothing to switch to
+    expect((await put("/address", { url: other })).status).toBe(200);
+    expect((await open()).url).toBe(other);
+    expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ phonePort: 9000, pairingUrl: other });
+    await put("/address", { url: candidates[0] });
+    expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ phonePort: 9000 });
   });
 });

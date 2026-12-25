@@ -33,12 +33,13 @@ With no paired phone the agent opens a five-minute pairing window at start and p
 
 Settings changed from the phone (currently only auto-accept) are a separate file, `prefs.json`, in the same dir. They belong to the PC, not to a phone: any paired phone can change them, and every connected phone sees the change. Removing the last paired phone resets them to the defaults (auto-accept off). If the file can't be read, it's set aside and the defaults apply.
 
-The control API listens on 127.0.0.1 only and needs `Authorization: Bearer <token>` from the `control-token` file in the config dir (readable only by the current user). It also rejects any `Host` other than `127.0.0.1`/`localhost` and any browser `Origin` not in `controlAllowedOrigins`, so a web page cannot drive it. A future desktop UI that makes requests from a webview must have its origin added there. Endpoints: `GET /status`, `POST /pairing` (opens a window, returns the QR as SVG and ASCII plus candidate addresses), `DELETE /pairing`, `GET /devices`, `DELETE /devices/:id`, `POST /reset`, `GET /logs?tail=N`.
+The control API listens on 127.0.0.1 only and needs `Authorization: Bearer <token>` from the `control-token` file in the config dir (readable only by the current user). It also rejects any `Host` other than `127.0.0.1`/`localhost` and any browser `Origin` not in `controlAllowedOrigins`, so a web page cannot drive it. A future desktop UI that makes requests from a webview must have its origin added there. Endpoints: `GET /status`, `POST /pairing` (opens a window, returns the QR as SVG and ASCII plus candidate addresses), `DELETE /pairing`, `PUT /address` (`{url}`, one of the addresses `POST /pairing` listed; saved as `pairingUrl`), `PUT /prefs` (`{baseRev, values}`, same rules as the phone's `setPrefs`), `GET /devices`, `DELETE /devices/:id`, `POST /reset`, `GET /logs?tail=N`.
 
 ## Commands
 
 ```
 agent run [--debug]              start the agent (the default)
+agent run --exit-with-parent     stop when stdin closes (used by the desktop app)
 agent pair                       open a pairing window and print the QR code
 agent status                     what the running agent is doing
 agent reset [--yes]              revoke every paired device
@@ -46,7 +47,7 @@ agent autostart enable|disable [--yes]   start the agent at Windows login
 agent autostart status
 ```
 
-In development, `agent` is `bun src/main.ts` in `apps/agent`. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
+From source, `agent` is `bun src/main.ts` in `apps/agent`, and `bun run start` is the same as `agent run`. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
 
 `autostart enable` adds one value (`lol-remote`) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` with `reg add`, which launches `"<path to agent.exe>" run` at login. It prints the exact command and asks first (`--yes` skips the question); `disable` runs `reg delete` the same way. Neither needs admin rights, and both refuse to run anywhere but Windows, and `enable` only from the compiled `agent.exe`. The agent starts in a console window; hiding it is a job for the desktop wrapper.
 

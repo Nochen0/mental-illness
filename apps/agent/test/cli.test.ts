@@ -16,8 +16,8 @@ const tmp = () => mkdtempSync(join(tmpdir(), "mi-cli-"));
 
 describe("argument parsing", () => {
   test("defaults to run", () => {
-    expect(parseArgs([])).toEqual({ command: "run", debug: false });
-    expect(parseArgs(["run", "--debug"])).toEqual({ command: "run", debug: true });
+    expect(parseArgs([])).toEqual({ command: "run", debug: false, exitWithParent: false });
+    expect(parseArgs(["run", "--debug"])).toEqual({ command: "run", debug: true, exitWithParent: false });
   });
   test("commands and flags", () => {
     expect(parseArgs(["pair"])).toEqual({ command: "pair", yes: false });

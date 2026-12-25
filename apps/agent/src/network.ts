@@ -26,21 +26,33 @@ export function lanAddresses(interfaces: Interfaces): string[] {
   return [...new Set(found)].sort((x, y) => rank(x) - rank(y));
 }
 
+export type Address = { url: string; name: string };
+
+// a hand-set publicUrl comes first, then the LAN guesses, best first
+export function pairingAddresses(opts: { port: number; publicUrl?: string; interfaces: Interfaces }): Address[] {
+  const nameOf = (ip: string) => Object.entries(opts.interfaces).find(([, list]) => list?.some((i) => i.address === ip))?.[0] ?? "";
+  const lan = lanAddresses(opts.interfaces).map((ip) => ({ url: `ws://${ip}:${opts.port}`, name: nameOf(ip) }));
+  if (!opts.publicUrl) return lan;
+  return [{ url: opts.publicUrl, name: "config.json" }, ...lan.filter((a) => a.url !== opts.publicUrl)];
+}
+
 export type PairingInfo = {
   url: string;
   candidates: string[];
+  addresses: Address[];
   payload: PairingPayload;
   qrSvg: string;
   qrAscii: string;
 };
 
-// publicUrl (config) wins over the guessed LAN address
-export function buildPairingInfo(opts: { secret: string; port: number; publicUrl?: string; interfaces: Interfaces }): PairingInfo {
-  const candidates = lanAddresses(opts.interfaces).map((ip) => `ws://${ip}:${opts.port}`);
-  const url = opts.publicUrl ?? candidates[0] ?? `ws://127.0.0.1:${opts.port}`;
+export function buildPairingInfo(opts: { secret: string; port: number; publicUrl?: string; pairingUrl?: string; interfaces: Interfaces }): PairingInfo {
+  const addresses = pairingAddresses(opts);
+  const candidates = addresses.map((a) => a.url);
+  const picked = candidates.find((c) => c === opts.pairingUrl);
+  const url = picked ?? candidates[0] ?? `ws://127.0.0.1:${opts.port}`;
   const payload: PairingPayload = { v: 1, url, secret: opts.secret };
   const qr = qrcode(0, "M");
   qr.addData(JSON.stringify(payload));
   qr.make();
-  return { url, candidates, payload, qrSvg: qr.createSvgTag({ scalable: true }), qrAscii: qr.createASCII(1) };
+  return { url, candidates, addresses, payload, qrSvg: qr.createSvgTag({ scalable: true }), qrAscii: qr.createASCII(1) };
 }

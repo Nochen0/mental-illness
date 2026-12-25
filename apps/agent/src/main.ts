@@ -74,3 +74,5 @@ if (parsed.debug) {
 const shutdown = () => void agent.stop().then(() => process.exit(0));
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+// the desktop app holds the other end of stdin: it closes however the app dies, so no agent is left behind
+if (parsed.exitWithParent) process.stdin.on("end", shutdown).resume();
