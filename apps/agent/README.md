@@ -1,6 +1,6 @@
 # mental-illness agent
 
-The program that runs on the PC with League. It ships inside the [desktop app](../desktop/README.md), not on its own. For installing and everyday use, see the [root README](../../README.md).
+The program that runs on the PC with League. It ships inside the [desktop app](../desktop/README.md), and can also be run from source. For installing and everyday use, see the [root README](../../README.md).
 
 ```
 phone (Expo)  --ws://LAN-->  agent (Bun/TS, Windows)  --https/wss 127.0.0.1-->  League client (LCU)
@@ -45,35 +45,13 @@ agent status                     what the running agent is doing
 agent reset [--yes]              revoke every paired device
 ```
 
-From source, `agent` is `bun src/main.ts` in `apps/agent`, and `bun run start` is the same as `agent run`. These commands are for development. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
+From source, `agent` is `bun src/main.ts` in `apps/agent`, and `bun run start` is the same as `agent run`. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
 
 Logs go to `agent.log` in the config dir (info and up, rotated at 5 MB to `agent.log.1`). `run --debug` also logs debug messages and writes every raw League client message to `debug/lcu-<time>.jsonl` (stops at 50 MB). Anything that looks like a credential is redacted before it is written (secret-like key names, JWTs and UUIDs), but keep these files private anyway: they hold your match data.
 
 ## How the phone stays in sync
 
 The phone connects, authenticates, and receives a full `state` snapshot, then small typed `event` messages. Each message carries a sequence number, and a gap means the phone sends `resync` to get a fresh snapshot. The agent derives events by diffing its own trimmed view of the client, and the same `applyEvent` reducer in `packages/protocol` is used by the agent's tests and the phone. On a recorded ranked draft the events came to about 17% of the size of resending snapshots.
-
-### Settings sync
-
-PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on, match-found and match-start notifications) never leave it.
-
-### Loading screen
-
-The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 4 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then and can notify you when the match starts.
-
-Protocol 2 added prefs and auto-accept. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse. A protocol 2 phone talking to a protocol 1 agent is told to update the agent.
-
-### Auto-accept
-
-Auto-accept runs on the agent, so it still works while the phone is locked or Android has paused the app. It has three modes:
-
-- **Off** (default).
-- **Instant**: accepts as soon as the ready check appears.
-- **Delayed**: experimental, and the phone only allows it after the user acknowledges a warning.
-
-A delayed accept is measured on the League client's own ready-check timer, re-anchored on every update. It fires when that timer reaches the chosen second, which is capped at 8 so at least 4 of the 12 seconds remain. The agent accepts through the normal `accept` path, which re-checks the ready check with the client first. It cancels if the player answers, the ready check ends, or the setting is turned off. The state's `autoAcceptAt` tells phones when it will fire, and every decision is logged.
-
-**Why delayed is not recommended:** Riot's servers enforce the deadline, and the agent only sees the client's copy of the timer. That copy counts in whole seconds, trails the server by network latency, and can stall when the PC is busy, so a timer can only promise "not before", never "exactly at". A late accept counts as a missed ready check: you're removed from queue, and repeated misses bring queue penalties. The cap lowers that risk but can't remove it.
 
 ### Settings sync
 

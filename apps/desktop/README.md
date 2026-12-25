@@ -20,3 +20,5 @@ Point `lockfilePath` in `config.json` at the [mock client](../agent/README.md#mo
 ## Building the installer
 
 The `desktop` GitHub Actions workflow builds it on Windows, when run by hand or on a version tag. The `-setup.exe` is attached to the workflow run under **Artifacts**. On a Windows PC, `bun run build` here does the same; the installer lands in `src-tauri/target/release/bundle/nsis/`.
+
+The workflow doesn't publish releases: attach the `-setup.exe` to the release by hand, next to the APK. The version comes from `src-tauri/tauri.conf.json`.

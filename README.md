@@ -8,10 +8,10 @@ mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opi
 
 ## How it works
 
-A small desktop app runs on the Windows PC where League is installed. Inside it, the **agent** talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make.
+A small program, the **agent**, runs on the Windows PC where League is installed, either inside the desktop app or on its own from source. It talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make.
 
 ```
-Android app  --your network-->  desktop app + agent (Windows)  --localhost-->  League client
+Android app  --your network-->  agent (Windows)  --localhost-->  League client
 ```
 
 ## What you can do
@@ -28,11 +28,13 @@ Champ select works in draft modes only. See [supported modes](#supported-modes).
 
 You need a Windows PC (Windows 10 1809 or newer) with League, and an arm64 Android phone (Android 7 or newer) on the same network. There is no iOS build.
 
-### 1. Install on your PC
+### 1. Set up your PC
 
-1. Download the `-setup.exe` from the [latest release](../../releases/latest) and run it. It isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
+Use the desktop app, or [run the agent without it](#without-the-desktop-app).
+
+1. Download `mental-illness_<version>_x64-setup.exe` from the [latest release](../../releases/latest) and run it. It isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
 2. It installs for your user only, without admin rights.
-3. Open **mental-illness**. If Windows Firewall asks about `agent.exe`, allow it on **private networks**. Your phone can't reach it otherwise.
+3. Open **mental-illness**. If Windows Firewall asks, allow it on **private networks**. Your phone can't reach it otherwise.
 
 With no phone paired yet, the window shows a QR code that works once, for 5 minutes. League doesn't need to be open yet.
 
@@ -42,7 +44,44 @@ With no phone paired yet, the window shows a QR code that works once, for 5 minu
 2. Open it and allow installing from that source when Android asks.
 3. Open the app and scan the QR code. If you can't scan it, use **Copy pairing code** on the PC and **Paste pairing code** on the phone.
 
-Use the same version on the PC and the phone. To update, install both files from the newer release; paired phones stay paired.
+Use the same version on the PC and the phone. To update, install the newer release's files; paired phones stay paired.
+
+### Without the desktop app
+
+You can run the agent from its source instead, and leave its terminal open while you play. Don't run it at the same time as the desktop app.
+
+1. Install [Bun](https://bun.sh) by running this in PowerShell, then open a new terminal. The remaining steps work in any terminal:
+   ```powershell
+   powershell -c "irm bun.sh/install.ps1|iex"
+   ```
+2. Get the code. This needs [Git](https://git-scm.com/download/win):
+   ```sh
+   git clone --branch 0.1.0 https://github.com/Nochen0/mental-illness.git
+   cd mental-illness
+   bun install
+   ```
+3. Start the agent:
+   ```sh
+   cd apps/agent
+   bun run start
+   ```
+4. If Windows Firewall asks, allow Bun on **private networks**.
+
+With no phone paired yet, the agent prints a QR code to scan, or a code to paste. For the other commands, leave it running and open a second terminal in the same folder:
+
+```sh
+bun src/main.ts pair      # show a new QR code, to pair another phone or pair again
+bun src/main.ts status    # what the running agent is doing
+bun src/main.ts reset     # unpair every phone
+```
+
+To update, run these in the `mental-illness` folder with the new version number:
+
+```sh
+git fetch --tags
+git checkout <version>
+bun install
+```
 
 ### Day to day
 
@@ -51,8 +90,8 @@ The app starts with Windows and stays in the system tray. Closing the window kee
 ### If the phone can't connect
 
 - Check that the phone and the PC are on the same network. Guest Wi-Fi often blocks devices from seeing each other.
-- Check that Windows lists the network as private and that the firewall allows `agent.exe` (TCP port 8765).
-- If the PC has several network addresses (VPNs and virtual adapters can cause this), pick another one under the QR code. An address that isn't listed, such as a tunnel, goes in `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://my-pc.example:8765`; quit and reopen the app afterwards.
+- Check that Windows lists the network as private and that the firewall allows the app, or Bun if you run from source (TCP port 8765).
+- If the PC has several network addresses (VPNs and virtual adapters can cause this), pick another one under the QR code in the desktop app. An address that isn't listed, such as a tunnel, goes in `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://my-pc.example:8765`; restart the app or agent afterwards.
 - A paired phone keeps the address it paired with. If your router gives the PC a new one, pair again, or reserve the PC's address in the router.
 - Logs are in `%APPDATA%\lol-remote\agent.log`.
 
@@ -91,7 +130,7 @@ The League client API (LCU) is not officially supported by Riot for third-party 
 
 ## Development
 
-Needs [Bun](https://bun.sh). Development is on Linux, the agent targets Windows.
+Needs [Bun](https://bun.sh), and Rust for the desktop app. Development is on Linux, the PC side targets Windows.
 
 ```
 bun install
