@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { RIOT_DISCLAIMER } from "@mental-illness/protocol";
 import { PortInUseError, createAgent } from "./agent";
-import { bunRunner } from "./autostart";
 import { parseArgs, runCli } from "./cli";
 import { resolveConfigDir } from "./config/paths";
 import { loadSettings } from "./config/settings";
@@ -32,9 +31,6 @@ if (parsed.command !== "run") {
       rl.close();
       return /^y(es)?$/i.test(answer.trim());
     },
-    platform: process.platform,
-    exePath: process.execPath,
-    runCommand: bunRunner,
   });
   process.exit(code);
 }

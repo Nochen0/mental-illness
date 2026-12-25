@@ -3,7 +3,6 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, sta
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PortInUseError, createAgent } from "../src/agent";
-import { addArgs, deleteArgs, isCompiledExe, launchCommand, type CommandRunner } from "../src/autostart";
 import { parseArgs, runCli, type CliEnv, type Parsed } from "../src/cli";
 import { defaultSettings } from "../src/config/settings";
 import { DebugDump, redact } from "../src/debugDump";
@@ -22,12 +21,10 @@ describe("argument parsing", () => {
   test("commands and flags", () => {
     expect(parseArgs(["pair"])).toEqual({ command: "pair", yes: false });
     expect(parseArgs(["reset", "--yes"])).toEqual({ command: "reset", yes: true });
-    expect(parseArgs(["autostart", "enable"])).toEqual({ command: "autostart", action: "enable", yes: false });
     expect(parseArgs(["--help"])).toEqual({ command: "help" });
   });
   test("mistakes are errors, not silently ignored", () => {
     expect(parseArgs(["frobnicate"]).command).toBe("error");
-    expect(parseArgs(["autostart"]).command).toBe("error");
     expect(parseArgs(["pair", "--nope"]).command).toBe("error");
     // the old names are gone
     expect(parseArgs(["install"]).command).toBe("error");
@@ -82,70 +79,21 @@ describe("debug dump", () => {
   });
 });
 
-describe("autostart commands", () => {
-  test("registry command is exact and quoted", () => {
-    const exe = "C:\\Program Files\\lol-remote\\agent.exe";
-    expect(launchCommand(exe)).toBe(`"${exe}" run`);
-    expect(addArgs(exe)).toEqual(["reg", "add", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "lol-remote", "/t", "REG_SZ", "/d", `"${exe}" run`, "/f"]);
-    expect(deleteArgs().slice(0, 2)).toEqual(["reg", "delete"]);
-  });
-  test("bun itself is not a compiled agent", () => {
-    expect(isCompiledExe("C:\\Users\\a\\.bun\\bin\\bun.exe")).toBe(false);
-    expect(isCompiledExe("/usr/bin/bun")).toBe(false);
-    expect(isCompiledExe("C:\\x\\agent.exe")).toBe(true);
-  });
-});
-
 function makeEnv(over: Partial<CliEnv> & { answer?: boolean } = {}) {
   const out: string[] = [];
   const err: string[] = [];
-  const ran: string[][] = [];
   const questions: string[] = [];
-  const runCommand: CommandRunner = async (args) => {
-    ran.push(args);
-    return { code: 0, stdout: "", stderr: "" };
-  };
   const env: CliEnv = {
     configDir: tmp(),
     settings: defaultSettings(),
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     confirm: async (q) => (questions.push(q), over.answer ?? true),
-    platform: "win32",
-    exePath: "C:\\x\\agent.exe",
-    runCommand,
     ...over,
   };
-  return { env, out, err, ran, questions };
+  return { env, out, err, questions };
 }
 const run = (argv: string[], env: CliEnv) => runCli(parseArgs(argv) as Exclude<Parsed, { command: "run" }>, env);
-
-describe("autostart via the CLI", () => {
-  test("shows the exact command and asks before touching the registry", async () => {
-    const t = makeEnv({ answer: false });
-    expect(await run(["autostart", "enable"], t.env)).toBe(1);
-    expect(t.ran).toEqual([]);
-    expect(t.out.join("\n")).toContain("reg add");
-    expect(t.questions.length).toBe(1);
-  });
-  test("runs reg after consent, or with --yes without asking", async () => {
-    const t = makeEnv();
-    expect(await run(["autostart", "enable"], t.env)).toBe(0);
-    expect(t.ran).toEqual([addArgs("C:\\x\\agent.exe")]);
-    const u = makeEnv();
-    expect(await run(["autostart", "disable", "--yes"], u.env)).toBe(0);
-    expect(u.ran).toEqual([deleteArgs()]);
-    expect(u.questions).toEqual([]);
-  });
-  test("refuses off Windows and when not the compiled exe", async () => {
-    const linux = makeEnv({ platform: "linux" });
-    expect(await run(["autostart", "enable", "--yes"], linux.env)).toBe(1);
-    expect(linux.ran).toEqual([]);
-    const dev = makeEnv({ exePath: "C:\\bun.exe" });
-    expect(await run(["autostart", "enable", "--yes"], dev.env)).toBe(1);
-    expect(dev.ran).toEqual([]);
-  });
-});
 
 let h: Awaited<ReturnType<typeof startAgentHarness>>;
 afterEach(async () => h?.close());

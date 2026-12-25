@@ -1,12 +1,10 @@
 import type { PairingPayload } from "@mental-illness/protocol";
 import type { Settings } from "./config/settings";
-import { addArgs, deleteArgs, displayCommand, isCompiledExe, launchCommand, queryArgs, type CommandRunner } from "./autostart";
 import { AgentNotRunningError, controlClient } from "./controlClient";
 
 export type Parsed =
   | { command: "run"; debug: boolean; exitWithParent: boolean }
   | { command: "pair" | "status" | "reset"; yes: boolean }
-  | { command: "autostart"; action: "enable" | "disable" | "status"; yes: boolean }
   | { command: "help" }
   | { command: "error"; message: string };
 
@@ -16,8 +14,6 @@ export const USAGE = `lol-remote agent
   pair                        open a pairing window and show the QR code
   status                      show what the running agent is doing
   reset                       revoke every paired device   [--yes]
-  autostart enable|disable    start the agent at Windows login   [--yes]
-  autostart status            show whether autostart is set
 `;
 
 export function parseArgs(argv: string[]): Parsed {
@@ -28,7 +24,7 @@ export function parseArgs(argv: string[]): Parsed {
   if (unknown) return { command: "error", message: `unknown option ${unknown}` };
   if (flags.has("--help")) return { command: "help" };
   const yes = flags.has("--yes");
-  const [command = "run", sub] = words;
+  const [command = "run"] = words;
   switch (command) {
     case "run":
       return { command: "run", debug: flags.has("--debug"), exitWithParent: flags.has("--exit-with-parent") };
@@ -38,9 +34,6 @@ export function parseArgs(argv: string[]): Parsed {
       return { command, yes };
     case "help":
       return { command: "help" };
-    case "autostart":
-      if (sub === "enable" || sub === "disable" || sub === "status") return { command: "autostart", action: sub, yes };
-      return { command: "error", message: "autostart needs enable, disable or status" };
     default:
       return { command: "error", message: `unknown command ${command}` };
   }
@@ -52,9 +45,6 @@ export type CliEnv = {
   out(line: string): void;
   err(line: string): void;
   confirm(question: string): Promise<boolean>;
-  platform: NodeJS.Platform;
-  exePath: string;
-  runCommand: CommandRunner;
 };
 
 type PairingReply = { expiresAt: number; url: string; candidates: string[]; qrAscii: string; payload: PairingPayload };
@@ -78,8 +68,6 @@ export async function runCli(parsed: Exclude<Parsed, { command: "run" }>, env: C
         return await status(env);
       case "reset":
         return await reset(env, parsed.yes);
-      case "autostart":
-        return await autostart(env, parsed.action, parsed.yes);
     }
   } catch (err) {
     env.err(err instanceof AgentNotRunningError ? err.message : `failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -117,35 +105,5 @@ async function reset(env: CliEnv, yes: boolean): Promise<number> {
   }
   const { revoked } = await client.post<{ revoked: number }>("/reset");
   env.out(`Revoked ${revoked} device(s) and closed the pairing window.`);
-  return 0;
-}
-
-async function autostart(env: CliEnv, action: "enable" | "disable" | "status", yes: boolean): Promise<number> {
-  if (env.platform !== "win32") {
-    env.err("autostart only exists on Windows.");
-    return 1;
-  }
-  if (action === "status") {
-    const res = await env.runCommand(queryArgs());
-    env.out(res.code === 0 ? `Autostart is on:\n${res.stdout.trim()}` : "Autostart is off.");
-    return 0;
-  }
-  if (action === "enable" && !isCompiledExe(env.exePath)) {
-    env.err(`${env.exePath} is not the compiled agent; run this from agent.exe.`);
-    return 1;
-  }
-  const args = action === "enable" ? addArgs(env.exePath) : deleteArgs();
-  env.out(action === "enable" ? `This will make Windows start the agent at your login by running:\n  ${launchCommand(env.exePath)}` : "This will stop Windows starting the agent at your login.");
-  env.out(`It changes one value in the current user's registry (no admin needed):\n  ${displayCommand(args)}`);
-  if (!yes && !(await env.confirm("Go ahead?"))) {
-    env.out("Nothing changed.");
-    return 1;
-  }
-  const res = await env.runCommand(args);
-  if (res.code !== 0) {
-    env.err(`reg failed (${res.code}): ${(res.stderr || res.stdout).trim()}`);
-    return 1;
-  }
-  env.out(action === "enable" ? "Autostart enabled." : "Autostart disabled.");
   return 0;
 }

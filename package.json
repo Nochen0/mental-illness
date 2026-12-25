@@ -7,8 +7,7 @@
   ],
   "scripts": {
     "test": "bun test packages apps",
-    "typecheck": "bun run --filter '*' typecheck",
-    "build:agent": "bun scripts/build-agent.ts"
+    "typecheck": "bun run --filter '*' typecheck"
   },
   "devDependencies": {
     "@types/bun": "latest",

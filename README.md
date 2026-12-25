@@ -8,10 +8,10 @@ mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opi
 
 ## How it works
 
-A small program, the **agent**, runs on the Windows PC where League is installed. It talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make.
+A small desktop app runs on the Windows PC where League is installed. Inside it, the **agent** talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make.
 
 ```
-Android app  --your network-->  agent (Windows)  --localhost-->  League client
+Android app  --your network-->  desktop app + agent (Windows)  --localhost-->  League client
 ```
 
 ## What you can do
@@ -28,60 +28,32 @@ Champ select works in draft modes only. See [supported modes](#supported-modes).
 
 You need a Windows PC (Windows 10 1809 or newer) with League, and an arm64 Android phone (Android 7 or newer) on the same network. There is no iOS build.
 
-There is no desktop app yet, so you run the agent from its source and leave its window open while you play. A desktop app is on the way.
+### 1. Install on your PC
 
-### 1. Start the agent on your PC
+1. Download the `-setup.exe` from the [latest release](../../releases/latest) and run it. It isn't code-signed, so Windows SmartScreen may warn you: choose **More info**, then **Run anyway**.
+2. It installs for your user only, without admin rights.
+3. Open **mental-illness**. If Windows Firewall asks about `agent.exe`, allow it on **private networks**. Your phone can't reach it otherwise.
 
-1. Install [Bun](https://bun.sh) by running this in PowerShell, then open a new terminal. The remaining steps work in any terminal:
-   ```powershell
-   powershell -c "irm bun.sh/install.ps1|iex"
-   ```
-2. Get the code. This needs [Git](https://git-scm.com/download/win):
-   ```sh
-   git clone --branch 0.1.0 https://github.com/Nochen0/mental-illness.git
-   cd mental-illness
-   bun install
-   ```
-3. Start the agent:
-   ```sh
-   cd apps/agent
-   bun run start
-   ```
-4. If Windows Firewall asks, allow Bun on **private networks**. Your phone can't reach the agent otherwise.
-
-With no phone paired yet, the agent prints a QR code that works once, for 5 minutes. League doesn't need to be open yet.
+With no phone paired yet, the window shows a QR code that works once, for 5 minutes. League doesn't need to be open yet.
 
 ### 2. Install the app on your phone
 
-1. Download the `.apk` from the [latest release](../../releases/latest).
+1. Download the `.apk` from the same release.
 2. Open it and allow installing from that source when Android asks.
-3. Open the app and scan the QR code. If you can't scan it, use **Paste pairing code** with the code the agent prints under it.
+3. Open the app and scan the QR code. If you can't scan it, use **Copy pairing code** on the PC and **Paste pairing code** on the phone.
 
-Use the same version for the agent and the app.
+Use the same version on the PC and the phone. To update, install both files from the newer release; paired phones stay paired.
 
 ### Day to day
 
-Start the agent with `bun run start` in `apps/agent`. For the other commands, leave it running and open a second terminal in the same folder:
-
-```sh
-bun src/main.ts pair      # show a new QR code, to pair another phone or pair again
-bun src/main.ts status    # what the running agent is doing
-bun src/main.ts reset     # unpair every phone
-```
-
-To update, run these in the `mental-illness` folder with the new version number, then install that release's APK:
-
-```sh
-git fetch --tags
-git checkout <version>
-bun install
-```
+The app starts with Windows and stays in the system tray. Closing the window keeps it running; **Quit** in the tray menu stops it. The window shows the League connection and your paired phones, and has the auto-accept and **Start with Windows** switches.
 
 ### If the phone can't connect
 
 - Check that the phone and the PC are on the same network. Guest Wi-Fi often blocks devices from seeing each other.
-- Check that Windows lists the network as private and that the firewall allows Bun (TCP port 8765).
-- `bun src/main.ts status` shows the addresses the agent found. If the QR code holds the wrong one (VPNs and virtual adapters can cause this), set `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://192.168.1.20:8765`, then restart and pair again.
+- Check that Windows lists the network as private and that the firewall allows `agent.exe` (TCP port 8765).
+- If the PC has several network addresses (VPNs and virtual adapters can cause this), pick another one under the QR code. An address that isn't listed, such as a tunnel, goes in `publicUrl` in `%APPDATA%\lol-remote\config.json`, for example `ws://my-pc.example:8765`; quit and reopen the app afterwards.
+- A paired phone keeps the address it paired with. If your router gives the PC a new one, pair again, or reserve the PC's address in the router.
 - Logs are in `%APPDATA%\lol-remote\agent.log`.
 
 ## Supported modes
@@ -103,7 +75,7 @@ Lobby and queue support is wider than champ select support.
 
 ## Status
 
-Version 0.1.0. The agent and the app have been tested against the real League client on Windows, including every feature listed here.
+Version 0.1.0. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app around the agent has not been tested on Windows yet.
 
 The League client API is undocumented, so a League patch can break any feature.
 
@@ -125,17 +97,15 @@ Needs [Bun](https://bun.sh). Development is on Linux, the agent targets Windows.
 bun install
 bun test packages apps
 bun run typecheck
-bun run build:agent      # dist/agent.exe, one file, no Bun install needed on the target
 ```
 
 | Path | What |
 |---|---|
 | `packages/protocol` | Shared message types, state, events and zod schemas (agent and phone) |
+| `apps/desktop` | The Windows app (Tauri) that runs the agent; [see its README](apps/desktop/README.md) |
 | `apps/agent` | The agent. [Its README](apps/agent/README.md) covers the mock client, the control API and how it uses the LCU |
 | `apps/mobile` | The Expo app for Android. [Its README](apps/mobile/README.md) covers building and design |
 | `tools/lcu-probe` | Read-only recorder for studying the real client; [see its README](tools/lcu-probe/README.md) |
-
-A desktop app that wraps the agent (window, tray, autostart) is in progress.
 
 ## License
 
