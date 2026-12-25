@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
@@ -16,7 +16,6 @@ import { SearchInput } from "./SearchInput";
 
 type Props = {
   ids: number[] | null;
-  selectedId: number | null;
   onSelect: (id: number) => void;
   // Champions a teammate is hovering (id -> their role), when banning. They are dimmed and not tappable if `blockMarked`.
   marks: ReadonlyMap<number, string> | null;
@@ -35,7 +34,7 @@ const NO_BAN: Entry = { id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mar
 const FIRST_TILES = 35;
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
-export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
+export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
   const { data, roles } = useChampionData();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<Position | null>(null);
@@ -110,7 +109,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
           if (shown) found += 1;
           return (
             <View key={e.id} collapsable={false} style={[styles.cell, !shown && styles.hidden]} pointerEvents={shown ? "auto" : "none"} importantForAccessibility={shown ? "auto" : "no-hide-descendants"}>
-              <ChampionTile id={e.id} name={e.name} iconUrl={e.iconUrl} selected={e.id === selectedId} mark={e.mark} banned={e.banned} blocked={blockMarked && e.mark !== null} onSelect={select} />
+              <ChampionTile id={e.id} name={e.name} iconUrl={e.iconUrl} mark={e.mark} banned={e.banned} blocked={blockMarked && e.mark !== null} onSelect={select} />
             </View>
           );
         })}
@@ -119,7 +118,7 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
       <BottomFade />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   root: { flex: 1 },

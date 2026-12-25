@@ -6,6 +6,7 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSwap } from "../hooks/useSwap";
 import { draftOrderOf, playerLabel, swapDiscOf, swapsWith, turnStateOf, type Focus, type SwapOffer } from "./derive";
 import { PlayerCard } from "./PlayerCard";
+import { useTurnStore } from "./turnStore";
 import { SwapSheet } from "./SwapSheet";
 import { TeamLabel } from "./TeamLabel";
 
@@ -22,9 +23,12 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const { data } = useChampionData();
   const [target, setTarget] = useState<{ cellId: number; label: string } | null>(null);
   const { busy, error, send } = useSwap();
+  // my own card follows my tap at once; the ban action is separate, so a ban hover never lands here
+  const myPick = cs.myActions.find((a) => a.type === "pick" && a.status !== "completed");
+  const tappedPick = useTurnStore((s) => (myPick ? s.taps[myPick.actionId] : undefined));
   const art = (p: Player | undefined) => {
     // Allies also show the champion they are hovering or have declared; enemy intents are never sent.
-    const id = p ? (p.championId > 0 ? p.championId : p.pickIntent) : 0;
+    const id = p ? ((p.isLocal ? tappedPick : undefined) ?? (p.championId > 0 ? p.championId : p.pickIntent)) : 0;
     const champion = id > 0 ? data?.champions[id] : undefined;
     return champion ? championCenteredUrl(champion) : null;
   };

@@ -7,14 +7,13 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSelectableIds } from "../hooks/useSelectableIds";
 import { useTurnActions } from "../hooks/useTurnActions";
 import { ActionDock } from "./ActionDock";
-import { canSelect, decodeBannedIds, decodeHoverMarks, isMyTurn, listKind, NO_BAN_ID, withoutNonChampions, type Focus } from "./derive";
+import { decodeBannedIds, decodeHoverMarks, isMyTurn, listKind, NO_BAN_ID, withoutNonChampions, type Focus } from "./derive";
 
 type Props = { focus: Focus; unavailableKey: string; actingChampionId: number | null; hoverKey: string; bannedKey: string; blockHovers: boolean };
 
-// Owns my selection, so tapping a champion rerenders the grid and dock but not the header, bans or teams.
+// A tap rerenders this for the dock, but not the grid, the header, bans or teams.
 export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, bannedKey, blockHovers }: Props) {
   const { data } = useChampionData();
-  const selecting = canSelect(focus);
   const kind = listKind(focus);
   const allIds = useSelectableIds(kind, unavailableKey);
   // only the ban list can hold entries that are not champions; the pick lists come from what I own
@@ -37,7 +36,7 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
 
   return (
     <>
-      <ChampionPicker ids={ids} selectedId={selecting ? selectedId : null} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} allowNoBan={focus.kind === "myBan"} />
+      <ChampionPicker ids={ids} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} allowNoBan={focus.kind === "myBan"} />
       {isMyTurn(focus) ? (
         <ActionDock
           focus={focus}

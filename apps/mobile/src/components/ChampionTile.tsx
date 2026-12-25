@@ -1,33 +1,37 @@
 import { Image } from "expo-image";
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { selectedOf, useTurnStore } from "../champSelect/turnStore";
 import { colors, fonts, radius } from "../theme/tokens";
 import { RoleIcon } from "./RoleIcon";
 import { TileRing } from "./TileRing";
 
 // `mark` is the role of a teammate hovering this champion (empty if unknown), null when nobody is. A blocked tile cannot be picked.
-type Props = { id: number; name: string; iconUrl: string | number | null; selected: boolean; mark: string | null; blocked: boolean; banned: boolean; onSelect: (id: number) => void };
+type Props = { id: number; name: string; iconUrl: string | number | null; mark: string | null; blocked: boolean; banned: boolean; onSelect: (id: number) => void };
 
-// Memoized: a tap changes one tile, so the other visible tiles skip rendering. `onSelect` must be stable.
-export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, selected, mark, blocked, banned, onSelect }: Props) {
+// Memoized, and each reads its own selected state: a tap rerenders only the two tiles that change. `onSelect` must be stable.
+export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, mark, blocked, banned, onSelect }: Props) {
+  const selected = useTurnStore((s) => selectedOf(s) === id);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={blocked || banned} onPress={() => onSelect(id)} style={blocked && styles.blocked}>
-      <View style={styles.icon}>
-        {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" transition={150} cachePolicy="memory-disk" /> : <Text style={styles.placeholder}>?</Text>}
+      <View>
+        <View style={styles.icon}>
+          {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" transition={150} cachePolicy="memory-disk" /> : <Text style={styles.placeholder}>?</Text>}
+          {banned ? (
+            <>
+              <View style={styles.grey} />
+              <View style={styles.dim} />
+              <View style={styles.cross} />
+            </>
+          ) : null}
+          {mark !== null && !banned ? (
+            <View style={styles.mark}>
+              <RoleIcon position={mark} size={13} />
+              {mark === "" ? <Text style={styles.markText}>!</Text> : null}
+            </View>
+          ) : null}
+        </View>
         {selected ? <TileRing /> : null}
-        {banned ? (
-          <>
-            <View style={styles.grey} />
-            <View style={styles.dim} />
-            <View style={styles.cross} />
-          </>
-        ) : null}
-        {mark !== null && !banned ? (
-          <View style={styles.mark}>
-            <RoleIcon position={mark} size={13} />
-            {mark === "" ? <Text style={styles.markText}>!</Text> : null}
-          </View>
-        ) : null}
       </View>
       <Text style={[styles.name, selected && styles.nameSelected]} numberOfLines={1}>
         {name}

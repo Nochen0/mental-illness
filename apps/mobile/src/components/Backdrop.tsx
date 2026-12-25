@@ -13,7 +13,7 @@ export function Backdrop() {
   if (!url) return null;
   return (
     <View style={styles.band} pointerEvents="none">
-      <Image source={{ uri: url }} style={styles.image} contentFit="cover" contentPosition="top" transition={350} />
+      <Image key={url} source={{ uri: url }} style={styles.image} contentFit="cover" contentPosition="top" transition={350} />
       {/* A black layer in saturation mode removes the colour, so a ban reads as greyed out. */}
       {greyed ? <View style={styles.grey} /> : null}
       <LinearGradient colors={["rgba(0,0,0,0.55)", "rgba(0,0,0,0.38)", "rgba(0,0,0,0.5)", palette.bg]} locations={[0, 0.3, 0.62, 1]} style={styles.fade} />

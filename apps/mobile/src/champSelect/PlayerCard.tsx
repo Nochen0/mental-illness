@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { RoleIcon } from "../components/RoleIcon";
+import { useSettledArt } from "../hooks/useSettledArt";
 import { colors, fonts, radius, sides } from "../theme/tokens";
 import { usePalette } from "../theme/mode";
 import type { SwapDiscModel, TurnState } from "./derive";
@@ -18,10 +19,11 @@ const HEIGHT = 68;
 export function PlayerCard({ label, position, artUrl, isMe, placeholder, ally, turn = null, swap = null, onPress }: Props) {
   const palette = usePalette();
   const side = ally ? sides.ally : sides.enemy;
+  const art = useSettledArt(artUrl);
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={styles.slot}>
       <View style={[styles.card, { borderColor: palette.line, backgroundColor: palette.panel2 }, isMe && [styles.me, { borderColor: palette.accent }], turn === "next" && { borderColor: `${side}66` }, turn === "picking" && [styles.picking, { borderColor: side }]]}>
-        {artUrl ? <Image source={{ uri: artUrl }} style={styles.art} contentFit="cover" contentPosition="top" transition={200} /> : <Text style={styles.placeholder}>{placeholder}</Text>}
+        {art ? <Image key={art} source={{ uri: art }} style={styles.art} contentFit="cover" contentPosition="top" transition={200} /> : artUrl ? null : <Text style={styles.placeholder}>{placeholder}</Text>}
         <View style={styles.shade} />
         <View style={styles.role}>
           <RoleIcon position={position} size={18} />

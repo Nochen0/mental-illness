@@ -196,3 +196,17 @@ describe("defensive parsing", () => {
     expect(supported(s).myActions).toEqual([]);
   });
 });
+
+describe("what a player is hovering", () => {
+  const mine = (s: unknown) => supported(s).myTeam.find((p) => p.cellId === 2)!.pickIntent;
+  const declared = () => patchPlayer(rankedDraft(), 2, { championPickIntent: 17 });
+
+  test("the pick action wins over an older declared intent, in my turn and before it", () => {
+    expect(mine(patchAction(declared(), 14, { championId: 432, isInProgress: true }))).toBe(432);
+    expect(mine(patchAction(declared(), 14, { championId: 432 }))).toBe(432);
+  });
+
+  test("the declared intent shows while the pick action has no champion", () => {
+    expect(mine(declared())).toBe(17);
+  });
+});

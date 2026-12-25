@@ -179,9 +179,9 @@ const playerName = (p: RawPlayerT): string | null => {
   return p.gameName;
 };
 
-// During the pick phase the client reports a hover on the player's in-progress pick action, not in championPickIntent.
+// A hover is written to the pick action, so that wins: championPickIntent may still hold an earlier champion.
 const actionHover = (s: Session, cellId: number): number =>
-  s.actions.find((a) => a.type === "pick" && a.cellId === cellId && a.inProgress && !a.completed && a.championId > 0)?.championId ?? 0;
+  s.actions.find((a) => a.type === "pick" && a.cellId === cellId && !a.completed && a.championId > 0)?.championId ?? 0;
 
 // my own ban hover is already in myActions, so only teammates carry one
 const banHover = (s: Session, cellId: number): number =>
@@ -191,7 +191,7 @@ const toPlayer = (s: Session, p: RawPlayerT, showName: boolean): Player => ({
   cellId: p.cellId,
   name: showName ? playerName(p) : null,
   championId: p.championId,
-  pickIntent: p.championPickIntent > 0 ? p.championPickIntent : actionHover(s, p.cellId),
+  pickIntent: actionHover(s, p.cellId) || p.championPickIntent,
   banHover: p.cellId === s.localCellId ? 0 : banHover(s, p.cellId),
   pickLocked: s.actions.some((a) => a.type === "pick" && a.cellId === p.cellId && a.completed),
   position: p.assignedPosition,

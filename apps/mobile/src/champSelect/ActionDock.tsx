@@ -21,7 +21,7 @@ export function ActionDock({ focus, name, noBan, subtitle, iconUrl, busy, error,
     <View style={[styles.root, { backgroundColor: palette.panel, borderColor: palette.mode }]}>
       <View style={styles.sel}>
         <View style={[styles.icon, { borderColor: palette.lineHi, backgroundColor: palette.panel2 }, empty && (picking ? [styles.iconNone, { borderColor: palette.line }] : { borderColor: palette.mode, backgroundColor: palette.modeBg })]}>
-          {image ? <Image source={typeof image === "number" ? image : { uri: image }} style={styles.image} contentFit="cover" /> : null}
+          {image ? <Image key={image} source={typeof image === "number" ? image : { uri: image }} style={styles.image} contentFit="cover" /> : null}
         </View>
         <View style={styles.text}>
           <Text style={styles.name} numberOfLines={1}>{noBan ? "No ban" : (name ?? (picking ? "Picking a champion" : "Banning a champion"))}</Text>
