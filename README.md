@@ -2,6 +2,8 @@
 
 Run League of Legends from your Android phone while you're away from your desk: create a lobby, pick your roles, queue, accept the match, then ban, pick and set your runes.
 
+**This is a LAN app: your phone and PC must be on the same network.** There is no relay server, so it doesn't work over the internet on its own.
+
 mental-illness isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## How it works
