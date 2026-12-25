@@ -19,7 +19,8 @@ export function LobbyScreen() {
   const roles = roleIssues(lobby);
   const rolesBlock = roles.messages.length > 0;
   // the role messages say more than the client's generic "can't start"
-  const hint = rolesBlock && lobby.isLeader && !lobby.isCustom ? null : blocker;
+  const hint = rolesBlock && lobby.isLeader ? null : blocker;
+  const startLabel = lobby.isCustom ? "Start game" : "Find match";
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.middle}>
@@ -33,15 +34,15 @@ export function LobbyScreen() {
         <View style={styles.members}>
           {lobby.positions ? (
             <View style={styles.columns}>
-              <AppText variant="mono" style={styles.column}>1ST</AppText>
-              <AppText variant="mono" style={styles.column}>2ND</AppText>
+              <AppText variant="mono" style={styles.column}>{lobby.isCustom ? "ROLE" : "1ST"}</AppText>
+              {lobby.isCustom ? null : <AppText variant="mono" style={styles.column}>2ND</AppText>}
             </View>
           ) : null}
           {lobby.members.map((m, i) => (
-            <LobbyMemberRow key={i} member={m} name={memberName(m, i)} clashing={roles.clashing.has(i)} />
+            <LobbyMemberRow key={i} member={m} name={memberName(m, i)} clashing={roles.clashing.has(i)} single={lobby.isCustom} />
           ))}
         </View>
-        {lobby.positions ? <RoleSlots positions={lobby.positions} /> : null}
+        {lobby.positions ? <RoleSlots positions={lobby.positions} single={lobby.isCustom} /> : null}
       </ScrollView>
       <View style={styles.footer}>
         {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
@@ -50,7 +51,7 @@ export function LobbyScreen() {
         ))}
         {hint ? <AppText variant="dim" style={styles.hint}>{hint}</AppText> : null}
         {lobby.isLeader && !lobby.isCustom ? <CreateLobbyButton label="Change mode" variant="ghost" current={lobby.queueId} /> : null}
-        <Button label={pending ? "Starting…" : "Find match"} disabled={blocker !== null || rolesBlock || pending} onPress={() => void run()} style={styles.start} />
+        <Button label={pending ? "Starting…" : startLabel} disabled={blocker !== null || rolesBlock || pending} onPress={() => void run()} style={styles.start} />
         <PcLink />
       </View>
     </View>

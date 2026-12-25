@@ -225,9 +225,8 @@ export function lobbyTitle(lobby: Lobby): string {
 
 // Why the start button is off, or null when it is on.
 export function startBlocker(lobby: Lobby): string | null {
-  if (lobby.isCustom) return "Start the custom game in the League client.";
   if (!lobby.isLeader) return "Waiting for the party leader to start.";
-  if (!lobby.canStart) return "The League client can't start this queue yet.";
+  if (!lobby.canStart) return `The League client can't start this ${lobby.isCustom ? "game" : "queue"} yet.`;
   return null;
 }
 
@@ -290,8 +289,8 @@ const listNames = (names: string[]): string => (names.length < 2 ? names.join(""
 // What the party's roles still get wrong: someone has not chosen, or two members hold the same pair in either order.
 export function roleIssues(lobby: Lobby): { messages: string[]; clashing: ReadonlySet<number> } {
   const people = lobby.members.map((m, i) => ({ positions: m.positions, label: m.isLocal ? "You" : memberName(m, i), index: i }));
-  const missing = people.filter(({ positions }) => positions && positions[0] !== "fill" && (!positions[0] || !positions[1]));
-  const messages = missing.length ? [`${listNames(missing.map((p) => p.label))} still ${missing.length > 1 || missing[0]?.label === "You" ? "need" : "needs"} to pick roles.`] : [];
+  const missing = people.filter(({ positions }) => positions && positions[0] !== "fill" && (!positions[0] || (!lobby.isCustom && !positions[1])));
+  const messages = missing.length ? [`${listNames(missing.map((p) => p.label))} still ${missing.length > 1 || missing[0]?.label === "You" ? "need" : "needs"} to pick ${lobby.isCustom ? "a role" : "roles"}.`] : [];
   const clashing = new Set<number>();
   people.forEach((a, i) => {
     const [first, second] = a.positions ?? [null, null];

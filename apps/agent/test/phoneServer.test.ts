@@ -231,13 +231,24 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby?.isLeader === false);
     expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "cannotStartQueue" });
   });
-  test("startQueue is refused in a custom lobby", async () => {
+  test("startQueue starts a custom lobby through the custom start call", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();
     h.mock.enterLobby({ queueId: 3110, isCustom: true, maxLobbySize: 10 });
     await phone.until(() => phone.state.lobby?.isCustom === true);
-    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "unsupportedMode" });
-    expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: true });
+    expect(h.mock.writes.filter((w) => w.method === "POST").map((w) => w.path)).toEqual(["/lol-lobby/v1/lobby/custom/start-champ-select"]);
+  });
+  test("a custom lobby takes one role per player", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({ queueId: 3110, isCustom: true, maxLobbySize: 10 });
+    // the mock carries a second preference over, as a real lobby did
+    await phone.until(() => phone.state.lobby?.isCustom === true);
+    expect(phone.state.lobby?.positions?.[1]).toBeNull();
+    expect(await phone.command({ name: "setPositions", first: "top", second: "jungle" })).toMatchObject({ ok: false, error: "invalid" });
+    expect(await phone.command({ name: "setPositions", first: "top", second: null })).toMatchObject({ ok: true });
+    expect(h.mock.writes.at(-1)).toMatchObject({ method: "PUT", body: { firstPreference: "TOP", secondPreference: "UNSELECTED" } });
   });
   test("setPositions changes my lane preferences and the phone sees them", async () => {
     h = await startAgentHarness();

@@ -8,7 +8,8 @@ const RETRY_MS = 500;
 const NONE: readonly Skin[] = [];
 
 // Every skin of my locked champion, usable ones first. Stays empty against an agent without skin support.
-export function useSkins(championId: number): readonly Skin[] {
+// `loading` ends when the list arrives or the retries run out.
+export function useSkins(championId: number): { skins: readonly Skin[]; loading: boolean } {
   const [list, setList] = useState<{ championId: number; skins: readonly Skin[] } | null>(null);
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export function useSkins(championId: number): readonly Skin[] {
         if (data && data.championId === championId && data.skins.length > 0) setList({ championId, skins: ownedFirst(data.skins) });
         // the client fills its list a moment after the lock, and a trade takes a moment to reach it
         else if (attempt < ATTEMPTS) timer = setTimeout(() => load(attempt + 1), RETRY_MS);
+        else setList({ championId, skins: NONE });
       });
     };
     load(1);
@@ -30,5 +32,5 @@ export function useSkins(championId: number): readonly Skin[] {
     };
   }, [championId]);
 
-  return list?.championId === championId ? list.skins : NONE;
+  return list?.championId === championId ? { skins: list.skins, loading: false } : { skins: NONE, loading: true };
 }

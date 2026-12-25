@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { session } from "../app/services";
 import { NO_BAN_ID, type Focus } from "../champSelect/derive";
 
@@ -43,9 +43,15 @@ export function useTurnActions(focus: Focus) {
     setPending((prev) => (prev[actionId] !== undefined && prev[actionId] === reported ? withoutKey(prev, actionId) : prev));
   }, [actionId, reported]);
 
-  // Stable while the turn stays the same, so memoized grid tiles don't rerender on every tap.
+  const actionRef = useRef(actionId);
+  useEffect(() => {
+    actionRef.current = actionId;
+  }, [actionId]);
+
+  // Stable across turns, so a phase change doesn't rerender every memoized grid tile.
   const select = useCallback(
     (id: number) => {
+      const actionId = actionRef.current;
       if (actionId === undefined) return;
       setPending((prev) => ({ ...prev, [actionId]: id }));
       setError(null);
@@ -54,7 +60,7 @@ export function useTurnActions(focus: Focus) {
         if (!ok) setPending((prev) => withoutKey(prev, actionId));
       });
     },
-    [actionId],
+    [],
   );
 
   // True when the client took the ban or pick.

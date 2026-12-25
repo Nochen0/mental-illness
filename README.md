@@ -25,12 +25,12 @@ Lobby and queue support is wider than champ select support.
 | **420** Ranked Solo/Duo | yes | yes |
 | **440** Ranked Flex | yes | yes |
 | **400** Normal Draft | yes | yes |
-| **3110** Custom Draft | joined from the client; starting a custom game is left to the client | yes |
+| **3110** Custom Draft | joined from the client; the leader can start the game from the phone | yes |
 | **450** ARAM, **2400** ARAM Mayhem, **1750** Arena | yes | no |
 | Any other non-custom lobby (Normal Blind, Swiftplay, ...) | can't be created from the phone, but if you're in one you can queue and accept | no |
 
 - **Creating a lobby** (or changing its mode, as the party leader) is offered for the modes in `CREATABLE_QUEUES` (`packages/protocol/src/messages.ts`): Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem and Arena. The menu only shows the ones the client reports as available right now.
-- **Starting the queue** works in any non-custom lobby, for the party leader. Any member can cancel. Roles can be set in lobbies that have positions, and every party member's roles are shown. The phone won't start the queue until everyone has picked roles and no two members have the same pair, in either order.
+- **Starting the queue** works in any lobby, for the party leader (in a custom lobby it starts the game). Any member can cancel. Roles can be set in lobbies that have positions, and every party member's roles are shown. The phone won't start the queue until everyone has picked roles and no two members have the same pair, in either order. Custom lobbies take one role per player, and players may share it.
 - **Champ select** is only driven for the draft queues (400, 420, 440, 3110). In any other mode, for example ARAM, you can queue and accept from the phone, but once champ select starts the phone says the mode isn't supported and you pick on the PC. The agent never acts on an unsupported champ select.
 
 ## Repo layout

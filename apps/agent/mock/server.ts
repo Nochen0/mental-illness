@@ -529,6 +529,12 @@ export class MockLcu {
       this.startSearch();
       return empty();
     }
+    // response and errors are assumed
+    if (key === "POST /lol-lobby/v1/lobby/custom/start-champ-select") {
+      if (!this.lobby?.gameConfig.isCustom || !this.lobby.localMember.isLeader) return fail(400, "Not a custom game lobby");
+      this.startSearch();
+      return json({ success: true, failedPlayers: [] });
+    }
     if (key === `PUT ${LOBBY_URI}/members/localMember/position-preferences`) {
       const { firstPreference, secondPreference } = (body ?? {}) as Obj;
       if (!this.lobby || typeof firstPreference !== "string" || typeof secondPreference !== "string") return fail(400, "Bad preferences"); // assumed

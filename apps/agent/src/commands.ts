@@ -136,9 +136,8 @@ export class CommandHandler {
         // like accept: the cached lobby may be a second old, so ask the client again before pressing play
         const lobby = translateLobby(await api.getLobby());
         if (!lobby) return fail("notInLobby");
-        // a custom game is started through other endpoints, which this agent does not use
-        if (lobby.isCustom) return fail("unsupportedMode");
         if (!lobby.isLeader || !lobby.canStart) return fail("cannotStartQueue");
+        if (lobby.isCustom) return this.startCustomGame(api);
         await api.startSearch();
         return { ok: true };
       }
@@ -149,6 +148,7 @@ export class CommandHandler {
         if (!lobby.positions) return fail("unsupportedMode");
         const { first, second } = command;
         // fill is only ever the first choice and takes no second; the same lane cannot be both
+        if (lobby.isCustom && second !== null) return fail("invalid");
         if (second === "fill" || (first === "fill" && second !== null) || (first !== null && first === second)) return fail("invalid");
         await api.setPositions(first, second);
         return { ok: true };
@@ -229,6 +229,21 @@ export class CommandHandler {
         if (command.pageId === undefined) await api.createRunePage(command.page);
         else await api.updateRunePage(command.pageId, command.page);
         return { ok: true };
+    }
+  }
+
+  // The recording shows custom lobbies going through matchmaking to champ select, but not which call started them,
+  // so the normal search is tried when the custom start is refused.
+  private async startCustomGame(api: LcuApi): Promise<CommandResult> {
+    try {
+      const body = (await api.startCustomChampSelect()) as { success?: unknown } | null;
+      this.logger.info("custom start", { response: shapeOf(body) });
+      return body?.success === false ? fail("cannotStartQueue") : { ok: true };
+    } catch (err) {
+      if (!(err instanceof LcuHttpError)) throw err;
+      this.logger.info("custom start refused, trying matchmaking search", { status: err.status, body: JSON.stringify(err.body)?.slice(0, 300) });
+      await api.startSearch();
+      return { ok: true };
     }
   }
 

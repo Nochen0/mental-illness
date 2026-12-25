@@ -4,11 +4,12 @@ import { colors, radius } from "../theme/tokens";
 import { AppText } from "./AppText";
 import { RoleGlyph } from "./RoleGlyph";
 
-type Props = { member: LobbyMember; name: string; clashing: boolean };
+type Props = { member: LobbyMember; name: string; clashing: boolean; single: boolean };
 
 const SLOTS = [0, 1] as const;
+const SINGLE_SLOT = [0] as const;
 
-export function LobbyMemberRow({ member, name, clashing }: Props) {
+export function LobbyMemberRow({ member, name, clashing, single }: Props) {
   const { positions } = member;
   return (
     <View style={[styles.root, clashing && styles.clashing]}>
@@ -18,7 +19,7 @@ export function LobbyMemberRow({ member, name, clashing }: Props) {
       </AppText>
       {member.isLeader ? <AppText variant="mono">leader</AppText> : null}
       {positions
-        ? SLOTS.map((slot) => (
+        ? (single ? SINGLE_SLOT : SLOTS).map((slot) => (
             <View key={slot} style={styles.role}>
               {/* fill has no second role: blank, not the "not picked" dash */}
               {slot === 1 && positions[0] === "fill" ? null : <RoleGlyph role={positions[slot]} size={20} color={colors.text} />}

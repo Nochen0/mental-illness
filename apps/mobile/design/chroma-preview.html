@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: chroma preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 920px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 14px; max-width: 660px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+  .keys span { width: 90px; color: #8b97a6; font-size: 12px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #fff; }
+  .phone { position: relative; width: 390px; max-width: 100%; height: 780px; margin: 16px auto 0; border-radius: 30px; overflow: hidden; background: #09090a; color: #f4f4f5; border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .top { padding: 40px 16px 6px; font-weight: 800; font-size: 18px; }
+  .top small { display: block; font: 700 10.5px "JetBrains Mono", monospace; letter-spacing: 1.5px; color: #e5383b; }
+  .teams { margin: 6px 14px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .teams b { height: 68px; border-radius: 8px; background: #1b1b1e; border: 1px solid #2a2a2e; }
+  .loadout { flex: 1; min-height: 0; overflow: hidden; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .loadout > * { flex: none; }
+  .hero { position: relative; height: 230px; border-radius: 8px; border: 1px solid #2a2a2e; overflow: hidden; background: #131315 center top / cover; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(9,9,10,0) 35%, rgba(9,9,10,.95)); pointer-events: none; }
+  .cap { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 14px; }
+  .nm { font-weight: 800; font-size: 28px; letter-spacing: -.4px; line-height: 1.1; text-shadow: 0 0 8px #000b; }
+  .sub { font-weight: 500; font-size: 13px; text-shadow: 0 0 8px #000; }
+  .mono { font: 700 10px "JetBrains Mono", monospace; letter-spacing: 1.2px; color: #8d8d96; }
+  .btn { border: 1px solid #55555c; background: #000b; color: #fff; border-radius: 17px; height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 12px Montserrat, system-ui, sans-serif; }
+  /* the chosen chroma, ringed in a colour wheel to say there are others */
+  .wheel { flex: none; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: conic-gradient(#d33528, #dfc117, #2da130, #2756ce, #9c68d7, #d33528); }
+  .wheel b { display: block; height: 100%; border-radius: 50%; border: 1px solid #09090a; }
+  .pick { max-width: 60%; height: 30px; gap: 6px; padding: 0 10px 0 4px; font-size: 11px; }
+  .pick span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pick em { font-style: normal; color: #8d8d96; transition: transform .2s; }
+  .pick[aria-expanded="true"] em { transform: rotate(180deg); }
+  .open { position: absolute; z-index: 4; top: 10px; right: 10px; }
+  .stub { height: 66px; background: #131315; border: 1px solid #2a2a2e; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; }
+  .deck { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .card { flex: none; width: 46px; height: 70px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: #1b1b1e center / cover; cursor: pointer; }
+  .card.on { border-color: #e5383b; }
+
+  .catch { position: absolute; inset: 0; z-index: 3; }
+  .popup { position: absolute; z-index: 4; left: 14px; right: 14px; background: #131315; border: 1px solid #55555c; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 40px #000e; }
+  .popup::before { content: ""; position: absolute; top: -7px; right: 38px; width: 12px; height: 12px; background: #131315; border: 1px solid #55555c; border-width: 1px 0 0 1px; transform: rotate(45deg); }
+  .close { position: absolute; z-index: 2; top: 16px; right: 16px; width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 16px; }
+
+  /* the stage: Rift backdrop, then the transparent model on top */
+  .stage { position: relative; height: 250px; border-radius: 8px; overflow: hidden; background: #0d1a22; }
+  .bg { position: absolute; inset: 0; background-size: cover; }
+  /* a soft shadow where the model stands, so it doesn't float on the art */
+  .stage::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 3%; height: 9%; border-radius: 50%; background: radial-gradient(#000a, transparent 70%); }
+  .model { position: absolute; z-index: 1; left: 0; bottom: 4%; width: 100%; height: 92%; object-fit: contain; object-position: bottom; transition: opacity .25s, transform .25s; animation: in .25s; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+
+  .stage.loading .model, .stage.failed .model { opacity: 0; transform: translateY(8px); animation: none; }
+  .retry { display: none; position: absolute; z-index: 2; left: 50%; top: 45%; transform: translateX(-50%); white-space: nowrap; }
+  .stage.failed .retry { display: flex; }
+
+  .title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .title b { font-size: 16px; font-weight: 800; }
+  .dots { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 5px; }
+  .dot { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; position: relative; background: none; }
+  .dot i { position: absolute; inset: 2px; border-radius: 50%; border: 1px solid #55555c; }
+  .dot.viewed { box-shadow: 0 0 0 2px #f4f4f5; }
+  .dot.chosen { box-shadow: 0 0 0 2px #e5383b; }
+  /* only a slow load gets a spinner: it stays hidden for the first 1.5s, and the swatch stays tappable */
+  .dot.loading::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid transparent; border-top-color: #f4f4f5; opacity: 0; animation: spin .8s linear infinite, late 0s linear var(--wait) forwards; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes late { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .dot.loading::before, .model { animation: none; } .model { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Chroma preview: Summoner's Rift backdrop and loading</h1>
+  <p class="lead">The button on the splash shows the chroma you have chosen. Press it to see the others. Every chroma you own of the skin starts loading at once. A swatch can be tapped while its model loads, and gets a spinner only after 1.5s. Press "Slow network" and "Forget loaded" to watch it again. Only chromas you own are listed. A skin with none, like Arcade Ahri here, has no such button. Ownership here is made up.</p>
+  <div class="keys" id="bgKeys"><span>Backdrop</span></div>
+  <div class="keys" id="skinKeys"><span>Skin</span></div>
+  <div class="keys" id="netKeys"><span>Network</span></div>
+  <div class="phone" id="phone"></div>
+</div>
+<script>
+  const DD = "https://ddragon.leagueoflegends.com/cdn/img/champion";
+  const GD = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default";
+  const RIFT = `${GD}/content/src/leagueclient/gamemodeassets/classic_sru/img`;
+  const BACKDROPS = {
+    valley: { label: "Rift valley", url: `${RIFT}/parties-background.jpg`, position: "center 70%" },
+    map: { label: "Rift from above", url: `${RIFT}/champ-select-planning-intro.jpg`, position: "center" },
+    ground: { label: "Rift ground", url: `${RIFT}/champ-select-flyout-background.jpg`, position: "center" },
+  };
+  const model = (n) => `${GD}/assets/characters/ahri/skins/skin${String(n).padStart(2, "0")}/chromapreview.chromaassetmigration.png`;
+  const c = (num, name, a, b, owned = false) => ({ num, name, a, b: b || a, owned });
+  const SKINS = [
+    { num: 27, name: "Spirit Blossom Ahri", chromas: [c(29, "Aquamarine", "#6ABBEE", null, true), c(30, "Pearl", "#ECF9F8", null, true), c(31, "Rose Quartz", "#E58BA5"), c(32, "Obsidian", "#27211C"), c(33, "Night Blossom", "#0C0C0F", "#B2D1E4"), c(62, "Ahri-versary", "#2E38C4", "#C8003F")] },
+    { num: 28, name: "K/DA ALL OUT Ahri", chromas: [c(34, "Ruby", "#D33528", null, true), c(35, "Rose Quartz", "#E58BA5"), c(36, "Tanzanite", "#54209B"), c(37, "Emerald", "#2DA130", null, true), c(38, "Aquamarine", "#6ABBEE"), c(39, "Pearl", "#ECF9F8"), c(40, "Sapphire", "#2756CE"), c(41, "BADDEST", "#0C0C0F", "#272A3F"), c(63, "Ahri-versary", "#2E38C4", "#C8003F")] },
+    { num: 7, name: "Arcade Ahri", chromas: [c(58, "Ahri-versary", "#2E38C4", "#C8003F")] },
+  ];
+  let skin = 0, backdrop = "ground", slow = false, open = false, view = 0, chosen = 0;
+  const cache = new Map(); // model number -> "loading" | "ready" | "failed"
+  const phone = document.getElementById("phone");
+  const SPINNER_AFTER = 1500;
+  const started = new Map(); // model number -> when its load began, so a redraw doesn't restart the wait
+
+  const all = () => [{ num: SKINS[skin].num, name: "Default", a: "#55555c", b: "#55555c", owned: true }, ...SKINS[skin].chromas.filter((x) => x.owned)];
+  const splash = () => `${DD}/splash/Ahri_${SKINS[skin].num}.jpg`;
+  const state = (x) => (cache.get(x.num) === "ready" ? "" : cache.get(x.num) || "loading");
+
+  // all of the skin's models at once, so later taps are instant
+  function load() {
+    all().forEach((x, i) => {
+      if (cache.get(x.num) === "ready" || cache.get(x.num) === "loading") return;
+      cache.set(x.num, "loading");
+      started.set(x.num, performance.now());
+      const image = new Image();
+      const done = (result) => setTimeout(() => { cache.set(x.num, result); paint(); }, slow ? 1100 + i * 900 : 0);
+      image.onload = () => done("ready");
+      image.onerror = () => done("failed");
+      image.src = model(x.num);
+    });
+  }
+
+  // updates the open popup in place, so the fade isn't restarted
+  function paint() {
+    const stage = phone.querySelector(".stage");
+    if (!stage) return;
+    const now = state(all()[view]);
+    stage.classList.toggle("loading", now === "loading");
+    stage.classList.toggle("failed", now === "failed");
+    phone.querySelectorAll(".dot").forEach((dot, i) => dot.classList.toggle("loading", state(all()[i]) === "loading"));
+  }
+
+  const popup = () => {
+    const x = all()[view], bg = BACKDROPS[backdrop];
+    return `<div class="catch" data-close></div><div class="popup" role="dialog" aria-label="Chromas">
+      <div class="stage ${state(x)}">
+        <div class="bg" style="background-image:url(${bg.url});background-position:${bg.position}"></div>
+        <button class="btn retry" data-retry>Couldn't load. Retry</button>
+        <img class="model" src="${model(x.num)}" alt="${SKINS[skin].name}, ${x.name}">
+      </div>
+      <button class="btn close" data-close aria-label="Close">×</button>
+      <div class="title"><b>${x.name}</b><span class="mono">${view === chosen ? "CHOSEN" : ""}</span></div>
+      <div class="dots">${all().map((d, i) => `<button class="dot ${state(d) === "loading" ? "loading" : ""} ${i === view ? "viewed" : ""} ${i === chosen ? "chosen" : ""}" data-i="${i}" aria-label="${d.name}" style="--wait:${SPINNER_AFTER - (performance.now() - (started.get(d.num) || 0))}ms"><i style="background:linear-gradient(90deg, ${d.a} 50%, ${d.b} 50%)"></i></button>`).join("")}</div>
+    </div>`;
+  };
+
+  const pick = () => {
+    const x = all()[chosen];
+    return `<button class="btn open pick" data-toggle aria-expanded="${open}" aria-label="Chroma: ${x.name}. Change"><i class="wheel"><b style="background:linear-gradient(90deg, ${x.a} 50%, ${x.b} 50%)"></b></i><span>${x.name}</span><em>▾</em></button>`;
+  };
+
+  function render() {
+    const scroll = phone.querySelector(".dots")?.scrollLeft || 0;
+    phone.innerHTML = `<div class="top"><small>PICK PHASE</small>Waiting for others</div><div class="teams"><b></b><b></b><b></b><b></b><b></b></div><div class="loadout">
+      <div class="hero" style="background-image:url(${splash()})">${all().length > 1 ? pick() : ""}<div class="cap"><div class="nm">Ahri</div><div class="sub">${SKINS[skin].name}</div></div></div>
+      <div class="deck">${SKINS.map((s, i) => `<button class="card ${i === skin ? "on" : ""}" data-skin="${i}" aria-label="${s.name}" style="background-image:url(${DD}/loading/Ahri_${s.num}.jpg)"></button>`).join("")}</div>
+      <div class="stub mono">SUMMONER SPELLS</div><div class="stub mono" style="height:220px">RUNES</div></div>${open ? popup() : ""}`;
+    if (!open) return;
+    const hero = phone.querySelector(".hero");
+    phone.querySelector(".popup").style.top = `${hero.offsetTop + hero.offsetHeight + 10}px`;
+    phone.querySelector(".dots").scrollLeft = scroll;
+  }
+
+  function keys(id, entries, current, set) {
+    const box = document.getElementById(id);
+    entries.forEach(([value, label]) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.className = value === current ? "on" : "";
+      b.onclick = () => {
+        set(value);
+        if (value !== "forget") box.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+        render();
+      };
+      box.append(b);
+    });
+  }
+  const setSkin = (i) => { skin = i; view = chosen = 0; open = open && all().length > 1; if (open) load(); };
+  keys("bgKeys", Object.entries(BACKDROPS).map(([k, v]) => [k, v.label]), backdrop, (v) => (backdrop = v));
+  keys("skinKeys", SKINS.map((s, i) => [i, s.name]), skin, setSkin);
+  keys("netKeys", [[false, "Normal"], [true, "Slow network"], ["forget", "Forget loaded"]], slow, (v) => {
+    if (v !== "forget") return (slow = v);
+    cache.clear();
+    open = false;
+  });
+
+  phone.addEventListener("click", (e) => {
+    const b = e.target.closest("button, [data-close]");
+    if (!b) return;
+    if (b.dataset.i) {
+      view = chosen = Number(b.dataset.i);
+    } else if (b.dataset.skin) {
+      setSkin(Number(b.dataset.skin));
+      document.querySelectorAll("#skinKeys button").forEach((x, i) => x.classList.toggle("on", i === skin));
+    } else if ("toggle" in b.dataset) {
+      open = !open;
+      view = chosen;
+      if (open) load();
+    } else if ("retry" in b.dataset) load();
+    else if ("close" in b.dataset) open = false;
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

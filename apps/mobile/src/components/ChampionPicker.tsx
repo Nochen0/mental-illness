@@ -29,7 +29,10 @@ type Props = {
   allowNoBan: boolean;
 };
 
-type Entry = { id: number; name: string; iconUrl: string | number | null; mark: string | null; banned: boolean };
+type Entry = { id: number; name: string; iconUrl: string | number | null; mark: string | null; banned: boolean; offered: boolean };
+
+const NO_BAN: Entry = { id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false, offered: true };
+const FIRST_TILES = 35;
 
 // Owns the search text, so typing only rerenders this component and not the header or the teams.
 export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, banned, resetKey, allowNoBan }: Props) {
@@ -62,22 +65,31 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
 
   // Sorted once per data change, never on a filter change.
   const sorted = useMemo<Entry[]>(() => {
-    // Tiles are keyed by champion id, so when the ban list and the pick list swap, the champions they share stay mounted and only
-    // the ones that differ come or go.
-    const shown = ids ? [...new Set([...ids, ...banned])] : [];
-    const known = shown.map((id): Entry => {
+    // Every champion gets a tile, listed or not, so a swap between the ban and pick lists mounts nothing.
+    const offered = new Set(ids ? [...ids, ...banned] : []);
+    const all = ids ? new Set([...offered, ...Object.keys(data?.champions ?? {}).map(Number)]) : offered;
+    const known = [...all].map((id): Entry => {
       const champion = data?.champions[id];
-      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id) };
+      return { id, name: champion?.name ?? `Champion #${id}`, iconUrl: data && champion ? championIconUrl(data.version, champion) : null, mark: marks?.get(id) ?? null, banned: banned.has(id), offered: offered.has(id) };
     });
     return known.sort((a, b) => Number(!a.iconUrl) - Number(!b.iconUrl) || a.name.localeCompare(b.name));
   }, [ids, data, marks, banned]);
 
-  // Only the tiles that enter or leave the filter mount or unmount; the ones in both groups are untouched.
-  const entries = useMemo<Entry[]>(() => {
-    const q = query.trim().toLowerCase();
-    const matching = sorted.filter((e) => (!q || e.name.toLowerCase().includes(q)) && (!shownRole || roles?.[e.id]?.includes(shownRole)));
-    return allowNoBan && !q && !shownRole ? [{ id: NO_BAN_ID, name: "No ban", iconUrl: NO_BAN_ICON, mark: null, banned: false }, ...matching] : matching;
-  }, [sorted, query, shownRole, roles, allowNoBan]);
+  const entries = useMemo<Entry[]>(() => (allowNoBan ? [NO_BAN, ...sorted] : sorted), [sorted, allowNoBan]);
+
+  // The first screenful mounts a frame ahead of the rest. State, not useDeferredValue: the ids arrive after the first render.
+  const [full, setFull] = useState(false);
+  const loaded = sorted.length > 0;
+  useEffect(() => {
+    if (!loaded) return;
+    const frame = requestAnimationFrame(() => setFull(true));
+    return () => cancelAnimationFrame(frame);
+  }, [loaded]);
+
+  const q = query.trim().toLowerCase();
+  const matches = (e: Entry) =>
+    e.id === NO_BAN_ID ? !q && !shownRole : e.offered && (!q || e.name.toLowerCase().includes(q)) && (!shownRole || roles?.[e.id]?.includes(shownRole) === true);
+  let found = 0;
 
   return (
     <View style={styles.root}>
@@ -93,10 +105,16 @@ export function ChampionPicker({ ids, selectedId, onSelect, marks, blockMarked, 
           champion (the "No ban" tile, or the few that differ between the ban and pick lists) shifts every row and remounts all
           the tiles. Here every tile is keyed by its own id, so only the ones that really change come or go. */}
       <ScrollView style={styles.grid} contentContainerStyle={styles.gridContent} keyboardShouldPersistTaps="handled">
-        {entries.map((e) => (
-          <ChampionTile key={e.id} id={e.id} name={e.name} iconUrl={e.iconUrl} selected={e.id === selectedId} mark={e.mark} banned={e.banned} blocked={blockMarked && e.mark !== null} onSelect={select} />
-        ))}
-        {entries.length === 0 ? <AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText> : null}
+        {(full ? entries : entries.slice(0, FIRST_TILES)).map((e) => {
+          const shown = matches(e);
+          if (shown) found += 1;
+          return (
+            <View key={e.id} collapsable={false} style={[styles.cell, !shown && styles.hidden]} pointerEvents={shown ? "auto" : "none"} importantForAccessibility={shown ? "auto" : "no-hide-descendants"}>
+              <ChampionTile id={e.id} name={e.name} iconUrl={e.iconUrl} selected={e.id === selectedId} mark={e.mark} banned={e.banned} blocked={blockMarked && e.mark !== null} onSelect={select} />
+            </View>
+          );
+        })}
+        {found === 0 ?<AppText variant="dim" style={styles.empty}>{ids === null ? "Loading champions…" : "No champion matches."}</AppText> : null}
       </ScrollView>
       <BottomFade />
     </View>
@@ -109,5 +127,9 @@ const styles = StyleSheet.create({
   searchIcon: { position: "absolute", left: 12, zIndex: 1 },
   grid: { flex: 1, marginTop: 2 },
   gridContent: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 10.5, paddingTop: 12, paddingBottom: 8, rowGap: 8 },
+  // a fixed fifth of the row, so a short last row does not stretch its tiles
+  cell: { width: "20%", paddingHorizontal: 3.5 },
+  // not display: "none", which drops the native views and rebuilds them on return
+  hidden: { position: "absolute", left: 0, top: 0, opacity: 0 },
   empty: { width: "100%", textAlign: "center", padding: 20 },
 });

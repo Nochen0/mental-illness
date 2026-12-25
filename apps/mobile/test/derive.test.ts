@@ -195,7 +195,7 @@ describe("lobby text", () => {
     expect(startBlocker(lobby)).toBeNull();
     expect(startBlocker({ ...lobby, isLeader: false })).toContain("leader");
     expect(startBlocker({ ...lobby, canStart: false })).toContain("can't start");
-    expect(startBlocker({ ...lobby, isCustom: true })).toContain("custom");
+    expect(startBlocker({ ...lobby, isCustom: true })).toBeNull();
   });
 });
 
@@ -248,6 +248,15 @@ describe("roleIssues", () => {
     expect(party([null, null]).messages).toEqual(["You still need to pick roles."]);
     expect(party(["top", "middle"], ["top", null]).messages).toEqual(["Friend 1 still needs to pick roles."]);
     expect(party(["top", null], [null, null], [null, null]).messages).toEqual(["You, Friend 1 and Friend 2 still need to pick roles."]);
+  });
+  test("a custom lobby needs one role each, and two players may share it", () => {
+    const custom = (...pairs: Pair[]) =>
+      roleIssues({
+        isCustom: true,
+        members: pairs.map((positions, i) => ({ name: `Friend ${i}`, isLeader: false, ready: true, isLocal: false, positions })),
+      } as Parameters<typeof roleIssues>[0]);
+    expect(custom(["top", null], ["top", null]).messages).toEqual([]);
+    expect(custom([null, null]).messages).toEqual(["Friend 0 still needs to pick a role."]);
   });
   test("modes without positions have no rules", () => {
     expect(party(null, null).messages).toEqual([]);

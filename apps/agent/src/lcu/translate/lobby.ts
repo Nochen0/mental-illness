@@ -34,7 +34,8 @@ function translatePosition(raw: string | null | undefined): string | null {
 
 type Member = z.infer<typeof RawMember>;
 
-const translatePositions = (m: Member): [string | null, string | null] => [translatePosition(m.firstPositionPreference), translatePosition(m.secondPositionPreference)];
+// a custom lobby takes one role per player; the client can still carry a second one over from a queue lobby
+const translatePositions = (m: Member, isCustom: boolean): [string | null, string | null] => [translatePosition(m.firstPositionPreference), isCustom ? null : translatePosition(m.secondPositionPreference)];
 
 // A lobby the player is in; null when the client has none (it answers 404 outside of one).
 export function translateLobby(raw: unknown): Lobby | null {
@@ -45,7 +46,7 @@ export function translateLobby(raw: unknown): Lobby | null {
   const isLocal = (puuid: string) => puuid !== "" && puuid === localMember.puuid;
   const people: LobbyMember[] = members
     .filter((m) => !m.isSpectator)
-    .map((m) => ({ name: m.summonerName?.trim() || null, isLeader: m.isLeader, ready: m.ready, isLocal: isLocal(m.puuid), positions: config.showPositionSelector ? translatePositions(m) : null }));
+    .map((m) => ({ name: m.summonerName?.trim() || null, isLeader: m.isLeader, ready: m.ready, isLocal: isLocal(m.puuid), positions: config.showPositionSelector ? translatePositions(m, config.isCustom) : null }));
   return {
     queueId,
     gameMode: config.gameMode,
@@ -56,6 +57,6 @@ export function translateLobby(raw: unknown): Lobby | null {
     maxMembers: config.maxLobbySize,
     isLeader: localMember.isLeader,
     canStart: canStartActivity,
-    positions: config.showPositionSelector ? translatePositions(localMember) : null,
+    positions: config.showPositionSelector ? translatePositions(localMember, config.isCustom) : null,
   };
 }

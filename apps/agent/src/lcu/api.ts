@@ -46,6 +46,8 @@ export class LcuApi {
   // also what the client does to change the mode of the lobby you are in
   createLobby = (queueId: number) => this.write("POST", LOBBY, { queueId });
   startSearch = () => this.write("POST", `${LOBBY}/matchmaking/search`);
+  // custom games have their own start call; never recorded, only listed in the client's API help
+  startCustomChampSelect = () => this.write("POST", "/lol-lobby/v1/lobby/custom/start-champ-select");
   // the client's own words for no preference is UNSELECTED
   setPositions = (first: string | null, second: string | null) =>
     this.write("PUT", `${LOBBY}/members/localMember/position-preferences`, {

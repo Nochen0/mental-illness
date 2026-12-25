@@ -11,7 +11,7 @@ type Props = { id: number; name: string; iconUrl: string | number | null; select
 // Memoized: a tap changes one tile, so the other visible tiles skip rendering. `onSelect` must be stable.
 export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, selected, mark, blocked, banned, onSelect }: Props) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={blocked || banned} onPress={() => onSelect(id)} style={[styles.cell, blocked && styles.blocked]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={blocked || banned} onPress={() => onSelect(id)} style={blocked && styles.blocked}>
       <View style={styles.icon}>
         {iconUrl ? <Image source={typeof iconUrl === "number" ? iconUrl : { uri: iconUrl }} style={styles.image} contentFit="cover" transition={150} cachePolicy="memory-disk" /> : <Text style={styles.placeholder}>?</Text>}
         {selected ? <TileRing /> : null}
@@ -37,8 +37,6 @@ export const ChampionTile = memo(function ChampionTile({ id, name, iconUrl, sele
 });
 
 const styles = StyleSheet.create({
-  // a fixed fifth of the row, so a short last row does not stretch its tiles
-  cell: { width: "20%", paddingHorizontal: 3.5 },
   grey: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#000", mixBlendMode: "saturation" },
   dim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.4)" },
   cross: { position: "absolute", width: 90, height: 2, backgroundColor: colors.bad, transform: [{ rotate: "-45deg" }] },
