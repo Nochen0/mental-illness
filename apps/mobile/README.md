@@ -23,23 +23,43 @@ bun run start               # later runs: Metro for the installed dev client
 - **Champion data** comes from Data Dragon at runtime (`src/champions`). Launch renders from a disk cache and never waits on the network; a background refresh swaps newer data in. An unknown champion id gets a placeholder and one throttled refresh. Rune trees are cached the same way, and every champion, rune, shard, summoner spell, role and client icon is saved on the phone (`src/storage/iconStore.ts`), so they show offline. Nothing from Riot is committed.
 - **Role icons** are the client's own position icons, fetched at runtime from CommunityDragon and then saved like the rest.
 - **Zustand** holds the splash behind the top of the screen (set by champ select, drawn by the app shell) and this phone's own settings (`src/settings/localPrefs.ts`, saved to `local-prefs.json`).
-- **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on, match-found notifications and match-start notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [root README](../../README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
+- **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on, match-found notifications and match-start notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [root README](../agent/README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
 - **Match-found alerts in the background.** Android freezes a backgrounded app after about a minute, so while the phone is in a lobby, queue, ready check or champ select with alerts on, a foreground service (`modules/keep-alive`, shown as "Connected to your PC") keeps it running. It can only start while the app is open: a lobby made on the PC while the app is already in the background isn't covered. A connection lost in the background isn't retried until the app is opened.
+- **Custom games.** The party leader can start the game from the phone. Each player takes one role, and players may share it.
 - **Lobby and queue.** From idle you can create a lobby for the modes the agent offers (Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem, Arena). In a lobby with positions you pick two roles; the leader starts the queue, anyone can cancel it, and the ready check can be accepted or declined (hold to decline).
-- **Champ select is draft only** (Normal Draft, Ranked Solo/Duo, Ranked Flex, Custom Draft). In any other mode, such as ARAM, queueing and accepting work from the phone, but champ select shows a "not supported" message and you pick on the PC. See the scope table in the [root README](../../README.md#scope-lobbies-vs-champ-select).
+- **Champ select is draft only** (Normal Draft, Ranked Solo/Duo, Ranked Flex, Custom Draft). In any other mode, such as ARAM, queueing and accepting work from the phone, but champ select shows a "not supported" message and you pick on the PC. See the scope table in the [root README](../../README.md#supported-modes).
 - **Planning is its own phase** ("Declare intent"): tapping a champion hovers your pick. Once the ban phase starts, tapping is a ban hover instead. In the ban grid, champions a teammate is hovering carry that teammate's role icon, and are dimmed and not tappable when the queue forbids banning them.
 - **Draft bans are simultaneous**, so the top splash only ever follows your own ban hover (greyed out). Picks are one at a time, so it follows whoever is picking.
 - **Themes:** one theme for now (black and red). Colours and sizes live in `src/theme/tokens.ts`.
 - **Swaps:** champion trades and pick-order swaps show as a banner you can accept or decline, and you can request one from a teammate's card.
 - **Summoner spells:** once your pick is locked the loadout panel shows your two spells; tapping a slot opens a menu above it. The nine Summoner's Rift spells are a fixed list in the app (only the icon URL uses the current game version). Choosing the spell in the other slot swaps them. Slots are labelled with the keys bound in the client when the agent can read them.
-- **Wards:** beside the spells, the equipped ward opens a menu of the wards you own. Changing it changes your account's loadout, so it stays after the game. Not yet tried against the real client.
+- **Wards:** beside the spells, the equipped ward opens a menu of the wards you own. Changing it changes your account's loadout, so it stays after the game.
 - **Runes:** one select lists the client's recommended pages for your champion and role, then your own pages.
   - Selecting **your own page** makes it current in the client. Edits to it stay on the phone until you save.
   - Selecting a **recommended page**, and every edit to it, is applied at once to a separate page called **`Mobile`** that the agent creates and reuses, so your own pages are never overwritten. The `Mobile` page itself is not listed.
   - If your pages are full and there is no `Mobile` page yet, the app asks you to delete one in the client.
 - **Skins:** once your pick is locked the splash card is also the skin picker. Swiping to a skin you own, or tapping its card in the deck below, chooses it; skins you don't own are greyed. Skins you own come first. If you own chromas of a skin, a button on the splash shows the one in use and opens a popup with each one's model on Summoner's Rift. Chromas you don't own are not listed. The models come from CommunityDragon. Teammates' cards still show default art.
 
-`design/preview.html` (with `runes-preview.html` and `spells-preview.html`) are the interactive design mocks the screens were built from. Open it in a browser (it loads art and fonts live).
+The HTML files in `design/` are the interactive design mocks the screens were built from. Open one in a browser (it loads art and fonts live).
+
+## Release build
+
+The launcher icons in `assets/` are rendered from `design/icon/*.svg`. `prebuild` copies them into the Android project.
+
+```
+cd apps/mobile
+bunx expo prebuild --platform android
+cd android && ./gradlew assembleRelease      # app/build/outputs/apk/release/app-release.apk
+```
+
+The generated project signs release builds with the public debug key, so re-sign the APK with your own key before sharing it:
+
+```
+"$ANDROID_HOME"/build-tools/<version>/apksigner sign --ks ~/keys/mental-illness.jks \
+  --out mental-illness-<version>.apk app/build/outputs/apk/release/app-release.apk
+```
+
+Raise `version` and `android.versionCode` in `app.json` for every release, or Android won't treat it as an update. Release builds are arm64 only.
 
 ## Notes
 

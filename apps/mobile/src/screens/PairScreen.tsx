@@ -5,6 +5,7 @@ import { session } from "../app/services";
 import { AppText } from "../components/AppText";
 import { Button } from "../components/Button";
 import { CancelAdding } from "../components/CancelAdding";
+import { DisclaimerButton } from "../components/DisclaimerButton";
 import { PasteCodeModal } from "../components/PasteCodeModal";
 import { ScanFrame } from "../components/ScanFrame";
 import { parsePairingInput } from "../connection/pairing";
@@ -31,6 +32,7 @@ export function PairScreen() {
 
   return (
     <View style={styles.root}>
+      <DisclaimerButton style={styles.info} />
       <AppText variant="title">
         Pair with your <AppText variant="title">PC</AppText>
       </AppText>
@@ -59,6 +61,7 @@ export function PairScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center", justifyContent: "center", padding: 26, gap: 14 },
+  info: { position: "absolute", top: 8, right: 14 },
   sub: { textAlign: "center", maxWidth: 290 },
   code: { color: colors.text, backgroundColor: colors.panel2 },
   noCamera: { width: 236, minHeight: 236, borderRadius: 8, borderWidth: 1, borderColor: colors.lineHi, backgroundColor: colors.panel, alignItems: "center", justifyContent: "center", padding: 18, gap: 12 },

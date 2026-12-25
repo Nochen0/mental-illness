@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { RIOT_DISCLAIMER } from "@mental-illness/protocol";
 import { PortInUseError, createAgent } from "./agent";
 import { bunRunner } from "./autostart";
 import { parseArgs, runCli } from "./cli";
@@ -56,6 +57,7 @@ try {
   process.exit(1);
 }
 
+console.log(`\n${RIOT_DISCLAIMER}\n`);
 console.log(`log file: ${logPath}`);
 if (dump) console.log(`debug dump (redacted, private): ${dump.path}`);
 console.log(`phone server on port ${agent.phonePort}, control API on 127.0.0.1:${agent.controlPort}`);
@@ -63,6 +65,7 @@ if (agent.firstRunPairing) {
   console.log(`\nScan to pair (valid until ${new Date(agent.firstRunPairing.expiresAt).toLocaleTimeString()}):\n`);
   console.log(agent.firstRunPairing.qrAscii);
   console.log(`address: ${agent.firstRunPairing.url}`);
+  console.log(`\nCan't scan? Paste this code into the app:\n${JSON.stringify(agent.firstRunPairing.payload)}`);
 }
 if (parsed.debug) {
   const recorder = recordGameApi(agent.store, logger);

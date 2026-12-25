@@ -4,6 +4,7 @@ import { useChampionData } from "../hooks/useChampionData";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { SettingsSheet } from "../settings/SettingsSheet";
 import { colors, fonts, radius } from "../theme/tokens";
+import { DisclaimerButton } from "./DisclaimerButton";
 import { GearIcon } from "./GearIcon";
 import { pcLabel, PcSheet } from "./PcSheet";
 
@@ -37,6 +38,7 @@ export function ConnectionBar() {
     <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={6} onPress={() => setSheet("settings")} style={styles.gear}>
       <GearIcon color={colors.dim} />
     </Pressable>
+    <DisclaimerButton />
     <PcSheet visible={sheet === "pcs"} onClose={() => setSheet(null)} />
     <SettingsSheet visible={sheet === "settings"} onClose={() => setSheet(null)} />
     </View>

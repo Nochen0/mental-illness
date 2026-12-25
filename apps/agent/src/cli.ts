@@ -1,3 +1,4 @@
+import type { PairingPayload } from "@mental-illness/protocol";
 import type { Settings } from "./config/settings";
 import { addArgs, deleteArgs, displayCommand, isCompiledExe, launchCommand, queryArgs, type CommandRunner } from "./autostart";
 import { AgentNotRunningError, controlClient } from "./controlClient";
@@ -56,7 +57,7 @@ export type CliEnv = {
   runCommand: CommandRunner;
 };
 
-type PairingReply = { expiresAt: number; url: string; candidates: string[]; qrAscii: string };
+type PairingReply = { expiresAt: number; url: string; candidates: string[]; qrAscii: string; payload: PairingPayload };
 type StatusReply = { lcu: string; phase: string; phonePort: number; addresses: string[]; pairing: { open: boolean; expiresAt: number | null }; deviceCount: number };
 
 // returns the process exit code
@@ -93,6 +94,7 @@ async function pair(env: CliEnv): Promise<number> {
   const others = info.candidates.filter((c) => c !== info.url);
   if (others.length > 0) env.out(`Other addresses this PC has: ${others.join(", ")}  (set publicUrl in config.json to use one)`);
   env.out(`Valid until ${new Date(info.expiresAt).toLocaleTimeString()}, works once.`);
+  env.out(`\nCan't scan? Paste this code into the app:\n${JSON.stringify(info.payload)}`);
   return 0;
 }
 

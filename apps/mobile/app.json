@@ -13,7 +13,7 @@
     "android": {
       "package": "dev.mentalillness.remote",
       "adaptiveIcon": {
-        "backgroundColor": "#0b0f14",
+        "backgroundColor": "#09090a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
