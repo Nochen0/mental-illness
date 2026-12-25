@@ -1,0 +1,28 @@
+name: desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["[0-9]*", "v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+        working-directory: apps/desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
