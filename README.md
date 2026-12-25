@@ -24,6 +24,18 @@ Android app  --your network-->  agent (Windows)  --localhost-->  League client
 
 Champ select works in draft modes only. See [supported modes](#supported-modes).
 
+### The desktop app
+
+- Runs the agent for you, with no terminal window
+- Starts with Windows in the system tray (on by default, can be switched off)
+- Keeps running when you close the window; **Quit** in the tray menu stops it
+- Shows whether League is connected and what you're doing (lobby, queue, champ select, in game)
+- Pairs phones with a QR code or a copyable pairing code
+- Lets you pick the pairing address if your PC has more than one
+- Lists paired phones and lets you remove them
+- Sets auto-accept: off, instant or delayed (experimental)
+- If the agent stops, restarts it or opens the log folder
+
 ## Install
 
 You need a Windows PC (Windows 10 1809 or newer) with League, and an arm64 Android phone (Android 7 or newer) on the same network. There is no iOS build.
@@ -82,10 +94,6 @@ git fetch --tags
 git checkout <version>
 bun install
 ```
-
-### Day to day
-
-The app starts with Windows and stays in the system tray. Closing the window keeps it running; **Quit** in the tray menu stops it. The window shows the League connection and your paired phones, and has the auto-accept and **Start with Windows** switches.
 
 ### If the phone can't connect
 
