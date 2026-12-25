@@ -238,6 +238,9 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby?.isCustom === true);
     expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: true });
     expect(h.mock.writes.filter((w) => w.method === "POST").map((w) => w.path)).toEqual(["/lol-lobby/v1/lobby/custom/start-champ-select"]);
+    // the mock is in Matchmaking now; the phone stays in the lobby until champ select
+    await Bun.sleep(100);
+    expect(phone.state.phase).toBe("Lobby");
   });
   test("a custom lobby takes one role per player", async () => {
     h = await startAgentHarness();

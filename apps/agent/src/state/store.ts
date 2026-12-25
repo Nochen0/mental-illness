@@ -24,6 +24,11 @@ export class AgentStore {
 
   update(patch: Partial<AgentState>): void {
     const next = { ...this.state, ...patch };
+    // a custom game goes from lobby to champ select; the client passes through these phases without showing them
+    if (next.lobby?.isCustom && (next.phase === "Matchmaking" || next.phase === "ReadyCheck")) {
+      next.phase = "Lobby";
+      next.readyCheck = null;
+    }
     // a ready check keeps the clock: if someone declines, the client goes back to searching with the same time in queue
     if (next.phase !== "Matchmaking" && next.phase !== "ReadyCheck") this.queuedAt = null;
     else if (next.phase === "Matchmaking" && this.queuedAt === null) this.queuedAt = Date.now();
