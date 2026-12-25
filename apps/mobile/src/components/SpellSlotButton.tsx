@@ -2,12 +2,12 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, fonts } from "../theme/tokens";
 
-type Props = { iconUrl: string | null; keyLabel: string | null; label: string; open: boolean; locked: boolean; onPress: () => void };
+type Props = { iconUrl: string | null; keyLabel: string | null; label: string; open: boolean; locked: boolean; fit?: "cover" | "contain"; onPress: () => void };
 
-export function SpellSlotButton({ iconUrl, keyLabel, label, open, locked, onPress }: Props) {
+export function SpellSlotButton({ iconUrl, keyLabel, label, open, locked, fit = "cover", onPress }: Props) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.slot, open && styles.open]}>
-      {iconUrl ? <Image source={{ uri: iconUrl }} style={styles.image} contentFit="cover" /> : null}
+      {iconUrl ? <Image source={{ uri: iconUrl }} style={styles.image} contentFit={fit} /> : null}
       {locked ? (
         <>
           <View style={styles.dim} />

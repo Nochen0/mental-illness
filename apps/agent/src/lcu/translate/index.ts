@@ -4,6 +4,7 @@ export { translateLobby } from "./lobby";
 export { translateChampSelect, translateSession } from "./champSelect";
 export { translateChampionIds, translateChampionPool, translateOwnedChampionIds } from "./champions";
 export { translateSkins } from "./skins";
+export { translateAccountLoadout, translateWards } from "./wards";
 export { translateSpellKeys } from "./spellKeys";
 export { translateRecommendedRunePages, translateRunePage, translateRunePages } from "./perks";
 export { translateQueueAvailability } from "./queues";

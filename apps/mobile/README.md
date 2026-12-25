@@ -32,6 +32,7 @@ bun run start               # later runs: Metro for the installed dev client
 - **Themes:** one theme for now (black and red). Colours and sizes live in `src/theme/tokens.ts`.
 - **Swaps:** champion trades and pick-order swaps show as a banner you can accept or decline, and you can request one from a teammate's card.
 - **Summoner spells:** once your pick is locked the loadout panel shows your two spells; tapping a slot opens a menu above it. The nine Summoner's Rift spells are a fixed list in the app (only the icon URL uses the current game version). Choosing the spell in the other slot swaps them. Slots are labelled with the keys bound in the client when the agent can read them.
+- **Wards:** beside the spells, the equipped ward opens a menu of the wards you own. Changing it changes your account's loadout, so it stays after the game. Not yet tried against the real client.
 - **Runes:** one select lists the client's recommended pages for your champion and role, then your own pages.
   - Selecting **your own page** makes it current in the client. Edits to it stay on the phone until you save.
   - Selecting a **recommended page**, and every edit to it, is applied at once to a separate page called **`Mobile`** that the agent creates and reuses, so your own pages are never overwritten. The `Mobile` page itself is not listed.

@@ -174,3 +174,10 @@ describe("recommended runes", () => {
     expect(translateRecommendedRunePages({})).toBeNull();
   });
 });
+
+describe("wards", () => {
+  test("the chosen ward is written to the account loadout", async () => {
+    await api().setWard("mock-loadout", 2);
+    expect(await api().getAccountLoadout()).toMatchObject([{ loadout: { WARD_SKIN_SLOT: { inventoryType: "WARD_SKIN", itemId: 2 } } }]);
+  });
+});

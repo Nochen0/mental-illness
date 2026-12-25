@@ -173,7 +173,20 @@ describe("phone drives a full ranked draft", () => {
     expect(await phone.command({ name: "setSkin", skinId: 111003 })).toMatchObject({ ok: false, error: "skinUnavailable" });
     expect((await phone.command({ name: "setSkin", skinId: 111002 })).ok).toBe(true);
     await phone.until(() => me()?.skinId === 111002);
+
+    const wards = await phone.command({ name: "listWards" });
+    expect(wards.data?.kind === "wards" && wards.data.wards.map((w) => w.id)).toEqual([0, 1, 2]);
+    expect(await phone.command({ name: "setWard", wardId: 3 })).toMatchObject({ ok: false, error: "wardUnavailable" });
+    expect((await phone.command({ name: "setWard", wardId: 2 })).ok).toBe(true);
+    expect((await phone.command({ name: "listWards" })).data).toMatchObject({ kind: "wards", selectedId: 2 });
     expect(phone.state).toEqual(h.agent.store.current);
+  });
+
+  test("wards are refused outside champ select", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "listWards" })).toMatchObject({ ok: false, error: "notInChampSelect" });
+    expect(await phone.command({ name: "setWard", wardId: 1 })).toMatchObject({ ok: false, error: "notInChampSelect" });
   });
 
   test("spell keys are read from the client's input settings", async () => {

@@ -6,6 +6,7 @@ import type { LcuApi } from "./lcu/api";
 import type { LcuConnection } from "./lcu/connection";
 import { LcuAuthError, LcuHttpError, LcuUnavailableError } from "./lcu/rest";
 import {
+  translateAccountLoadout,
   translateChampionIds,
   translateChampionPool,
   translateLobby,
@@ -16,6 +17,7 @@ import {
   translateRunePages,
   translateSkins,
   translateSpellKeys,
+  translateWards,
 } from "./lcu/translate";
 import type { Logger } from "./log";
 import type { AgentStore } from "./state/store";
@@ -208,6 +210,25 @@ export class CommandHandler {
         await api.setSkin(command.skinId);
         return { ok: true };
       }
+      case "listWards": {
+        const refused = this.draftRefusal();
+        if (refused) return fail(refused);
+        const wards = await this.readWards(api);
+        if (!wards) return fail("lcuError");
+        const loadout = await this.readLoadout(api);
+        return { ok: true, data: { kind: "wards", wards, selectedId: loadout?.wardId ?? null } };
+      }
+      case "setWard": {
+        const refused = this.draftRefusal();
+        if (refused) return fail(refused);
+        const wards = await this.readWards(api);
+        if (!wards) return fail("lcuError");
+        if (!wards.some((w) => w.id === command.wardId)) return fail("wardUnavailable");
+        const loadout = await this.readLoadout(api);
+        if (!loadout) return fail("lcuError");
+        await api.setWard(loadout.id, command.wardId);
+        return { ok: true };
+      }
       case "listChampions":
         return this.listChampions(api, command.kind);
       case "getSpellKeys":
@@ -245,6 +266,27 @@ export class CommandHandler {
       await api.startSearch();
       return { ok: true };
     }
+  }
+
+  private draftRefusal(): CommandErrorCode | null {
+    const cs = this.store.current.champSelect;
+    if (!cs) return "notInChampSelect";
+    return cs.supported ? null : "unsupportedMode";
+  }
+
+  // neither payload was recorded, so the shape is logged when it does not translate
+  private async readWards(api: LcuApi) {
+    const [catalog, inventory] = await Promise.all([api.getWardCatalog(), api.getWardInventory()]);
+    const wards = translateWards(catalog, inventory);
+    if (!wards?.length) this.logger.info("wards untranslated", { catalog: shapeOf(catalog), inventory: shapeOf(inventory) });
+    return wards;
+  }
+
+  private async readLoadout(api: LcuApi) {
+    const raw = await api.getAccountLoadout();
+    const loadout = translateAccountLoadout(raw);
+    if (!loadout || loadout.wardId === null) this.logger.info("account loadout", { shape: shapeOf(raw) });
+    return loadout;
   }
 
   // me, once I have a champion to choose a skin for

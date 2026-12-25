@@ -32,7 +32,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const outDir = opt("out") ?? join("probe-output", stamp);
 mkdirSync(outDir, { recursive: true });
 
-const RELEVANT = /^\/(lol-champ-select|lol-champ-select-legacy|lol-gameflow|lol-matchmaking|lol-perks|lol-lobby|lol-lobby-team-builder)\b/;
+const RELEVANT = /^\/(lol-champ-select|lol-champ-select-legacy|lol-gameflow|lol-matchmaking|lol-perks|lol-lobby|lol-lobby-team-builder|lol-loadouts|lol-inventory)\b/;
 const PII_KEYS = new Set([
   "puuid", "summonerId", "accountId", "gameName", "tagLine", "summonerName", "displayName",
   "internalName", "obfuscatedSummonerId", "obfuscatedPuuid", "playerName",
@@ -55,6 +55,9 @@ const CHAMP_SELECT_SNAPSHOT = [
   "/lol-champ-select/v1/pickable-champion-ids",
   "/lol-champ-select/v1/bannable-champion-ids",
   "/lol-champ-select/v1/disabled-champion-ids",
+  "/lol-loadouts/v4/loadouts/scope/account",
+  "/lol-inventory/v2/inventory/WARD_SKIN",
+  "/lol-game-data/assets/v1/ward-skins.json",
   "/lol-gameflow/v1/session",
 ];
 const LISTS_SNAPSHOT = [

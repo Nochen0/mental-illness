@@ -89,6 +89,10 @@ export const Command = z.discriminatedUnion("name", [
   // every skin of my locked champion
   z.object({ name: z.literal("listSkins") }),
   z.object({ name: z.literal("setSkin"), skinId: z.number().int().positive() }),
+  // the wards I own and the one equipped
+  z.object({ name: z.literal("listWards") }),
+  // id 0 is the default ward
+  z.object({ name: z.literal("setWard"), wardId: z.number().int().nonnegative() }),
   z.object({ name: z.literal("listChampions"), kind: z.enum(["owned", "pickable", "bannable"]) }),
   z.object({ name: z.literal("getSpellKeys") }),
   z.object({ name: z.literal("listRunePages") }),
@@ -132,6 +136,7 @@ export const CommandErrorCode = z.enum([
   "championUnavailable",
   "swapUnavailable",
   "skinUnavailable",
+  "wardUnavailable",
   "runePagesFull",
   "staleRev",
 ]);
@@ -169,11 +174,21 @@ export const Skin = z.object({
 });
 export type Skin = z.infer<typeof Skin>;
 
+export const Ward = z.object({
+  id: z.number().int().nonnegative(),
+  name: z.string(),
+  // the client's asset path for the art
+  imagePath: z.string(),
+});
+export type Ward = z.infer<typeof Ward>;
+
 export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queues"), queueIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
   // championId says whose list this is, since a champion trade can land while the request is in flight
   z.object({ kind: z.literal("skins"), championId: z.number().int(), skins: z.array(Skin) }),
+  // selectedId is null when the client did not say
+  z.object({ kind: z.literal("wards"), wards: z.array(Ward), selectedId: z.number().int().nullable() }),
   z.object({ kind: z.literal("runePages"), pages: z.array(RunePage) }),
   z.object({ kind: z.literal("recommendedRunes"), pages: z.array(RecommendedRunePage) }),
   // the keys bound to the two summoner spell slots, null where the client did not say

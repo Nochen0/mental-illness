@@ -15,6 +15,7 @@ Options: `--lockfile <path>`, `--out <dir>`, `--no-redact`, `--all-events`. If t
 1. Start the probe, open the client.
 2. Queue a real draft (or custom draft) and go through ready check, bans and picks.
 3. Change summoner spells and swap a rune page during champ select.
+   Change your ward too: the loadout write has not been recorded yet.
 4. Repeat for another mode if you can (blind pick, ARAM, ranked flex).
 5. Ctrl+C when the game loads.
 

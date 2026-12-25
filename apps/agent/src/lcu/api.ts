@@ -3,6 +3,7 @@ import { LcuHttp, LcuHttpError } from "./rest";
 
 const CS = "/lol-champ-select/v1";
 const PERKS = "/lol-perks/v1";
+const LOADOUTS = "/lol-loadouts/v4/loadouts";
 export const LOBBY = "/lol-lobby/v2/lobby";
 
 // the client's own path for a champion trade is champion-swaps
@@ -35,6 +36,9 @@ export class LcuApi {
   getOwnedChampions = () => this.read("/lol-champions/v1/owned-champions-minimal");
   // empty until my pick is locked
   getSkinCarousel = () => this.read(`${CS}/skin-carousel-skins`);
+  getWardCatalog = () => this.read("/lol-game-data/assets/v1/ward-skins.json");
+  getWardInventory = () => this.read("/lol-inventory/v2/inventory/WARD_SKIN");
+  getAccountLoadout = () => this.read(`${LOADOUTS}/scope/account`);
   getInputSettings = () => this.read("/lol-game-settings/v1/input-settings");
   getRunePages = () => this.read(`${PERKS}/pages`);
   getRecommendedRunePages = (championId: number, position: string, mapId: number) =>
@@ -86,6 +90,10 @@ export class LcuApi {
 
   // assumed: the recording shows selectedSkinId on my-selection but never a write to it
   setSkin = (skinId: number) => this.write("PATCH", `${CS}/session/my-selection`, { selectedSkinId: skinId });
+
+  // assumed: the body was never recorded from the real client
+  setWard = (loadoutId: string, wardId: number) =>
+    this.write("PATCH", `${LOADOUTS}/${encodeURIComponent(loadoutId)}`, { loadout: { WARD_SKIN_SLOT: { inventoryType: "WARD_SKIN", itemId: wardId } } });
 
   // the body is the bare page id
   selectRunePage = (pageId: number) => this.write("PUT", `${PERKS}/currentpage`, pageId);

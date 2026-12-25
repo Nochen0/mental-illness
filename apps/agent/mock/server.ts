@@ -12,6 +12,9 @@ export const READY_URI = "/lol-matchmaking/v1/ready-check";
 export const LOBBY_URI = "/lol-lobby/v2/lobby";
 
 const TLS_DIR = join(import.meta.dir, "tls");
+const WARD_ART = "/lol-game-data/assets/content/src/LeagueClient/WardSkinImages";
+const WARDS = ["Default Ward", "Bat-o-lantern Ward", "Haunting Ward", "Deadfall Ward"].map((name, id) => ({ id, name, wardImagePath: `${WARD_ART}/wardHero_${id}.png` }));
+const LOADOUT_ID = "mock-loadout";
 const POSITIONS = ["utility", "top", "bottom", "middle", "jungle"];
 const MAX_RUNE_PAGES = 3;
 
@@ -169,6 +172,7 @@ export class MockLcu {
   readonly localCell: number;
   private readonly queueId: number;
   private nextPageId = 2000;
+  private wardId = 0;
   private server: Server<undefined> | null = null;
   private readonly subscribers = new Set<ServerWebSocket<undefined>>();
   private readonly hiddenBans = new Map<number, number>();
@@ -559,6 +563,11 @@ export class MockLcu {
     // the payload shape is a guess: the real client's has not been recorded
     if (key === "GET /lol-game-settings/v1/input-settings") return json({ GameEvents: { evtCastAvatarSpell1: "[D]", evtCastAvatarSpell2: "[F]" } });
     if (key === "PATCH /lol-champ-select/v1/session/my-selection") return this.setSelection(body);
+    if (key === "GET /lol-game-data/assets/v1/ward-skins.json") return json(WARDS);
+    // ward 3 is left unowned; the inventory and loadout shapes are guesses
+    if (key === "GET /lol-inventory/v2/inventory/WARD_SKIN") return json([1, 2].map((itemId) => ({ itemId, inventoryType: "WARD_SKIN", owned: true })));
+    if (key === "GET /lol-loadouts/v4/loadouts/scope/account") return json([{ id: LOADOUT_ID, loadout: { WARD_SKIN_SLOT: { inventoryType: "WARD_SKIN", itemId: this.wardId } } }]);
+    if (key === `PATCH /lol-loadouts/v4/loadouts/${LOADOUT_ID}`) return this.setWard(body);
     if (key === "GET /lol-champ-select/v1/skin-carousel-skins") return this.session ? json(this.skinCarousel()) : fail(404, "No active delegate");
 
     const swap = /^POST \/lol-champ-select\/v1\/session\/(champion-swaps|pick-order-swaps|position-swaps)\/(\d+)\/(request|cancel|accept|decline)$/.exec(key);
@@ -644,6 +653,13 @@ export class MockLcu {
     if (!unlocked) return fail(500, "Skin not owned"); // assumed
     me.selectedSkinId = skinId;
     this.emitSession("Update");
+    return empty();
+  }
+
+  private setWard(body: unknown): Response {
+    const wardId = (body as { loadout?: { WARD_SKIN_SLOT?: { itemId?: unknown } } } | undefined)?.loadout?.WARD_SKIN_SLOT?.itemId;
+    if (typeof wardId !== "number") return fail(400, "Bad loadout");
+    this.wardId = wardId;
     return empty();
   }
 
