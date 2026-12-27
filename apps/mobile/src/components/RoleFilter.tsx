@@ -10,7 +10,7 @@ export function RoleFilter({ selected, onChange }: Props) {
     <View style={styles.row}>
       {POSITIONS.map((p) => (
         <Pressable key={p} accessibilityRole="button" accessibilityLabel={p} accessibilityState={{ selected: selected === p }} onPress={() => onChange(selected === p ? null : p)} style={styles.button}>
-          <RoleIcon position={p} size={23} color={selected === p ? "#ffffff" : "#5c5c64"} />
+          <RoleIcon position={p} size={21} color={selected === p ? "#ffffff" : "#5c5c64"} />
         </Pressable>
       ))}
     </View>
@@ -18,6 +18,6 @@ export function RoleFilter({ selected, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", justifyContent: "center", gap: 10, marginTop: 6, paddingHorizontal: 14 },
-  button: { flex: 1, maxWidth: 56, height: 40, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row" },
+  button: { width: 36, height: 44, alignItems: "center", justifyContent: "center" },
 });

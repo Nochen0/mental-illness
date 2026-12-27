@@ -37,12 +37,15 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const sheetOffers = (cellId: number) => swapsWith(cs, cellId).filter((o) => o.swap.state !== "received");
   const targetOffers = target ? sheetOffers(target.cellId) : [];
   const press = (offer: SwapOffer) => void send(offer.kind, offer.swap.state === "sent" ? "cancel" : "request", offer.swap.id).then((ok) => ok && setTarget(null));
+  const discOf = (p: Player) => (p.isLocal ? null : swapDiscOf(swapsWith(cs, p.cellId)));
+  // the whole row lifts together, so my name (never a disc) stays level with my teammates'
+  const raised = cs.myTeam.some((p) => discOf(p) !== null);
   const row = (team: Player[], ally: boolean) =>
     SLOTS.map((i) => {
       const p = team[i];
       const label = p ? playerLabel(p, i, ally) : "";
       const mate = p && ally && !p.isLocal ? p.cellId : null;
-      const swap = mate === null ? null : swapDiscOf(swapsWith(cs, mate));
+      const swap = p && ally ? discOf(p) : null;
       return p ? (
         <PlayerCard
           key={p.cellId}
@@ -54,6 +57,7 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
           ally={ally}
           placeholder={ally ? "+" : "?"}
           swap={swap}
+          raised={ally && raised}
           onPress={mate !== null && sheetOffers(mate).length > 0 ? () => setTarget({ cellId: mate, label }) : undefined}
         />
       ) : (
@@ -74,10 +78,10 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
 }, sameProps);
 
 const styles = StyleSheet.create({
-  root: { marginHorizontal: 14, marginTop: 6, gap: 5 },
+  root: { marginHorizontal: 14, marginTop: 5, gap: 5 },
   row: { flexDirection: "row", gap: 5 },
   // room for the turn tags above the ally cards and the swap discs hanging below them
-  allies: { marginTop: 8, marginBottom: 13 },
+  allies: { marginTop: 4, marginBottom: 13 },
   // and for the turn tags hanging off the enemy cards
-  enemies: { marginBottom: 6 },
+  enemies: { marginBottom: 5 },
 });

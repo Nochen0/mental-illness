@@ -23,6 +23,9 @@ export const Phase = z.enum([
 ]);
 export type Phase = z.infer<typeof Phase>;
 
+// the game is over and the client is on its stats and honor screens
+export const isPostGame = (phase: Phase): boolean => phase === "WaitingForStats" || phase === "PreEndOfGame" || phase === "EndOfGame";
+
 export const ReadyCheck = z.object({
   state: z.enum(["inProgress", "everyoneReady", "unknown"]),
   playerResponse: z.enum(["none", "accepted", "declined", "unknown"]),

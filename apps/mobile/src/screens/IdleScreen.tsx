@@ -4,9 +4,9 @@ import { AppText } from "../components/AppText";
 import { PcLink } from "../components/PcLink";
 import { Radar } from "../components/Radar";
 
-type Props = { title?: string; subtitle?: string; children?: ReactNode };
+type Props = { title: string; subtitle: string; children?: ReactNode };
 
-export function IdleScreen({ title = "Ready when you are", subtitle = "Start a game in the League client.", children }: Props) {
+export function IdleScreen({ title, subtitle, children }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.middle}>

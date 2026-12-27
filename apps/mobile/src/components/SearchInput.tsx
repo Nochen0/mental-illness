@@ -7,7 +7,7 @@ type Props = { value: string; onChangeText: (text: string) => void };
 export function SearchInput({ value, onChangeText }: Props) {
   const palette = usePalette();
   return (
-    <TextInput value={value} onChangeText={onChangeText} placeholder="Search champions" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={[styles.input, { backgroundColor: palette.panel, borderColor: palette.line }]} />
+    <TextInput value={value} onChangeText={onChangeText} placeholder="Search" placeholderTextColor={colors.dim} autoCapitalize="none" autoCorrect={false} style={[styles.input, { backgroundColor: palette.panel, borderColor: palette.line }]} />
   );
 }
 

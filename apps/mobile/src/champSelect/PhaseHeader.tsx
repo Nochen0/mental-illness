@@ -24,7 +24,7 @@ export const PhaseHeader = memo(function PhaseHeader({ focus, msLeft, totalMs, a
   const palette = usePalette();
   return (
     <View style={styles.root}>
-      <CountdownRing msLeft={msLeft} totalMs={totalMs} color={palette.accent} />
+      <CountdownRing msLeft={msLeft} totalMs={totalMs} size={50} color={palette.accent} />
       <View style={styles.text}>
         <AppText variant="label" style={{ color: palette.accent }}>{phaseLabel(focus)}</AppText>
         <PhaseLine focus={focus} acting={acting} />
@@ -44,7 +44,7 @@ export const PhaseHeader = memo(function PhaseHeader({ focus, msLeft, totalMs, a
 }, sameProps);
 
 const styles = StyleSheet.create({
-  root: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2, minHeight: 70 },
+  root: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 4, minHeight: 60 },
   text: { flex: 1, minWidth: 0 },
   next: { fontFamily: fonts.semibold, fontSize: 11.5 },
   turn: { alignSelf: "stretch", justifyContent: "center", paddingHorizontal: 10, borderRadius: 3 },

@@ -25,7 +25,7 @@ export function BanSlot({ id, iconUrl, hidden, now, preview = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  slot: { flex: 1, maxWidth: 34, aspectRatio: 1, borderRadius: 5, borderWidth: 1, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  slot: { flex: 1, maxWidth: 27, aspectRatio: 1, borderRadius: 5, borderWidth: 1, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   now: { borderWidth: 2 },
   image: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
   dim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.55)" },

@@ -302,6 +302,14 @@ describe("the lobby", () => {
     await phone.until(() => phone.state.lobby?.queueId === 450);
     expect(phone.state.lobby).toMatchObject({ gameMode: "ARAM", draft: false, positions: null });
   });
+  test("createLobby works from the post-game screens", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.agent.store.update({ phase: "EndOfGame" });
+    await phone.until(() => phone.state.phase === "EndOfGame");
+    expect(await phone.command({ name: "createLobby", queueId: 420 })).toMatchObject({ ok: true });
+    await phone.until(() => phone.state.phase === "Lobby");
+  });
   test("createLobby refuses modes off the list, non-leaders, and a queue in progress", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

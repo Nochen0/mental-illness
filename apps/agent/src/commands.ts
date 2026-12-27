@@ -1,4 +1,4 @@
-import { CREATABLE_QUEUES, type Command, type CommandData, type CommandErrorCode, type Player, type RunePageInput } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, isPostGame, type Command, type CommandData, type CommandErrorCode, type Player, type RunePageInput } from "@mental-illness/protocol";
 import { checkAction, checkSwap } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { PrefsStore } from "./config/prefs";
@@ -127,8 +127,8 @@ export class CommandHandler {
       case "createLobby": {
         const { phase, lobby } = this.store.current;
         if (!CREATABLE_QUEUE_IDS.has(command.queueId)) return fail("unsupportedMode");
-        // from no lobby, or the leader changing the mode of the one they are in; never while queueing or in a game
-        if (phase !== "None" && phase !== "Lobby") return fail("cannotCreateLobby");
+        // from no lobby or a finished game, or the leader changing the mode of the one they are in; never while queueing or in a game
+        if (phase !== "None" && phase !== "Lobby" && !isPostGame(phase)) return fail("cannotCreateLobby");
         if (phase === "Lobby" && !lobby?.isLeader) return fail("cannotCreateLobby");
         await api.createLobby(command.queueId);
         return { ok: true };

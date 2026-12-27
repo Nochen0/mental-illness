@@ -92,14 +92,16 @@ export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, mark
 
   return (
     <View style={styles.root}>
-      <View style={styles.search}>
-        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.dim} strokeWidth={2.2} strokeLinecap="round" style={styles.searchIcon}>
-          <Circle cx={11} cy={11} r={7} />
-          <Path d="M20 20l-3.5-3.5" />
-        </Svg>
-        <SearchInput value={query} onChangeText={setQuery} />
+      <View style={styles.tools}>
+        <View style={styles.search}>
+          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.dim} strokeWidth={2.2} strokeLinecap="round" style={styles.searchIcon}>
+            <Circle cx={11} cy={11} r={7} />
+            <Path d="M20 20l-3.5-3.5" />
+          </Svg>
+          <SearchInput value={query} onChangeText={setQuery} />
+        </View>
+        {roles ? <RoleFilter selected={role} onChange={setRole} /> : null}
       </View>
-      {roles ? <RoleFilter selected={role} onChange={setRole} /> : null}
       {/* A plain wrapping grid, not a FlatList with columns: a FlatList keys each row by the ids in it, so adding or removing one
           champion (the "No ban" tile, or the few that differ between the ban and pick lists) shifts every row and remounts all
           the tiles. Here every tile is keyed by its own id, so only the ones that really change come or go. */}
@@ -122,7 +124,8 @@ export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, mark
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  search: { marginHorizontal: 14, marginTop: 14, height: 44, justifyContent: "center" },
+  tools: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 14, marginTop: 8 },
+  search: { flex: 1, height: 44, justifyContent: "center" },
   searchIcon: { position: "absolute", left: 12, zIndex: 1 },
   grid: { flex: 1, marginTop: 2 },
   gridContent: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 10.5, paddingTop: 12, paddingBottom: 8, rowGap: 8 },

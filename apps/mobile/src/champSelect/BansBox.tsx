@@ -48,8 +48,8 @@ export const BansBox = memo(function BansBox({ cs, banning }: Props) {
 }, sameProps);
 
 const styles = StyleSheet.create({
-  root: { marginHorizontal: 14, marginTop: 6, padding: 10, flexDirection: "row", gap: 14, borderWidth: 1, borderRadius: 8 },
+  root: { marginHorizontal: 14, marginTop: 4, paddingHorizontal: 10, paddingVertical: 6, flexDirection: "row", gap: 14, borderWidth: 1, borderRadius: 8 },
   group: { flex: 1 },
-  label: { fontFamily: fonts.monoBold, fontSize: 10, letterSpacing: 1.2, marginBottom: 6 },
+  label: { fontFamily: fonts.monoBold, fontSize: 9, letterSpacing: 1.2, marginBottom: 3 },
   slots: { flexDirection: "row", gap: 4 },
 });

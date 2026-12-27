@@ -47,7 +47,7 @@ export function AutoAcceptSection() {
 
   return (
     <SettingsSection title="On this PC" subtitle={pcLabel(pc)} disabledReason={DISABLED[status] ?? null}>
-      <SettingRow label="Auto-accept" description={status === "saving" ? "Saving…" : describe(auto)}>
+      <SettingRow label="Auto-accept" description={describe(auto)}>
         <Segmented options={MODES} value={confirming ? "delayed" : auto.mode} onChange={choose} />
         {confirming ? (
           <WarningBox

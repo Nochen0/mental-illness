@@ -1,3 +1,4 @@
+import { isPostGame, type Phase } from "@mental-illness/protocol";
 import { StyleSheet, View } from "react-native";
 import { session } from "./services";
 import { Button } from "../components/Button";
@@ -24,7 +25,7 @@ async function rePair(id: string | null): Promise<void> {
   session.startAdding();
 }
 
-const IDLE_COPY: Record<string, { title: string; subtitle: string }> = {
+const IDLE_COPY: Partial<Record<Phase, { title: string; subtitle: string }>> = {
   Lobby: { title: "In the lobby", subtitle: "Waiting for the League client." },
   GameStart: { title: "Game starting", subtitle: "Loading into the match." },
   InProgress: { title: "In game", subtitle: "Back here when it's over." },
@@ -89,7 +90,7 @@ export function Router() {
   if (phase === "None" && lcu === "disconnected") {
     return <IdleScreen title="Open the League client" subtitle="Start League on your PC, then create a lobby from here." />;
   }
-  if (phase === "None") {
+  if (phase === "None" || isPostGame(phase)) {
     return (
       <IdleScreen title="Ready when you are" subtitle="Create a lobby to get started.">
         <CreateLobbyButton label="Create lobby" />
@@ -97,6 +98,6 @@ export function Router() {
     );
   }
   if (phase === "InProgress" && loading) return <IdleScreen title="Loading" subtitle="Waiting for the match to start." />;
-  const copy = IDLE_COPY[phase];
-  return <IdleScreen title={copy?.title} subtitle={copy?.subtitle} />;
+  const copy = IDLE_COPY[phase] ?? { title: "Please wait", subtitle: "Waiting for the League client." };
+  return <IdleScreen title={copy.title} subtitle={copy.subtitle} />;
 }
