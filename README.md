@@ -122,7 +122,7 @@ Lobby and queue support is wider than champ select support.
 
 ## Status
 
-Version 0.1.1. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app around the agent has not been tested on Windows yet.
+Version 0.1.1. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app installer has been tested on Windows too.
 
 The League client API is undocumented, so a League patch can break any feature.
 
