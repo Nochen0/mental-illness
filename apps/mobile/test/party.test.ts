@@ -5,7 +5,7 @@ import { canInviteNow, friendPlace, friendStatus, friendTone, sortFriends, membe
 const member = (puuid: string, over: Partial<LobbyMember> = {}): LobbyMember => ({ puuid, name: puuid, isLeader: false, ready: true, isLocal: false, positions: null, canInvite: true, ranks: null, ...over });
 const lobby = (over: Partial<Lobby> = {}): Lobby => ({
   queueId: 440, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [member("me", { isLocal: true, isLeader: true }), member("a")], maxMembers: 5, isLeader: true, canStart: true,
-  positions: null, canInvite: true, canKick: true, canToggleInvites: true, invited: [], largeSkillGap: false, ...over,
+  positions: null, canInvite: true, canKick: true, canToggleInvites: true, invited: [], largeSkillGap: false, rankGapTooLarge: false, ...over,
 });
 const friend = (name: string, availability: string, gameStatus: string | null = null): Friend => ({ puuid: name, name, iconId: null, availability, gameStatus });
 

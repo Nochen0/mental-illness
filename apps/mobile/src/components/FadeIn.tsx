@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Easing, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, type StyleProp, type ViewStyle } from "react-native";
+import { glide } from "../theme/glide";
 import { reduceMotion } from "../theme/reduceMotion";
 
 type Props = { animate: boolean; style?: StyleProp<ViewStyle>; children: ReactNode };
@@ -8,7 +9,7 @@ type Props = { animate: boolean; style?: StyleProp<ViewStyle>; children: ReactNo
 export function FadeIn({ animate, style, children }: Props) {
   const [opacity] = useState(() => new Animated.Value(animate && !reduceMotion() ? 0 : 1));
   useEffect(() => {
-    const fade = Animated.timing(opacity, { toValue: 1, duration: 260, delay: 120, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    const fade = glide(opacity, 1, 260, { delay: 120 });
     fade.start();
     return () => fade.stop();
   }, [opacity]);

@@ -221,6 +221,18 @@ describe("the lobby", () => {
     expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "cannotStartQueue" });
     expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
   });
+  test("startQueue is refused while the rank gap is too large", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({}, 2);
+    h.mock.updateLobby((l) => {
+      l.gameConfig.queueId = 420;
+      l.restrictions = [{ restrictionCode: "TeamDivisionRestriction" }];
+    });
+    await phone.until(() => phone.state.lobby?.rankGapTooLarge === true);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: false, error: "cannotStartQueue" });
+    expect(h.mock.writes.filter((w) => w.method === "POST")).toHaveLength(0);
+  });
   test("startQueue is refused for a member who is not the leader", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

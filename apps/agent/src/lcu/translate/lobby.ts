@@ -19,6 +19,8 @@ const RawInvitation = z.object({ toPuuid: z.string().min(1), toSummonerName: z.s
 // accepted, kicked and failed ones are left out
 const INVITEE_STATES: Record<string, LobbyInvitee["state"]> = { Requested: "pending", Pending: "pending", Declined: "declined" };
 
+const RawRestrictions = z.array(z.object({ restrictionCode: z.string().catch("") }).catch({ restrictionCode: "" })).catch([]);
+
 const RawLobby = z.object({
   canStartActivity: z.boolean().default(false),
   gameConfig: z.object({
@@ -32,10 +34,12 @@ const RawLobby = z.object({
   localMember: RawMember,
   members: z.array(RawMember).default([]),
   invitations: z.array(z.unknown()).catch([]),
-  warnings: z.array(z.object({ restrictionCode: z.string().catch("") }).catch({ restrictionCode: "" })).catch([]),
+  warnings: RawRestrictions,
+  restrictions: RawRestrictions,
 });
 
 const SKILL_GAP_WARNING = "MmrStandardDeviationTooLarge";
+const RANK_GAP_RESTRICTION = "TeamDivisionRestriction";
 
 // "UNSELECTED" and an empty string both mean no preference
 function translatePosition(raw: string | null | undefined): string | null {
@@ -68,7 +72,7 @@ export function translateLobby(
 ): Lobby | null {
   const parsed = RawLobby.safeParse(raw);
   if (!parsed.success) return null;
-  const { gameConfig: config, localMember, members, invitations, warnings, canStartActivity } = parsed.data;
+  const { gameConfig: config, localMember, members, invitations, warnings, restrictions, canStartActivity } = parsed.data;
   const queueId = config.queueId !== null && config.queueId !== undefined && config.queueId > 0 ? config.queueId : null;
   const isLocal = (puuid: string) => puuid !== "" && puuid === localMember.puuid;
   const people: LobbyMember[] = members
@@ -91,5 +95,7 @@ export function translateLobby(
     invited: translateInvited(invitations, members, nameOf, iconOf),
     // the client has shown this warning in normal modes by mistake
     largeSkillGap: rankedQueue(queueId) !== null && warnings.some((w) => w.restrictionCode === SKILL_GAP_WARNING),
+    // canStartActivity stays true with this one
+    rankGapTooLarge: rankedQueue(queueId) !== null && restrictions.some((r) => r.restrictionCode === RANK_GAP_RESTRICTION),
   };
 }

@@ -4,22 +4,20 @@ import { useLobbyCommand } from "../hooks/useLobbyCommand";
 import { friendStatus, friendTone, type FriendPlace } from "../lobby/party";
 import { colors, fonts, radius, statusColors } from "../theme/tokens";
 import { AppText } from "./AppText";
-import { CheckIcon } from "./CheckIcon";
 import { PlayerIcon } from "./PlayerIcon";
 import { PlusIcon } from "./PlusIcon";
-import { RetryIcon } from "./RetryIcon";
 
 // blocked says why nobody can be invited right now
 type Props = { friend: Friend; place: FriendPlace; blocked: string | null };
 
 export function FriendRow({ friend, place, blocked }: Props) {
   const { run, pending, error } = useLobbyCommand();
-  const settled = place === "joined" ? "In lobby" : place === "pending" ? "Invited" : blocked;
+  // the row only says how the friend is doing; the lobby screen tracks invites
+  const invited = place === "joined" || place === "pending";
   const tone = friendTone(friend);
   const offline = tone === "offline";
-  const declined = place === "declined";
-  const label = pending ? "Inviting…" : declined ? "Again" : "Invite";
-  const failed = error !== null && settled === null;
+  const label = pending ? "Inviting…" : "Invite";
+  const failed = error !== null && !invited && blocked === null;
   return (
     <View style={[styles.root, offline && styles.offline]}>
       <View>
@@ -30,12 +28,11 @@ export function FriendRow({ friend, place, blocked }: Props) {
       </View>
       <View style={styles.text}>
         <AppText numberOfLines={1}>{friend.name}</AppText>
-        <AppText variant="dim" numberOfLines={1} style={[styles.status, failed && styles.error]}>{failed ? error : declined ? "Declined" : friendStatus(friend)}</AppText>
+        <AppText variant="dim" numberOfLines={1} style={[styles.status, failed && styles.error]}>{failed ? error : friendStatus(friend)}</AppText>
       </View>
-      {settled !== null ? (
+      {invited ? null : blocked !== null ? (
         <View style={styles.action}>
-          {place === "pending" ? <CheckIcon size={15} color={colors.dim} /> : null}
-          <AppText variant="dim" style={styles.settled}>{settled}</AppText>
+          <AppText variant="dim" style={styles.blocked}>{blocked}</AppText>
         </View>
       ) : offline ? null : (
         <Pressable
@@ -46,7 +43,7 @@ export function FriendRow({ friend, place, blocked }: Props) {
           onPress={() => void run({ name: "inviteFriend", puuid: friend.puuid })}
           style={({ pressed }) => [styles.action, styles.button, pressed && styles.pressed]}
         >
-          {pending ? null : declined ? <RetryIcon size={15} color={colors.text} /> : <PlusIcon size={15} color={colors.text} />}
+          {pending ? null : <PlusIcon size={15} color={colors.text} />}
           <AppText style={[styles.buttonText, pending && styles.buttonBusy]}>{label}</AppText>
         </Pressable>
       )}
@@ -63,7 +60,7 @@ const styles = StyleSheet.create({
   status: { fontSize: 12.5 },
   error: { color: colors.errorText },
   action: { minWidth: 92, height: 36, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  settled: { fontSize: 13 },
+  blocked: { fontSize: 13 },
   button: { paddingHorizontal: 12, borderRadius: radius.r, backgroundColor: colors.line },
   buttonText: { fontFamily: fonts.bold, fontSize: 13 },
   buttonBusy: { color: colors.dim },

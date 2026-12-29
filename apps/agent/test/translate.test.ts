@@ -85,6 +85,7 @@ describe("translateLobby", () => {
       canToggleInvites: false,
       invited: [],
       largeSkillGap: false,
+      rankGapTooLarge: false,
     });
   });
 
@@ -120,6 +121,12 @@ describe("translateLobby", () => {
       { puuid: "a", name: "name a", iconId: 7, state: "pending" },
       { puuid: "b", name: "name b", iconId: null, state: "declined" },
     ]);
+  });
+
+  test("the rank gap restriction counts in ranked queues only", () => {
+    const restrictions = [{ restrictionCode: "TeamDivisionRestriction" }];
+    const gap = (queueId: number, list: unknown) => translateLobby(raw({ queueId }, { restrictions: list }))?.rankGapTooLarge;
+    expect([gap(420, restrictions), gap(400, restrictions), gap(420, []), gap(420, null)]).toEqual([true, false, false, false]);
   });
 
   test("the skill gap warning counts in ranked queues only", () => {

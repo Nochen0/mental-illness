@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { AnimatedCheck } from "../components/AnimatedCheck";
 import { AppText } from "../components/AppText";
 import { HoldToDecline } from "../components/HoldToDecline";
@@ -7,6 +7,7 @@ import { Ring } from "../components/Ring";
 import { READY_CHECK_SECONDS, readyCheckLeft } from "../champSelect/derive";
 import { useAccept } from "../hooks/useAccept";
 import { useSessionSelector } from "../hooks/useSessionSelector";
+import { glide } from "../theme/glide";
 import { colors, fonts } from "../theme/tokens";
 
 const SIZE = 190;
@@ -32,7 +33,7 @@ export function ReadyCheckScreen() {
   // declining shrinks the circle to a dot
   const shrink = useRef(new Animated.Value(declined ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(shrink, { toValue: declined ? 1 : 0, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    glide(shrink, declined ? 1 : 0, 600).start();
   }, [declined, shrink]);
   const scale = shrink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] });
 

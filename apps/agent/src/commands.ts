@@ -200,7 +200,7 @@ export class CommandHandler {
         // like accept: the cached lobby may be a second old, so ask the client again before pressing play
         const lobby = translateLobby(await api.getLobby());
         if (!lobby) return fail("notInLobby");
-        if (!lobby.isLeader || !lobby.canStart) return fail("cannotStartQueue");
+        if (!lobby.isLeader || !lobby.canStart || lobby.rankGapTooLarge) return fail("cannotStartQueue");
         if (lobby.isCustom) return this.startCustomGame(api);
         await api.startSearch();
         return { ok: true };

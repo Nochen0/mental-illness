@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Animated, Easing, type LayoutChangeEvent, type View } from "react-native";
+import { Animated, type LayoutChangeEvent, type View } from "react-native";
+import { glide } from "../theme/glide";
 import { reduceMotion } from "../theme/reduceMotion";
 
 const DURATION = 380;
@@ -19,7 +20,7 @@ export function useSlideOnChange(key: unknown) {
     if (from === null || reduceMotion()) return;
     ref.current?.measure((_x, y) => {
       offset.setValue(from - y);
-      Animated.timing(offset, { toValue: 0, duration: DURATION, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }).start();
+      glide(offset, 0, DURATION).start();
     });
   }, [key, offset]);
 

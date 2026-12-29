@@ -192,6 +192,8 @@ export const Lobby = z.object({
   invited: z.array(LobbyInvitee).default([]),
   // the client's own warning, based on hidden MMR; only in ranked queues
   largeSkillGap: z.boolean().default(false),
+  // the members' ranks are too far apart to queue together
+  rankGapTooLarge: z.boolean().default(false),
 });
 export type Lobby = z.infer<typeof Lobby>;
 

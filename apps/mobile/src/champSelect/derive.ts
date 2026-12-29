@@ -239,8 +239,11 @@ export function inviteIndex(invites: readonly Invite[], at: InvitePosition | nul
   return found >= 0 ? found : Math.max(0, Math.min(at?.index ?? 0, invites.length - 1));
 }
 
+export const RANK_GAP_MESSAGE = "Rank difference too large to queue together.";
+
 // Why the start button is off, or null when it is on.
 export function startBlocker(lobby: Lobby): string | null {
+  if (lobby.rankGapTooLarge) return RANK_GAP_MESSAGE;
   if (!lobby.isLeader) return "Waiting for the party leader to start.";
   if (!lobby.canStart) return `The League client can't start this ${lobby.isCustom ? "game" : "queue"} yet.`;
   return null;

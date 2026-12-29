@@ -18,7 +18,7 @@ export function PhaseLine({ focus, acting }: Props) {
   if (focus.kind === "intent") return <Text style={styles.line}>Declare your pick</Text>;
   if (focus.kind === "myBan") return <Text style={styles.line}>Ban a champion</Text>;
   if (focus.kind === "myPick") return <Text style={styles.line}>Pick your champion</Text>;
-  if (focus.kind === "waitBans") return <Text style={styles.line}>Waiting for others</Text>;
+  if (focus.kind === "waitBans" || (focus.kind === "waitPick" && acting.every((p) => p.championId <= 0))) return <Text style={styles.line}>Waiting for others</Text>;
   if (focus.kind === "banReveal") return <Text style={styles.line} numberOfLines={1}>{focus.line}</Text>;
   if (focus.kind === "waitPick") {
     return (
@@ -27,7 +27,7 @@ export function PhaseLine({ focus, acting }: Props) {
           <View key={p.cellId} style={styles.who}>
             <RoleIcon position={p.position} size={22} />
             <Text style={[styles.line, acting.length > 1 && styles.lineSmall]} numberOfLines={1}>
-              {(p.championId > 0 ? data?.champions[p.championId]?.name : undefined) ?? (acting.length === 1 ? "Choosing…" : "…")}
+              {(p.championId > 0 ? data?.champions[p.championId]?.name : undefined) ?? "…"}
             </Text>
           </View>
         ))}

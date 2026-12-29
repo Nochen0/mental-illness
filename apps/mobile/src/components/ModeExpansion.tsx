@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { queueSections } from "../champSelect/derive";
 import { useEnabledQueues } from "../hooks/useEnabledQueues";
+import { glide } from "../theme/glide";
 import { reduceMotion } from "../theme/reduceMotion";
 import { colors, fonts, radius } from "../theme/tokens";
 import { AppText } from "./AppText";
@@ -17,8 +18,9 @@ const TOP_MARGIN = 56;
 // the dock's border plus padding
 const INSET = 7;
 
+// a spring cannot take no time, so reduced motion needs a timing
 const animate = (value: Animated.Value, toValue: number) =>
-  Animated.timing(value, { toValue, duration: reduceMotion() ? 0 : DURATION, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+  reduceMotion() ? Animated.timing(value, { toValue, duration: 0, useNativeDriver: true }) : glide(value, toValue, DURATION);
 
 // Redraws the dock over itself in a Modal: Android does not deliver touches to views outside their parent's bounds.
 export function ModeExpansion({ anchor, label, current, startLabel, onChoose, onClose }: Props) {

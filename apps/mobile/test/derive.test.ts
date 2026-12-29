@@ -194,7 +194,7 @@ describe("withoutNonChampions", () => {
 
 
 describe("lobby text", () => {
-  const lobby: Lobby = { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [], maxMembers: 2, isLeader: true, canStart: true, positions: null, canInvite: true, canKick: true, canToggleInvites: true, invited: [], largeSkillGap: false };
+  const lobby: Lobby = { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [], maxMembers: 2, isLeader: true, canStart: true, positions: null, canInvite: true, canKick: true, canToggleInvites: true, invited: [], largeSkillGap: false, rankGapTooLarge: false };
   test("titles by queue, then by mode, then raw", () => {
     expect(lobbyTitle(lobby)).toBe("Ranked Solo/Duo");
     expect(lobbyTitle({ ...lobby, queueId: 450, gameMode: "ARAM" })).toBe("ARAM");
@@ -232,6 +232,7 @@ describe("lobby text", () => {
     expect(startBlocker(lobby)).toBeNull();
     expect(startBlocker({ ...lobby, isLeader: false })).toContain("leader");
     expect(startBlocker({ ...lobby, canStart: false })).toContain("can't start");
+    expect(startBlocker({ ...lobby, isLeader: false, rankGapTooLarge: true })).toContain("Rank difference");
     expect(startBlocker({ ...lobby, isCustom: true })).toBeNull();
   });
 });
