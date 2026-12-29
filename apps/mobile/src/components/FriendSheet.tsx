@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet } from "react-native";
 import { useFriends } from "../hooks/useFriends";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { friendPlace, isFull } from "../lobby/party";
@@ -15,10 +15,7 @@ export function FriendSheet({ onClose }: { onClose: () => void }) {
   const blocked = isFull(lobby) ? "Lobby full" : lobby.canInvite ? null : "Can't invite";
   return (
     <Sheet visible onClose={onClose} style={styles.sheet}>
-      <View style={styles.header}>
-        <AppText variant="heading">Invite friends</AppText>
-        <AppText variant="mono">{`${lobby.members.length}/${lobby.maxMembers}`}</AppText>
-      </View>
+      <AppText variant="heading">Invite friends</AppText>
       {state.kind === "loading" ? <AppText variant="dim" style={styles.note}>Loading friends…</AppText> : null}
       {state.kind === "failed" ? (
         <>
@@ -26,13 +23,14 @@ export function FriendSheet({ onClose }: { onClose: () => void }) {
           <Button label="Try again" variant="ghost" onPress={retry} />
         </>
       ) : null}
-      {state.kind === "loaded" && state.friends.length === 0 ? <AppText variant="dim" style={styles.note}>No friends online</AppText> : null}
+      {state.kind === "loaded" && state.friends.length === 0 ? <AppText variant="dim" style={styles.note}>Your friends list is empty</AppText> : null}
       {state.kind === "loaded" && state.friends.length > 0 ? (
-        <ScrollView style={styles.list}>
-          {state.friends.map((friend) => (
-            <FriendRow key={friend.puuid} friend={friend} place={friendPlace(lobby, friend.puuid)} blocked={blocked} />
-          ))}
-        </ScrollView>
+        <FlatList
+          style={styles.list}
+          data={state.friends}
+          keyExtractor={(friend) => friend.puuid}
+          renderItem={({ item }) => <FriendRow friend={item} place={friendPlace(lobby, item.puuid)} blocked={blocked} />}
+        />
       ) : null}
     </Sheet>
   );
@@ -40,7 +38,6 @@ export function FriendSheet({ onClose }: { onClose: () => void }) {
 
 const styles = StyleSheet.create({
   sheet: { maxHeight: "80%" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   note: { paddingVertical: 20 },
   error: { color: colors.errorText },
   list: { flexGrow: 0 },

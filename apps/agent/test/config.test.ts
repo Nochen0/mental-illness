@@ -50,7 +50,7 @@ describe("device store", () => {
     expect(store.verify(deviceId, token)).toBe(true);
     expect(store.verify(deviceId, token + "x")).toBe(false);
     expect(store.verify("other", token)).toBe(false);
-    expect((await stat(path)).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect((await stat(path)).mode & 0o777).toBe(0o600);
 
     const reopened = await DeviceStore.open(path, silentLogger);
     expect(reopened.verify(deviceId, token)).toBe(true);
@@ -111,7 +111,7 @@ describe("control token", () => {
     const a = await loadOrCreateControlToken(dir);
     expect(a.length).toBeGreaterThanOrEqual(32);
     expect(await loadOrCreateControlToken(dir)).toBe(a);
-    expect((await stat(join(dir, "control-token"))).mode & 0o777).toBe(0o600);
+    if (process.platform !== "win32") expect((await stat(join(dir, "control-token"))).mode & 0o777).toBe(0o600);
   });
 });
 

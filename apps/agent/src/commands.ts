@@ -165,7 +165,7 @@ export class CommandHandler {
         const raw = await api.getFriends();
         if (raw === null) return fail("lcuError");
         const friends = translateFriends(raw);
-        return { ok: true, data: { kind: "friends", friends: friends.map(({ puuid, name, iconId, availability }) => ({ puuid, name, iconId, availability })) } };
+        return { ok: true, data: { kind: "friends", friends: friends.map(({ summonerId: _, ...friend }) => friend) } };
       }
       case "inviteFriend": {
         const lobby = await this.freshLobby(api);

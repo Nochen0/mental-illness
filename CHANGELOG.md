@@ -3,6 +3,13 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
+## 0.1.4
+
+- The invite list now includes offline friends, dimmed at the bottom
+- Friends show what they're doing: in queue, in champ select, in game or spectating, with a colored status dot. Update the desktop app too to see this
+- New invite buttons, and a check mark beside friends you've invited
+- The list of game modes now slides open and closed without jittering
+
 ## 0.1.3
 
 - You can leave the lobby from the phone. Update the desktop app too: the new phone app doesn't work with older versions of it

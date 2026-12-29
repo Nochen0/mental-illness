@@ -14,28 +14,32 @@ type Props = { anchor: Anchor; label: string; current: number | null; startLabel
 
 const DURATION = 220;
 const TOP_MARGIN = 56;
+// the dock's border plus padding
+const INSET = 7;
 
 const animate = (value: Animated.Value, toValue: number) =>
-  Animated.timing(value, { toValue, duration: reduceMotion() ? 0 : DURATION, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+  Animated.timing(value, { toValue, duration: reduceMotion() ? 0 : DURATION, easing: Easing.out(Easing.cubic), useNativeDriver: true });
 
 // Redraws the dock over itself in a Modal: Android does not deliver touches to views outside their parent's bounds.
 export function ModeExpansion({ anchor, label, current, startLabel, onChoose, onClose }: Props) {
   const enabled = useEnabledQueues();
   const sections = enabled ? queueSections(enabled) : [];
   const [contentHeight, setContentHeight] = useState(0);
-  const [height] = useState(() => new Animated.Value(0));
+  const [listHeight, setListHeight] = useState(0);
+  const [slide] = useState(() => new Animated.Value(0));
   const [scrim] = useState(() => new Animated.Value(0));
   const [closing, setClosing] = useState(false);
-  const target = closing ? 0 : Math.min(contentHeight, Math.max(0, anchor.y - TOP_MARGIN));
+  const maxHeight = Math.max(0, anchor.y - TOP_MARGIN);
+  const ready = listHeight > 0;
 
   useEffect(() => {
-    const move = Animated.parallel([animate(height, target), animate(scrim, closing ? 0 : 1)]);
+    const move = Animated.parallel([animate(slide, ready && !closing ? 1 : 0), animate(scrim, closing ? 0 : 1)]);
     move.start(({ finished }) => {
       if (finished && closing) onClose();
     });
     return () => move.stop();
     // onClose is left out: a new identity must not restart the animation
-  }, [height, scrim, target, closing]);
+  }, [slide, scrim, ready, closing]);
 
   const close = () => setClosing(true);
 
@@ -44,12 +48,12 @@ export function ModeExpansion({ anchor, label, current, startLabel, onChoose, on
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrim }]} />
       <Pressable accessibilityLabel="Close game modes" style={StyleSheet.absoluteFill} onPress={close} />
       <View pointerEvents="box-none" style={[styles.frame, { left: anchor.x, width: anchor.width, height: anchor.y + anchor.height }]}>
-        <View style={styles.dock}>
-          <Animated.View style={[styles.clip, { height }]}>
-            <ScrollView bounces={false} onContentSizeChange={(_width, h) => setContentHeight(h)}>
+        {/* transforms only: animating the height re-lays out the dock each frame and makes it jitter */}
+        <Animated.View style={[styles.card, { paddingBottom: anchor.height - INSET, opacity: ready ? 1 : 0, transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [listHeight, 0] }) }] }]}>
+          {enabled ? (
+            <ScrollView bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} scrollEnabled={contentHeight > maxHeight + 1} style={[styles.scroll, { maxHeight }]} onLayout={(e) => setListHeight(e.nativeEvent.layout.height)} onContentSizeChange={(_width, h) => setContentHeight(h)}>
               <View style={styles.list}>
-                {enabled === null ? <AppText variant="dim" style={styles.note}>Loading modes…</AppText> : null}
-                {enabled !== null && sections.length === 0 ? <AppText variant="dim" style={styles.note}>No modes are available right now.</AppText> : null}
+                {sections.length === 0 ? <AppText variant="dim" style={styles.note}>No modes are available right now.</AppText> : null}
                 {sections.map((section) => (
                   <View key={section.title}>
                     <AppText variant="label" style={styles.group}>{section.title}</AppText>
@@ -80,9 +84,14 @@ export function ModeExpansion({ anchor, label, current, startLabel, onChoose, on
                 ))}
               </View>
             </ScrollView>
-          </Animated.View>
+          ) : null}
+        </Animated.View>
+        <View style={styles.controls}>
           <ModeRow label={label} expanded={!closing} onPress={close} />
           <Button label={startLabel} disabled onPress={close} />
+        </View>
+        <View pointerEvents="none" style={styles.edge}>
+          <View style={styles.outline} />
         </View>
       </View>
     </Modal>
@@ -91,9 +100,13 @@ export function ModeExpansion({ anchor, label, current, startLabel, onChoose, on
 
 const styles = StyleSheet.create({
   scrim: { backgroundColor: "rgba(0,0,0,0.7)" },
-  frame: { position: "absolute", top: 0, justifyContent: "flex-end" },
-  dock: { padding: 6, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.lineHi, borderRadius: radius.tile },
-  clip: { overflow: "hidden" },
+  frame: { position: "absolute", top: 0, overflow: "hidden", borderBottomLeftRadius: radius.tile, borderBottomRightRadius: radius.tile },
+  card: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: INSET - 1, paddingHorizontal: INSET - 1, backgroundColor: colors.panel, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.lineHi, borderTopLeftRadius: radius.tile, borderTopRightRadius: radius.tile },
+  controls: { position: "absolute", left: INSET, right: INSET, bottom: 0, paddingBottom: INSET, backgroundColor: colors.panel },
+  // only the bottom of the outline shows, so no line crosses the open card
+  edge: { position: "absolute", left: 0, right: 0, bottom: 0, height: radius.tile, overflow: "hidden" },
+  outline: { position: "absolute", left: 0, right: 0, bottom: 0, height: radius.tile * 3, borderWidth: 1, borderColor: colors.lineHi, borderRadius: radius.tile },
+  scroll: { flexGrow: 0, flexShrink: 0 },
   list: { paddingBottom: 6, marginBottom: 2, borderBottomWidth: 1, borderBottomColor: colors.line },
   note: { padding: 14 },
   group: { fontSize: 10, letterSpacing: 1.2, paddingTop: 10, paddingBottom: 6, paddingHorizontal: 10 },

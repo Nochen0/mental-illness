@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Friend } from "@mental-illness/protocol";
 import { session } from "../app/services";
-import { invitableFriends } from "../lobby/party";
+import { sortFriends } from "../lobby/party";
 
 type Friends = { kind: "loading" } | { kind: "failed" } | { kind: "loaded"; friends: Friend[] };
 
@@ -12,7 +12,7 @@ export function useFriends(): { state: Friends; retry: () => void } {
   useEffect(() => {
     let live = true;
     void session.command({ name: "listFriends" }).then((result) => {
-      if (live) setState(result.ok && result.data?.kind === "friends" ? { kind: "loaded", friends: invitableFriends(result.data.friends) } : { kind: "failed" });
+      if (live) setState(result.ok && result.data?.kind === "friends" ? { kind: "loaded", friends: sortFriends(result.data.friends) } : { kind: "failed" });
     });
     return () => {
       live = false;

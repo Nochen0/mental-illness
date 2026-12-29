@@ -10,7 +10,7 @@ The desktop app starts it and drives it through the local control API described 
 
 ## Mock League client
 
-The LCU only exists on Windows, so on Linux the agent runs against a mock: a stateful simulator that serves the endpoints the agent uses over TLS with basic auth, enforces whose turn it is, and plays a scripted ranked draft (lobby, queue, ready check, simultaneous bans, reveal, picks, game start).
+For working without League, which includes all work on Linux, there is a mock: a stateful simulator that serves the endpoints the agent uses over TLS with basic auth, enforces whose turn it is, and plays a scripted ranked draft (lobby, queue, ready check, simultaneous bans, reveal, picks, game start).
 
 ```
 cd apps/agent
@@ -26,8 +26,11 @@ The mock is built from recordings of the real client and has been checked agains
 
 ```
 cd apps/agent
-LOL_REMOTE_LOCKFILE=./.mock-lockfile bun run start    # against the mock; on Windows the default lockfile path is used
+bun run start                                         # on Windows, against the real client
+LOL_REMOTE_LOCKFILE=./.mock-lockfile bun run start    # against the mock (bash, including Git Bash)
 ```
+
+In PowerShell, set the variable first: `$env:LOL_REMOTE_LOCKFILE = "./.mock-lockfile"`. It stays set in that terminal until you run `Remove-Item Env:LOL_REMOTE_LOCKFILE`. Quit an installed desktop app before running from source, since only one agent can run.
 
 With no paired phone the agent opens a five-minute pairing window at start and prints a QR code. The code carries `{v, url, secret}`; the phone POSTs the secret and a device name to `<url>/pair` and gets back a device id and token. The first WebSocket message must be `auth` within two seconds. Settings live in `config.json` in the config dir (`%APPDATA%\lol-remote` on Windows, `~/.config/lol-remote` on Linux, or `LOL_REMOTE_CONFIG_DIR`): `phonePort` (8765), `controlPort` (8766), `lockfilePath`, `publicUrl` (the address put in the QR instead of the guessed LAN one, e.g. a Tailscale address), `controlAllowedOrigins`.
 
@@ -83,16 +86,17 @@ All of this was worked out from recordings of the real client and has since been
 - **Reconnection:** a missing client is retried every 15 seconds and never ends the process. The lockfile is re-read on every retry, so a restarted client (new port and password) and a stale password (401) both recover on their own. The first attempt is immediate.
 - **Events:** only the gameflow phase, the ready check, the lobby (`/lol-lobby/v2/lobby`), received invites (`/lol-lobby/v2/received-invitations`) and the champ select session (`/lol-champ-select/v1/session`) are watched, from the single `OnJsonApiEvent` subscription. The queue id in champ select comes from the session.
 - **Commands run one at a time**, so two phones (or a double tap) cannot interleave their calls. Accepting re-reads the ready check first, and starting the queue or setting roles re-reads the lobby first. Fill is only accepted as a first role, with no second.
-- **Lobbies:** created with `POST /lol-lobby/v2/lobby` and a `queueId`. The mode menu is filtered by `GET /lol-game-queues/v1/queues`; if that can't be read, every curated mode is offered and the client has the last word. The queue is started and cancelled with `POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`. Leaving is `DELETE /lol-lobby/v2/lobby`, sent only while the client's own phase is `Lobby`; that call has not been recorded from a real client yet.
-- **Invites:** only `Pending` ones are sent, newest first. They are answered with `POST /lol-lobby/v2/received-invitations/{id}/{accept|decline}` after re-reading the list, and accepting is refused while queueing or in a game. How full the lobby is comes from the inviter's chat status (`lol.pty` in `/lol-chat/v1/friends`), so it is only known for friends. Answering a real invite has not been tested yet.
+- **Lobbies:** created with `POST /lol-lobby/v2/lobby` and a `queueId`. The mode menu is filtered by `GET /lol-game-queues/v1/queues`; if that can't be read, every curated mode is offered and the client has the last word. The queue is started and cancelled with `POST`/`DELETE /lol-lobby/v2/lobby/matchmaking/search`. Leaving is `DELETE /lol-lobby/v2/lobby`, sent only while the client's own phase is `Lobby`.
+- **Invites:** only `Pending` ones are sent, newest first. They are answered with `POST /lol-lobby/v2/received-invitations/{id}/{accept|decline}` after re-reading the list, and accepting is refused while queueing or in a game. How full the lobby is comes from the inviter's chat status (`lol.pty` in `/lol-chat/v1/friends`), so it is only known for friends.
 - **Inviting friends:** `POST /lol-lobby/v2/lobby/invitations` with `[{ toSummonerId, toPuuid }]`, tested against the real client. The phone sends only a puuid; the agent takes the summoner id from the friend list, so only friends who are online can be invited. The lobby's own `invitations` list also holds everyone already in it, and keeps one entry per player that changes in place, so the phone gets only `pending` and `declined` ones who are not members.
+- **Friend list:** every friend is sent, offline ones included, with the client's own `availability` and `lol.gameStatus` (`null` when it has none). The phone turns those into the status line and dot.
 - **Managing members:** kicking, promoting and turning a member's inviting on or off use `POST /lol-lobby/v3/lobby/members/{puuid}/{kick|promote|grant-invite|revoke-invite}`. All four were tested against the real client.
 - **Bans:** the session's `bans` object stays empty in draft, so bans are read from the actions. Enemy bans stay hidden until the reveal.
 - **Available champions** are computed from the actions, because the client's pickable and bannable lists don't exclude banned or picked champions. Bannable champions are every champion in the game (`/lol-champ-select/v1/all-grid-champions`) minus completed bans and picks; you can only pick owned (or free) champions but may ban any. Champions a teammate is hovering stay in the list, and are refused when the session sets `disallowBanningTeammateHoveredChampions`.
 - **Declaring intent** is a hover on your pending pick action, allowed during planning and the ban phase. Bans and locks need their own phase.
 - **Names:** the client leaves names empty in lobbies and invites, so the agent looks them up with `GET /lol-summoner/v2/summoners/puuid/{puuid}`, which also gives the profile icon shown for people you invited. In ranked champ select, other players' names are `HIDDEN`. The phone gets `name: null` and labels those players itself. Enemy names are never sent.
-- **Ranks:** read per lobby member from `GET /lol-ranked/v1/ranked-stats/{puuid}` (solo/duo and flex together), and again after a game or when someone rejoins. A failed lookup is sent as `ranks: null`, never as unranked. This has not been tested against the real client yet.
-- **Skill gap warning:** `largeSkillGap` is the client's own `MmrStandardDeviationTooLarge` entry in the lobby's `warnings`, passed on in ranked queues only. The code comes from the client's files; it has not been seen in a real lobby yet.
+- **Ranks:** read per lobby member from `GET /lol-ranked/v1/ranked-stats/{puuid}` (solo/duo and flex together), and again after a game or when someone rejoins. A failed lookup is sent as `ranks: null`, never as unranked.
+- **Skill gap warning:** `largeSkillGap` is the client's own `MmrStandardDeviationTooLarge` entry in the lobby's `warnings`, passed on in ranked queues only. The code comes from the client's files.
 - **Draft order:** each group of pick actions in the session is one turn, sent as `pickTurns`. The phone takes picking, next, pick numbers and first pick from it.
 - **Swaps:** champion trades, pick-order swaps and position swaps come from the session's `trades`, `pickOrderSwaps` and `positionSwaps` as `available`/`sent`/`received`/`busy`/`invalid`, and the phone can request, cancel, accept and decline through `POST /lol-champ-select/v1/session/{champion-swaps|pick-order-swaps|position-swaps}/{id}/{op}`. The session carries no request time, so the agent notes when it first sees a swap `sent` or `received` and sends `msLeft` out of an assumed 15 seconds. The client keeps a pick-order swap `AVAILABLE` for teammates who already locked in, so the phone also checks `pickLocked`.
 - **Custom games** are started with `POST /lol-lobby/v1/lobby/custom/start-champ-select`, falling back to the matchmaking search if the client refuses. Custom lobbies pass through `Matchmaking` and `ReadyCheck` on the way to champ select, which the agent reports as still being in the lobby.

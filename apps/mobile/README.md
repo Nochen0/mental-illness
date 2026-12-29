@@ -13,6 +13,8 @@ bun run android             # first run builds the dev client (needs the Android
 bun run start               # later runs: Metro for the installed dev client
 ```
 
+This works on Windows and Linux.
+
 `bun run typecheck` and `bun test` (from the repo root) work without the Android SDK.
 
 ## How it works
@@ -23,10 +25,12 @@ bun run start               # later runs: Metro for the installed dev client
 - **Champion data** comes from Data Dragon at runtime (`src/champions`). Launch renders from a disk cache and never waits on the network; a background refresh swaps newer data in. An unknown champion id gets a placeholder and one throttled refresh. Rune trees are cached the same way, and every champion, rune, shard, summoner spell, role and client icon is saved on the phone (`src/storage/iconStore.ts`), so they show offline. Nothing from Riot is committed.
 - **Role icons** are the client's own position icons, fetched at runtime from CommunityDragon and then saved like the rest.
 - **Zustand** holds the splash behind the top of the screen (set by champ select, drawn by the app shell) and this phone's own settings (`src/settings/localPrefs.ts`, saved to `local-prefs.json`).
-- **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on, match-found notifications and match-start notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [root README](../agent/README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
+- **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on, match-found notifications and match-start notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [agent README](../agent/README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
 - **Match-found alerts in the background.** Android freezes a backgrounded app after about a minute, so while the phone is in a lobby, queue, ready check or champ select with alerts on, a foreground service (`modules/keep-alive`, shown as "Connected to your PC") keeps it running. It can only start while the app is open: a lobby made on the PC while the app is already in the background isn't covered. A connection lost in the background isn't retried until the app is opened.
 - **Custom games.** The party leader can start the game from the phone. Each player takes one role, and players may share it.
 - **Lobby and queue.** From idle you can create a lobby for the modes the agent offers (Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem, Arena). In a lobby with positions you pick two roles; the leader starts the queue, anyone can cancel it, and the ready check can be accepted or declined (hold to decline).
+- **In the lobby** you can leave, change the mode (the leader), and tap a player to kick them, make them leader or stop them inviting others. Ranked lobbies show each player's rank. Lobby invites you receive can be joined or declined.
+- **Inviting friends.** The friend list shows who is online, away, in queue, in champ select or in a game, with offline friends dimmed at the bottom. Offline friends can't be invited.
 - **Champ select is draft only** (Normal Draft, Ranked Solo/Duo, Ranked Flex, Custom Draft). In any other mode, such as ARAM, queueing and accepting work from the phone, but champ select shows a "not supported" message and you pick on the PC. See the scope table in the [root README](../../README.md#supported-modes).
 - **Planning is its own phase** ("Declare intent"): tapping a champion hovers your pick. Once the ban phase starts, tapping is a ban hover instead. In the ban grid, champions a teammate is hovering carry that teammate's role icon, and are dimmed and not tappable when the queue forbids banning them.
 - **Draft bans are simultaneous**, so the top splash only ever follows your own ban hover (greyed out). Picks are one at a time, so it follows whoever is picking.
@@ -44,11 +48,11 @@ The HTML files in `design/` are the interactive design mocks the screens were bu
 
 ## Release build
 
-To release, raise `version` and `android.versionCode` in `app.json` (and the other version numbers in the repo), add a section for the version to [`CHANGELOG.md`](../../CHANGELOG.md), commit, then push a tag named after the version, such as `0.1.2`. The `release` GitHub Actions workflow builds the installer and the APK, signs the APK and publishes a GitHub release with both, using the title and notes from the changelog.
+To release, raise `version` and `android.versionCode` in `app.json` (and the other version numbers in the repo), add a section for the version to [`CHANGELOG.md`](../../CHANGELOG.md), commit, then push a tag named after the version, such as `0.1.4`. The `release` GitHub Actions workflow builds the installer and the APK, signs the APK and publishes a GitHub release with both, using the title and notes from the changelog.
 
 The workflow needs two repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore, `base64 -w0`) and `ANDROID_KEYSTORE_PASSWORD`.
 
-To build the APK on your own machine instead:
+To build the APK on your own machine instead (on Windows, run these in Git Bash and use `apksigner.bat`):
 
 The launcher icons in `assets/` are rendered from `design/icon/*.svg`. `prebuild` copies them into the Android project.
 

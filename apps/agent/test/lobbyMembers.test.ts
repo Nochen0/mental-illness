@@ -22,6 +22,14 @@ describe("inviting friends", () => {
     expect(JSON.stringify(await phone.command({ name: "listFriends" }))).not.toContain("summonerId");
   });
 
+  test("the friend list says what a friend is doing in the game", async () => {
+    const phone = await inLobby();
+    h.mock.addFriend("picking", { availability: "dnd", lol: { gameStatus: "championSelect" } });
+    h.mock.addFriend("idle", { lol: {} });
+    h.mock.addFriend("silent");
+    expect(await phone.command({ name: "listFriends" })).toMatchObject({ data: { friends: [{ gameStatus: "championSelect" }, { gameStatus: null }, { gameStatus: null }] } });
+  });
+
   test("invite, decline, invite again, join", async () => {
     const phone = await inLobby();
     h.mock.addFriend("pal");

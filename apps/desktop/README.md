@@ -8,7 +8,7 @@ The Windows app: a small window and tray icon around the [agent](../agent/README
 
 ## Development
 
-Needs Bun, Rust and, on Linux, the [Tauri system libraries](https://tauri.app/start/prerequisites/).
+Needs Bun, Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/): on Windows the Microsoft C++ Build Tools and WebView2, on Linux the system libraries.
 
 ```
 cd apps/desktop
@@ -17,7 +17,7 @@ bun run dev
 
 UI edits hot reload. Edits to the agent or `packages/protocol` restart the agent, which dev builds run from source with `bun --watch` instead of the sidecar. Edits to `src-tauri` rebuild and relaunch the app.
 
-Point `lockfilePath` in `config.json` at the [mock client](../agent/README.md#mock-league-client) to see a connected state on Linux.
+Point `lockfilePath` in `config.json` at the [mock client](../agent/README.md#mock-league-client) to see a connected state without League. A dev build uses the same config dir and ports as an installed one, so quit the installed app first, and remove `lockfilePath` again when you're done.
 
 ## Building the installer
 

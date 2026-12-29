@@ -206,6 +206,8 @@ export const Friend = z.object({
   iconId: z.number().int().nullable().default(null),
   // the client's own word, e.g. "chat", "away", "dnd", "offline"
   availability: z.string(),
+  // also the client's word, e.g. "championSelect", "inGame"; null when it did not say
+  gameStatus: z.string().nullable().default(null),
 });
 export type Friend = z.infer<typeof Friend>;
 
