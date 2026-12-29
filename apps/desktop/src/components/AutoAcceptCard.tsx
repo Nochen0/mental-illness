@@ -1,7 +1,8 @@
 import { AUTO_ACCEPT_MAX_DELAY, type AutoAcceptMode, type AutoAcceptPrefs, type PcPrefsState } from "@mental-illness/protocol";
 import { useState } from "react";
 import { useAutoAccept } from "../hooks/useAutoAccept";
-import { DelayWarning } from "./DelayWarning";
+import { DelayRisks, DelayWarning } from "./DelayWarning";
+import { InfoButton } from "./InfoButton";
 
 const MODES: readonly { value: AutoAcceptMode; label: string }[] = [
   { value: "off", label: "Off" },
@@ -51,7 +52,12 @@ export function AutoAcceptCard({ prefs, refresh }: Props) {
         )}
         {shown === "delayed" && !confirming && (
           <div className="delay row">
-            <span className="grow dim">Accept after</span>
+            <div className="grow row dim">
+              Accept after
+              <InfoButton label="About delayed accept" warn>
+                <DelayRisks />
+              </InfoButton>
+            </div>
             <button aria-label="Less delay" disabled={auto.delaySeconds <= 1} onClick={() => update({ delaySeconds: auto.delaySeconds - 1 })}>
               −
             </button>

@@ -9,6 +9,7 @@ export const initialState: AgentState = {
   readyCheck: null,
   champSelect: null,
   lobby: null,
+  invites: [],
   queueSeconds: null,
   autoAcceptAt: null,
 };
@@ -36,6 +37,8 @@ export function applyEvent(state: AgentState, event: StateEvent): AgentState {
       return { ...state, readyCheck: event.readyCheck };
     case "lobby":
       return { ...state, lobby: event.lobby };
+    case "invites":
+      return { ...state, invites: event.invites };
     case "champSelect":
       return { ...state, champSelect: event.champSelect };
     case "timer":

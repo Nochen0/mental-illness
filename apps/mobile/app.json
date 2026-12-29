@@ -3,7 +3,7 @@
     "name": "Mental Illness",
     "slug": "mental-illness",
     "scheme": "mental-illness",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "dev.mentalillness.remote",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#09090a",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,7 +27,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The camera is only used to scan the pairing QR code shown by the agent on your PC."
+          "cameraPermission": "The camera is only used to scan the pairing QR code shown by the desktop app on your PC."
         }
       ],
       [

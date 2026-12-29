@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "@mental-illness/protocol";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
@@ -33,7 +34,8 @@ describe("control API access", () => {
 describe("control API actions", () => {
   test("status", async () => {
     h = await startAgentHarness();
-    const body = (await (await h.control("/status")).json()) as { lcu: string; deviceCount: number; pairing: { open: boolean } };
+    const body = (await (await h.control("/status")).json()) as { protocol: number; lcu: string; deviceCount: number; pairing: { open: boolean } };
+    expect(body.protocol).toBe(PROTOCOL_VERSION);
     expect(body.lcu).toBe("connected");
     expect(body.deviceCount).toBe(0);
     expect(body.pairing.open).toBe(true); // first run: no devices yet

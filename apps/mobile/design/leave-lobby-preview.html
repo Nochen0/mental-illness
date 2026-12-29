@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: leave lobby preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .page { max-width: 920px; margin: 0 auto; padding: 16px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; justify-content: center; }
+  .side { flex: 1 1 300px; max-width: 440px; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .lead { color: #8b97a6; margin: 0 0 16px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 78px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --good: #4ade80; --err: #ff9a9d; --mono: "JetBrains Mono", ui-monospace, monospace;
+           flex: none; width: 390px; max-width: 100%; height: 800px; position: relative; border-radius: 30px; overflow: hidden;
+           background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; padding-top: 30px; }
+  .bar { display: flex; gap: 8px; margin: 4px 14px 0; height: 34px; flex: none; }
+  .bar > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; justify-content: center; width: 34px; color: var(--dim); }
+  .bar > div:first-child { flex: 1; justify-content: flex-start; gap: 8px; padding: 0 12px; font: 600 11.5px var(--mono); }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--good); flex: none; }
+
+  .middle { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 20px; }
+  .top { position: relative; flex: 1 0 140px; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .leave { position: absolute; top: 8px; right: -8px; height: 44px; padding: 0 8px; display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; background: none; border: 0; border-radius: 8px; color: var(--dim); }
+  .leave:hover, .leave:active { color: var(--text); }
+  .leave:disabled { color: var(--line-hi); }
+  .leave-error { text-align: center; color: var(--err); font-size: 13px; }
+  .label { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+  .title { font-weight: 700; font-size: 24px; letter-spacing: -.3px; }
+  .chip { padding: 4px 9px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font: 600 10.5px var(--mono); letter-spacing: .6px; color: var(--dim); text-transform: uppercase; }
+  .clock { font: 700 46px/1.2 var(--mono); letter-spacing: -1px; }
+  .dim { color: var(--dim); font-weight: 500; text-align: center; }
+
+  .list { align-self: stretch; display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .item { display: flex; align-items: center; gap: 6px; min-height: 50px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .name { flex: 1; font-weight: 500; color: var(--dim); }
+  .name.me { color: var(--text); }
+  .tag { font: 600 11px var(--mono); color: var(--dim); }
+  .role { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); font: 600 9px var(--mono); color: var(--dim); }
+  .mine { display: flex; gap: 24px; margin-top: 4px; flex: none; }
+  .mine > div { display: flex; flex-direction: column; align-items: center; gap: 5px; font: 600 12px var(--mono); color: var(--dim); }
+  .mine .role { width: 56px; height: 56px; border-color: var(--line-hi); font-size: 11px; }
+
+  .footer { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 20px 22px; }
+  .btn { align-self: stretch; min-height: 52px; border-radius: 8px; border: 1px solid transparent; font-weight: 800; font-size: 15px; background: var(--accent); color: #fff; }
+  .btn.ghost { background: none; border-color: var(--line-hi); font-weight: 700; }
+  .btn:disabled { background: var(--panel2); border-color: var(--line); color: var(--dim); }
+  .hold { visibility: hidden; }
+  .link { font-weight: 600; font-size: 12.5px; color: var(--dim); text-decoration: underline; }
+  .idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 28px; }
+  .dialog { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .dialog b { font-size: 18px; }
+  .dialog p { margin: 6px 0 20px; color: var(--dim); font-weight: 500; }
+  .dialog div { display: flex; gap: 10px; }
+  .dialog .btn { flex: 1; min-height: 48px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="side">
+    <h1>Leave lobby</h1>
+    <p class="lead">Tap Leave in the phone. Alone, it leaves straight away; with others, it asks first. Find match hides Leave until the queue is cancelled.</p>
+    <div id="controls"></div>
+  </section>
+  <div class="phone" id="phone"></div>
+</main>
+<script>
+const CONTROLS = {
+  size: ["Party", [[1, "solo"], [2, "duo"], [5, "five"]]],
+  leader: ["You are", [[true, "leader"], [false, "member"]]],
+  fails: ["Leaving", [[false, "works"], [true, "fails"]]],
+  view: ["Jump to", [["lobby", "lobby"], ["confirm", "confirm"], ["leaving", "leaving"], ["error", "error"], ["queue", "in queue"], ["main", "main screen"]]],
+};
+const PARTY = [["You", "MID", "BOT"], ["Kestrel", "JGL", "FILL"], ["Oriole", "TOP", "SUP"], ["Mira", "SUP", "BOT"], ["Pax", "BOT", "TOP"]];
+const state = { size: 2, leader: true, fails: false, view: "lobby" };
+let timer;
+
+const isLeader = () => state.leader || state.size === 1;
+
+function lobby() {
+  const queue = state.view === "queue", leaving = state.view === "leaving";
+  const leaderIndex = isLeader() ? 0 : 1;
+  const top = queue
+    ? `<div class="label">In queue</div><div class="clock">0:12</div><div class="dim">Ranked Flex</div>`
+    : `<button class="leave" data-do="leave" ${leaving ? "disabled" : ""}>${leaving ? "Leaving…" : "Leave"}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button>
+       <div class="label">In the lobby</div><div class="title">Ranked Flex</div><div class="chip">${state.size}/5 players</div>`;
+  const rows = PARTY.slice(0, state.size).map(([name, a, b], i) =>
+    `<div class="item"><span class="dot"></span><span class="name${i ? "" : " me"}">${name}</span>${i === leaderIndex ? `<span class="tag">leader</span>` : ""}<span class="role">${a}</span><span class="role">${b}</span></div>`).join("");
+  const actions = queue
+    ? `<button class="btn ghost hold" disabled>Change mode</button><button class="btn ghost" data-do="cancel">Cancel</button>`
+    : `${isLeader() ? `<button class="btn ghost" ${leaving ? "disabled" : ""}>Change mode</button>` : `<div class="dim">Waiting for the party leader to start.</div>`}
+       <button class="btn" data-do="queue" ${leaving || !isLeader() ? "disabled" : ""}>Find match</button>`;
+  return `<div class="middle"><div class="top">${top}</div><div class="list">${rows}</div>
+    <div class="mine"><div><span class="role">MID</span>Primary</div><div><span class="role">BOT</span>Secondary</div></div></div>
+    <div class="footer">${state.view === "error" ? `<div class="leave-error" role="alert">Couldn't leave the lobby. Try again.</div>` : ""}${actions}<div class="link">Switch or remove PC</div></div>`;
+}
+
+const main = () => `<div class="idle"><div class="title">Ready when you are</div><div class="dim">Create a lobby to get started.</div></div>
+  <div class="footer"><button class="btn" data-do="create">Create lobby</button><div class="link">Switch or remove PC</div></div>`;
+
+const dialog = () => `<div class="scrim"><div class="dialog" role="alertdialog" aria-label="Leave lobby?"><b>Leave lobby?</b><p>You'll need an invite to rejoin.</p>
+  <div><button class="btn ghost" data-do="stay">Stay</button><button class="btn" data-do="confirm">Leave</button></div></div></div>`;
+
+function render() {
+  document.getElementById("controls").innerHTML = Object.entries(CONTROLS).map(([key, [label, options]]) =>
+    `<div class="keys"><span>${label}</span>${options.map(([value, text]) => `<button data-key="${key}" data-value='${JSON.stringify(value)}' class="${state[key] === value ? "on" : ""}">${text}</button>`).join("")}</div>`).join("");
+  document.getElementById("phone").innerHTML = `<div class="bar"><div><span class="dot"></span>Connected to PC</div><div>⚙</div><div>i</div></div>
+    ${state.view === "main" ? main() : lobby()}${state.view === "confirm" ? dialog() : ""}`;
+}
+
+function show(view) { clearTimeout(timer); state.view = view; render(); }
+function leave() { show("leaving"); timer = setTimeout(() => show(state.fails ? "error" : "main"), 900); }
+
+const ACTIONS = {
+  leave: () => state.size > 1 ? show("confirm") : leave(),
+  confirm: leave,
+  stay: () => show("lobby"),
+  queue: () => show("queue"),
+  cancel: () => show("lobby"),
+  create: () => { state.size = 1; state.leader = true; show("lobby"); },
+};
+
+document.addEventListener("click", (e) => {
+  const control = e.target.closest("[data-key]"), action = e.target.closest("[data-do]");
+  if (action) return ACTIONS[action.dataset.do]();
+  if (!control) return;
+  const { key, value } = control.dataset;
+  state[key] = JSON.parse(value);
+  if (key === "size" && state.size === 1) state.leader = true;
+  if (key === "leader" && !state.leader && state.size === 1) state.size = 2;
+  if (key === "view" && state.view === "confirm" && state.size === 1) state.size = 2;
+  show(key === "view" ? state.view : "lobby");
+});
+
+render();
+</script>
+</body>
+</html>

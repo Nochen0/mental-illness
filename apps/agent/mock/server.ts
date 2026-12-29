@@ -10,6 +10,10 @@ export const TEAM_BUILDER_URI = "/lol-lobby-team-builder/champ-select/v1/session
 export const PHASE_URI = "/lol-gameflow/v1/gameflow-phase";
 export const READY_URI = "/lol-matchmaking/v1/ready-check";
 export const LOBBY_URI = "/lol-lobby/v2/lobby";
+export const INVITES_URI = "/lol-lobby/v2/received-invitations";
+const FRIENDS_URI = "/lol-chat/v1/friends";
+const SUMMONER_URI = "/lol-summoner/v2/summoners/puuid/";
+const RANKED_URI = "/lol-ranked/v1/ranked-stats/";
 
 const TLS_DIR = join(import.meta.dir, "tls");
 const WARD_ART = "/lol-game-data/assets/content/src/LeagueClient/WardSkinImages";
@@ -100,12 +104,15 @@ function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
   const roles = [["MIDDLE", "BOTTOM"], ["JUNGLE", "TOP"], ["TOP", "UTILITY"], ["UTILITY", "BOTTOM"], ["FILL", "UNSELECTED"]];
   const member = (i: number): Obj => ({
     puuid: `puuid-${i}`,
-    summonerName: i === 0 ? "Me" : `Friend ${i}`,
+    summonerName: "",
     isLeader: i === 0,
     isSpectator: false,
     ready: true,
     firstPositionPreference: roles[i % roles.length]![0],
     secondPositionPreference: roles[i % roles.length]![1],
+    allowedInviteOthers: true,
+    allowedKickOthers: i === 0,
+    allowedToggleInvite: i === 0,
   });
   const members = Array.from({ length: memberCount }, (_, i) => member(i));
   return {
@@ -113,6 +120,7 @@ function buildLobby(queueId: number, config: Obj, memberCount: number): Obj {
     gameConfig: { queueId, gameMode: "CLASSIC", mapId: 11, isCustom: false, maxLobbySize: 5, showPositionSelector: true, ...config },
     localMember: members[0],
     members,
+    invitations: members.map((m) => ({ invitationId: "", invitationType: "invalid", toPuuid: m.puuid, toSummonerName: "", state: "Accepted", timestamp: "0" })),
   };
 }
 
@@ -163,6 +171,15 @@ export class MockLcu {
   readyCheck: Obj | null = null;
   session: Obj | null = null;
   lobby: Obj | null = null;
+  invites: Obj[] = [];
+  friends: Obj[] = [];
+  // [tier, division] in solo/duo and flex, by puuid; anyone else is unranked, and null makes the lookup fail
+  ranks: Record<string, { solo: [string, string]; flex: [string, string] } | null> = {
+    "puuid-0": { solo: ["EMERALD", "II"], flex: ["PLATINUM", "I"] },
+    "puuid-1": { solo: ["DIAMOND", "IV"], flex: ["EMERALD", "III"] },
+    "puuid-2": { solo: ["GRANDMASTER", "I"], flex: ["MASTER", "I"] },
+    "puuid-3": { solo: ["", "NA"], flex: ["SILVER", "III"] },
+  };
   // queues the client reports as not available, and whether it answers the queue list at all
   disabledQueues = new Set<number>([430]);
   queuesReady = true;
@@ -264,7 +281,7 @@ export class MockLcu {
     this.notify();
   }
 
-  private setPhase(phase: string): void {
+  setPhase(phase: string): void {
     this.phase = phase;
     this.emit(PHASE_URI, "Update", phase);
     this.notify();
@@ -292,6 +309,91 @@ export class MockLcu {
     this.lobby = null;
     this.emit(LOBBY_URI, "Delete", null);
     this.setPhase("None");
+  }
+
+  // shaped like an invite from the real client; that the list is resent whole on every change is assumed
+  receiveInvite(over: Obj = {}): void {
+    const n = this.invites.length + 1;
+    this.invites.push({
+      invitationId: `invite-${n}`,
+      invitationType: "party",
+      fromPuuid: `puuid-friend-${n}`,
+      fromSummonerName: "",
+      state: "Pending",
+      timestamp: String(1_700_000_000_000 + n),
+      canAcceptInvitation: true,
+      restrictions: [],
+      ...over,
+      gameConfig: { queueId: 440, gameMode: "CLASSIC", mapId: 11, inviteGameType: "RANKED_FLEX_SR", ...over.gameConfig },
+    });
+    this.emitInvites();
+  }
+
+  // the lobby in a friend's chat status, shaped like the real client's
+  setFriendParty(puuid: string, queueId: number, size: number, maxPlayers = 5): void {
+    const summonerPuuids = Array.from({ length: size }, (_, i) => `${puuid}-${i}`);
+    const friend = { id: `${puuid}@chat`, puuid, lol: { pty: JSON.stringify({ partyId: "party", queueId, maxPlayers, summonerPuuids }) } };
+    this.friends = [...this.friends.filter((f) => f.puuid !== puuid), friend];
+    this.emit(`${FRIENDS_URI}/${friend.id}`, "Update", friend);
+  }
+
+  addFriend(puuid: string, over: Obj = {}): void {
+    this.friends.push({ id: `${puuid}@chat`, puuid, summonerId: 1000 + this.friends.length, gameName: puuid, name: puuid, icon: 29, availability: "chat", ...over });
+  }
+
+  // as recorded: one entry per player, changed in place, which stays after they join, decline or are kicked
+  private setInvitation(l: Obj, puuid: string, state: string): void {
+    const entry = l.invitations.find((i: Obj) => i.toPuuid === puuid);
+    if (entry) entry.state = state;
+    else l.invitations.push({ invitationId: "", invitationType: "invalid", toPuuid: puuid, toSummonerName: "", state, timestamp: "0" });
+  }
+
+  friendAnswers(puuid: string, answer: "accept" | "decline"): void {
+    this.updateLobby((l) => {
+      this.setInvitation(l, puuid, answer === "accept" ? "Accepted" : "Declined");
+      if (answer === "accept") l.members.push({ ...l.members[0], puuid, isLeader: false, allowedInviteOthers: true, allowedKickOthers: false, allowedToggleInvite: false });
+    });
+  }
+
+  // response and errors are assumed
+  private manageMember(puuid: string, op: string): Response {
+    if (!this.lobby?.localMember.isLeader) return fail(400, "Not the leader");
+    if (!this.lobby.members.some((m: Obj) => m.puuid === puuid)) return fail(404, "MEMBER_NOT_FOUND");
+    this.updateLobby((l) => {
+      if (op === "kick") {
+        l.members = l.members.filter((m: Obj) => m.puuid !== puuid);
+        this.setInvitation(l, puuid, "Kicked");
+      } else if (op !== "promote") {
+        l.members.find((m: Obj) => m.puuid === puuid).allowedInviteOthers = op === "grant-invite";
+      } else {
+        for (const m of l.members) m.isLeader = m.allowedKickOthers = m.allowedToggleInvite = m.puuid === puuid;
+        l.localMember = l.members.find((m: Obj) => m.puuid === l.localMember.puuid);
+      }
+    });
+    return empty();
+  }
+
+  private emitInvites(): void {
+    this.emit(INVITES_URI, "Update", structuredClone(this.invites));
+    this.notify();
+  }
+
+  // errors are assumed
+  private answerInvite(id: string, answer: string): Response {
+    const invite = this.invites.find((i) => i.invitationId === id && i.state === "Pending");
+    if (!invite) return fail(404, "INVITATION_NOT_FOUND");
+    this.invites = this.invites.filter((i) => i !== invite);
+    this.emitInvites();
+    if (answer === "accept") {
+      const { queueId, gameMode, mapId } = invite.gameConfig;
+      this.enterLobby({ queueId, gameMode, mapId }, 2);
+      this.updateLobby((l) => {
+        l.localMember.isLeader = false;
+        l.members[0].isLeader = false;
+        l.members[1].isLeader = true;
+      });
+    }
+    return empty();
   }
 
   startSearch(): void {
@@ -517,6 +619,28 @@ export class MockLcu {
       const ids = [400, 420, 430, 440, 450, 480, 1750, 2400, 3100];
       return json(ids.map((id) => ({ id, name: `Queue ${id}`, category: id === 3100 ? "Custom" : "PvP", queueAvailability: this.disabledQueues.has(id) ? "QueueDisabled" : "Available" })));
     }
+    if (key === `GET ${FRIENDS_URI}`) return json(this.friends);
+    if (key === `GET ${INVITES_URI}`) return json(this.invites);
+    const answer = method === "POST" && path.startsWith(`${INVITES_URI}/`) ? /^([^/]+)\/(accept|decline)$/.exec(path.slice(INVITES_URI.length + 1)) : null;
+    if (answer) return this.answerInvite(decodeURIComponent(answer[1]!), answer[2]!);
+    if (method === "GET" && path.startsWith(SUMMONER_URI)) {
+      const puuid = decodeURIComponent(path.slice(SUMMONER_URI.length));
+      return json({ puuid, displayName: "", internalName: "", gameName: puuid === "puuid-0" ? "Me" : puuid.replace(/^puuid-(friend-)?/, "Friend "), tagLine: "EUW", profileIconId: 588 });
+    }
+    if (method === "GET" && path.startsWith(RANKED_URI)) {
+      const ranks = this.ranks[decodeURIComponent(path.slice(RANKED_URI.length))];
+      if (ranks === null) return fail(500, "Ranked stats unavailable"); // assumed
+      const entry = (queueType: string, [tier, division]: [string, string] = ["", "NA"]) => ({ queueType, tier, division, leaguePoints: 0 });
+      return json({ queueMap: { RANKED_SOLO_5x5: entry("RANKED_SOLO_5x5", ranks?.solo), RANKED_FLEX_SR: entry("RANKED_FLEX_SR", ranks?.flex) } });
+    }
+    const manage = method === "POST" ? /^\/lol-lobby\/v3\/lobby\/members\/([^/]+)\/(kick|promote|grant-invite|revoke-invite)$/.exec(path) : null;
+    if (manage) return this.manageMember(decodeURIComponent(manage[1]!), manage[2]!);
+    if (key === `POST ${LOBBY_URI}/invitations`) {
+      const list = body as Obj[];
+      if (!this.lobby || !Array.isArray(list)) return fail(400, "Bad invitations"); // assumed
+      this.updateLobby((l) => list.forEach((i) => this.setInvitation(l, i.toPuuid, "Pending")));
+      return json(list.map((i) => ({ ...i, state: "Pending" })));
+    }
     if (key === `GET ${LOBBY_URI}`) return this.lobby ? json(this.lobby) : fail(404, "Invalid URI format");
     if (key === `POST ${LOBBY_URI}`) {
       const queueId = (body as Obj | undefined)?.queueId;
@@ -526,6 +650,12 @@ export class MockLcu {
       if (this.lobby) this.updateLobby((l) => Object.assign(l.gameConfig, { gameMode: "CLASSIC", mapId: 11, maxLobbySize: 5, showPositionSelector: true, ...config }));
       else this.enterLobby(config);
       return json(this.lobby);
+    }
+    // response and errors are assumed
+    if (key === `DELETE ${LOBBY_URI}`) {
+      if (!this.lobby) return fail(404, "LOBBY_NOT_FOUND");
+      this.leaveLobby();
+      return empty();
     }
     if (key === `POST ${LOBBY_URI}/matchmaking/search`) {
       // errors are assumed

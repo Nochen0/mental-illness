@@ -1,6 +1,7 @@
 import { useRef, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
+import { AppVersion } from "../components/AppVersion";
 import { Sheet } from "../components/Sheet";
 import { AutoAcceptSection } from "./AutoAcceptSection";
 import { PhoneSection } from "./PhoneSection";
@@ -23,6 +24,7 @@ export function SettingsSheet({ visible, onClose }: Props) {
         {/* the last section, so its warning ends at the bottom */}
         <AutoAcceptSection onWarningShown={() => scroll.current?.scrollToEnd({ animated: true })} />
       </ScrollView>
+      <AppVersion />
     </Sheet>
   );
 }

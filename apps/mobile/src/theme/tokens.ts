@@ -11,6 +11,7 @@ export const colors = {
   accentText: "#ffffff",
   bad: "#b3262a",
   warn: "#f0a33c",
+  warnLine: "#6b4a1c",
   good: "#4ade80",
   errorBg: "#2a1214",
   errorLine: "#6e1f23",
@@ -29,4 +30,5 @@ export const fonts = {
   black: "Montserrat_800ExtraBold",
   mono: "JetBrainsMono_600SemiBold",
   monoBold: "JetBrainsMono_700Bold",
+  rank: "IBMPlexSans_600SemiBold",
 } as const;

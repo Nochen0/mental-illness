@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: invite options</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.35 Montserrat, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 18px; }
+  .keys button { background: #131315; color: #f4f4f5; border: 1px solid #2a2a2e; border-radius: 6px; padding: 6px 12px; font-size: 12.5px; }
+  .keys button.on { border-color: #f4f4f5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 26px 18px; }
+  h2 { font-size: 14px; margin: 0 0 8px; text-align: center; }
+  .phone { --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --hi: #55555c; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --good: #4ade80; --mono: "JetBrains Mono", ui-monospace, monospace;
+    max-width: 350px; height: 620px; margin: 0 auto; overflow: hidden; display: flex; flex-direction: column; padding-top: 18px; background: #09090a; color: var(--text); border: 1px solid var(--line); border-radius: 28px; }
+  .bar { flex: none; margin: 0 14px; height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font: 600 11.5px var(--mono); color: var(--dim); }
+  .dot { width: 7px; height: 7px; border-radius: 4px; background: var(--good); flex: none; }
+  .middle { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 20px; text-align: center; }
+  .label { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); }
+  .title { font-weight: 700; font-size: 22px; letter-spacing: -.3px; }
+  .dim { color: var(--dim); font-weight: 500; font-size: 13px; }
+  .members { align-self: stretch; display: grid; gap: 1px; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); text-align: left; }
+  .members div { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px; background: var(--panel); font-weight: 500; }
+  .footer { flex: none; display: grid; gap: 10px; padding: 12px 20px 20px; }
+  .btn { height: 48px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 800; }
+  .ghost { background: none; border: 1px solid var(--hi); font-weight: 700; }
+  .row { display: flex; gap: 8px; }
+  .row .btn:last-child { flex: 1; }
+  .sq { width: 48px; flex: none; display: grid; place-items: center; color: var(--dim); }
+  .txt { flex: 1; min-width: 0; text-align: left; }
+  .txt b { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txt span { color: var(--dim); font-weight: 500; font-size: 12.5px; }
+  .count { font: 600 12px var(--mono); color: var(--dim); padding: 10px 6px; }
+
+  .a { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 12px; position: relative; }
+  .deck { margin-top: 6px; }
+  .deck::before { content: ""; position: absolute; left: 12px; right: 12px; top: -7px; height: 6px; border: 1px solid var(--line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--panel2); }
+  .a .btn { height: 44px; }
+  .a .sq { width: 44px; }
+
+  .b { flex: none; margin: 0 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+  .b .bar { margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .b .in { display: flex; align-items: stretch; height: 54px; }
+  .b .txt { align-self: center; padding-left: 12px; }
+  .b .sq { width: 42px; }
+  .b .go { width: 84px; background: var(--accent); color: #fff; font-weight: 800; }
+
+  .c .title { font-size: 28px; }
+  .c { align-self: stretch; display: grid; gap: 4px; justify-items: center; }
+  .c .row { align-self: stretch; justify-self: stretch; margin-top: 14px; }
+  .pips { display: flex; gap: 6px; margin-top: 12px; }
+  .pips i { width: 6px; height: 6px; border-radius: 3px; background: var(--hi); }
+  .pips i.on { background: var(--text); width: 16px; }
+
+  .d { flex: none; background: var(--panel); border-top: 2px solid var(--accent); border-radius: 18px 18px 0 0; padding: 16px 20px 20px; display: grid; gap: 14px; }
+  .d .txt b { font-size: 18px; }
+  .d .top { display: flex; align-items: center; }
+
+  .e { flex: none; margin: 8px 14px 0; display: flex; gap: 6px; height: 48px; }
+  .e .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 800; white-space: nowrap; }
+  .e .go span { font-weight: 600; font-size: 12.5px; flex: 1; text-align: left; }
+  .e .sq { width: 44px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="keys" id="keys"></div>
+<div class="grid" id="grid"></div>
+<script>
+const INVITES = [["Kestrel", "Ranked Flex"], ["Oriole", "ARAM Mayhem"], ["Mira", "Arena"], ["Pax", "Normal Draft"]];
+const s = { many: false, lobby: false, at: 0 };
+const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const BAR = '<div class="bar"><span class="dot"></span>DESKTOP-PC</div>';
+const no = (cls = "") => `<button class="sq ${cls}" aria-label="Decline">${X}</button>`;
+const next = (text) => s.many ? `<button class="count" data-next aria-label="Next invite">${text}</button>` : "";
+const pos = () => `${s.at + 1}/${INVITES.length} ›`;
+const members = () => `<div class="members"><div><span class="dot"></span>You</div><div><span class="dot"></span>Juniper</div></div>`;
+const middle = (top) => `<div class="middle">${top ?? (s.lobby ? `<div class="label">IN THE LOBBY</div><div class="title">Ranked Solo/Duo</div>` : `<div class="title">Ready when you are</div><div class="dim">Create a lobby to get started.</div>`)}${s.lobby ? members() : ""}</div>`;
+const main = (ghost) => `<button class="btn ${ghost ? "ghost" : ""}">${s.lobby ? "Find match" : "Create lobby"}</button>`;
+const footer = (ghost, before = "") => `<div class="footer">${before}${main(ghost)}</div>`;
+const txt = (n, m) => `<div class="txt"><b>${n}</b><span>${m}</span></div>`;
+
+const OPTIONS = [
+  ["1. Card above the main button", (n, m) => BAR + middle() + footer(true, `<div class="a ${s.many ? "deck" : ""}"><div class="row" style="align-items:center">${txt(n, m + " invite")}${next(pos())}</div><div class="row">${no("btn ghost")}<button class="btn">Join lobby</button></div></div>`)],
+  ["2. Part of the connection bar", (n, m) => `<div class="b">${BAR}<div class="in">${txt(n, m)}${next(pos())}${no()}<button class="go">Join</button></div></div>` + middle() + footer(false)],
+  ["3. Centre stage", (n, m) => BAR + middle(`<div class="c"><div class="label">INVITE FROM</div><div class="title">${n}</div><div class="dim">${m}</div><div class="row">${no("btn ghost")}<button class="btn">Join lobby</button></div>${s.many ? `<button class="pips" data-next aria-label="Next invite">${INVITES.map((_, i) => `<i class="${i === s.at ? "on" : ""}"></i>`).join("")}</button>` : ""}</div>`) + footer(true)],
+  ["4. Bottom panel", (n, m) => BAR + middle() + `<div class="d"><div class="top">${txt(n, "invited you to " + m)}${next(pos())}</div><div class="row"><button class="btn ghost" style="flex:1">Decline</button><button class="btn">Join</button></div>${`<button class="dim">${s.lobby ? "Find match" : "Create lobby"} instead</button>`}</div>`],
+  ["5. The whole strip is the button", (n, m) => BAR + `<div class="e"><button class="go">Join ${n}<span>${m}</span>${ARROW}</button>${s.many ? `<button class="sq" data-next style="font:600 12px var(--mono)" aria-label="Next invite">+${INVITES.length - 1}</button>` : ""}${no()}</div>` + middle() + footer(true)],
+];
+function draw() {
+  const key = (k, v, label) => `<button class="${s[k] === v ? "on" : ""}" data-k="${k}" data-v="${v ? 1 : ""}">${label}</button>`;
+  document.getElementById("keys").innerHTML = key("many", false, "one invite") + key("many", true, "several") + '<span style="width:10px"></span>' + key("lobby", false, "main screen") + key("lobby", true, "in a lobby");
+  document.getElementById("grid").innerHTML = OPTIONS.map(([name, f]) => `<section><h2>${name}</h2><div class="phone">${f(...INVITES[s.at])}</div></section>`).join("");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.k) { s[b.dataset.k] = !!b.dataset.v; s.at = 0; draw(); }
+  else if ("next" in b.dataset) { s.at = (s.at + 1) % INVITES.length; draw(); }
+});
+draw();
+</script>
+</body>
+</html>

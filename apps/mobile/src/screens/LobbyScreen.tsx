@@ -1,59 +1,81 @@
-import { ScrollView, StyleSheet, View } from "react-native";
-import { AppText } from "../components/AppText";
-import { Button } from "../components/Button";
-import { Chip } from "../components/Chip";
-import { CreateLobbyButton } from "../components/CreateLobbyButton";
+import { useState } from "react";
+import { Animated, ScrollView, StyleSheet, View } from "react-native";
+import { FadeIn } from "../components/FadeIn";
+import { InviteRow } from "../components/InviteRow";
+import { InviteStrip } from "../components/InviteStrip";
+import { LeaderCrown } from "../components/LeaderCrown";
+import { LeaveLobbyButton } from "../components/LeaveLobbyButton";
+import { LobbyActions } from "../components/LobbyActions";
+import { LobbyInfoRow } from "../components/LobbyInfoRow";
 import { LobbyMemberRow } from "../components/LobbyMemberRow";
-import { PcLink } from "../components/PcLink";
+import { LobbyStatus } from "../components/LobbyStatus";
+import { QueueActions } from "../components/QueueActions";
+import { QueueStatus } from "../components/QueueStatus";
 import { RoleSlots } from "../components/RoleSlots";
-import { lobbyTitle, memberName, roleIssues, startBlocker } from "../champSelect/derive";
+import { leaderFirst, lobbyTitle, memberName, memberRank, roleIssues } from "../champSelect/derive";
 import { useQueueCommand } from "../hooks/useQueueCommand";
 import { useSessionSelector } from "../hooks/useSessionSelector";
-import { colors } from "../theme/tokens";
+import { useSlideOnChange } from "../hooks/useSlideOnChange";
+import { canInviteNow, memberActions } from "../lobby/party";
+import { colors, radius } from "../theme/tokens";
 
 export function LobbyScreen() {
-  const lobby = useSessionSelector((s) => s.state.lobby);
-  const { run, pending, error } = useQueueCommand("startQueue");
-  if (!lobby) return null;
-  const blocker = startBlocker(lobby);
-  const roles = roleIssues(lobby);
-  const rolesBlock = roles.messages.length > 0;
-  // the role messages say more than the client's generic "can't start"
-  const hint = rolesBlock && lobby.isLeader ? null : blocker;
-  const startLabel = lobby.isCustom ? "Start game" : "Find match";
+  const current = useSessionSelector((s) => s.state.lobby);
+  const queueing = useSessionSelector((s) => s.state.phase === "Matchmaking");
+  const leave = useQueueCommand("leaveLobby");
+  const slide = useSlideOnChange(queueing);
+  // no fade when the screen itself opens, e.g. back from a match-found screen
+  const [openedQueueing] = useState(queueing);
+  const [switched, setSwitched] = useState(false);
+  if (!switched && queueing !== openedQueueing) setSwitched(true);
+  if (!current) return null;
+  // reordered before anything reads it: role issues and "Player 2" labels go by position in the list
+  const lobby = leaderFirst(current);
+  const issues = roleIssues(lobby);
+  const view = queueing ? "queue" : "lobby";
   return (
     <View style={styles.root}>
+      {queueing ? null : <InviteStrip />}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.middle}>
-        <AppText variant="label">In the lobby</AppText>
-        <AppText variant="title">{lobbyTitle(lobby)}</AppText>
-        <View style={styles.chips}>
-          <Chip label={`${lobby.members.length}/${lobby.maxMembers} players`} />
-          {lobby.draft ? null : <Chip label="Champ select on PC" />}
-          {lobby.isCustom ? <Chip label="Custom" /> : null}
-        </View>
-        <View style={styles.members}>
-          {lobby.positions ? (
-            <View style={styles.columns}>
-              <AppText variant="mono" style={styles.column}>{lobby.isCustom ? "ROLE" : "1ST"}</AppText>
-              {lobby.isCustom ? null : <AppText variant="mono" style={styles.column}>2ND</AppText>}
-            </View>
-          ) : null}
-          {lobby.members.map((m, i) => (
-            <LobbyMemberRow key={i} member={m} name={memberName(m, i)} clashing={roles.clashing.has(i)} single={lobby.isCustom} />
-          ))}
-        </View>
-        {lobby.positions ? <RoleSlots positions={lobby.positions} single={lobby.isCustom} /> : null}
+        <FadeIn key={`status-${view}`} animate={switched} style={styles.status}>
+          {queueing ? <QueueStatus title={lobbyTitle(lobby)} /> : <LobbyStatus lobby={lobby} leaving={leave.pending} />}
+        </FadeIn>
+        {queueing ? null : (
+          <FadeIn animate={switched} style={styles.leave}>
+            <LeaveLobbyButton confirm={lobby.members.length > 1} pending={leave.pending} onLeave={() => void leave.run()} />
+          </FadeIn>
+        )}
+        {queueing ? null : (
+          <FadeIn animate={switched} style={styles.info}>
+            <LobbyInfoRow lobby={lobby} />
+          </FadeIn>
+        )}
+        <Animated.View ref={slide.ref} onLayout={slide.onLayout} style={[styles.party, slide.style]}>
+          <View style={styles.members}>
+            {lobby.members.map((m, i) => (
+              <LobbyMemberRow key={m.puuid || i} member={m} name={memberName(m, i)} rank={memberRank(m, lobby.queueId)} clashing={!queueing && issues.clashing.has(i)} single={lobby.isCustom} actions={queueing ? null : memberActions(lobby, m)} />
+            ))}
+          </View>
+          {lobby.members[0]?.isLeader ? <LeaderCrown /> : null}
+        </Animated.View>
+        {!queueing && (canInviteNow(lobby) || lobby.invited.length > 0) ? (
+          <FadeIn animate={switched} style={styles.invites}>
+            <InviteRow lobby={lobby} />
+          </FadeIn>
+        ) : null}
+        {lobby.positions && !queueing ? (
+          <FadeIn animate={switched}>
+            <RoleSlots positions={lobby.positions} single={lobby.isCustom} />
+          </FadeIn>
+        ) : null}
       </ScrollView>
-      <View style={styles.footer}>
-        {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
-        {roles.messages.map((message) => (
-          <AppText key={message} variant="dim" style={styles.error}>{message}</AppText>
-        ))}
-        {hint ? <AppText variant="dim" style={styles.hint}>{hint}</AppText> : null}
-        {lobby.isLeader && !lobby.isCustom ? <CreateLobbyButton label="Change mode" variant="ghost" current={lobby.queueId} /> : null}
-        <Button label={pending ? "Starting…" : startLabel} disabled={blocker !== null || rolesBlock || pending} onPress={() => void run()} style={styles.start} />
-        <PcLink />
-      </View>
+      <FadeIn key={`actions-${view}`} animate={switched} style={styles.footer}>
+        {queueing ? (
+          <QueueActions />
+        ) : (
+          <LobbyActions lobby={lobby} issues={issues} leaving={leave.pending} leaveError={leave.error} />
+        )}
+      </FadeIn>
     </View>
   );
 }
@@ -61,14 +83,14 @@ export function LobbyScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
-  middle: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
-  chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
-  members: { alignSelf: "stretch", gap: 6, marginTop: 8 },
-  // lines the headings up with the role boxes in the rows below
-  columns: { flexDirection: "row", justifyContent: "flex-end", gap: 6, paddingRight: 11 },
-  column: { width: 36, textAlign: "center", fontSize: 9 },
-  footer: { alignItems: "center", gap: 10, paddingBottom: 22, paddingHorizontal: 20 },
-  start: { alignSelf: "stretch" },
-  hint: { textAlign: "center", fontSize: 13 },
-  error: { color: colors.errorText, fontSize: 13, textAlign: "center" },
+  middle: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
+  status: { alignItems: "center", gap: 8, marginBottom: 8 },
+  info: { alignSelf: "stretch" },
+  invites: { alignSelf: "stretch" },
+  leave: { position: "absolute", top: 8, right: 14 },
+  // zIndex keeps the sliding list above what fades in
+  party: { alignSelf: "stretch", zIndex: 1 },
+  // the background shows through the 1px gaps as dividers; the crown stays outside this view because it clips
+  members: { gap: 1, overflow: "hidden", borderWidth: 1, borderColor: colors.line, borderRadius: radius.tile, backgroundColor: colors.line },
+  footer: { alignItems: "center", gap: 10, paddingTop: 12, paddingBottom: 22, paddingHorizontal: 20 },
 });

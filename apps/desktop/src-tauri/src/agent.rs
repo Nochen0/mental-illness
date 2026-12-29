@@ -3,7 +3,10 @@ use std::{path::PathBuf, sync::Mutex, time::Duration};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_shell::{process::CommandChild, process::CommandEvent, ShellExt};
+use tauri_plugin_shell::{
+    process::{Command, CommandChild, CommandEvent},
+    ShellExt,
+};
 
 #[derive(Default)]
 pub struct AgentProcess(Mutex<Inner>);
@@ -16,16 +19,30 @@ struct Inner {
     run: u64,
 }
 
+// dev runs the agent from source, so edits restart it without recompiling the sidecar
+#[cfg(debug_assertions)]
+fn command(app: &AppHandle) -> Result<Command, tauri_plugin_shell::Error> {
+    // bun only watches files under its working directory, and packages/protocol must be included
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
+    Ok(app
+        .shell()
+        .command("bun")
+        .args(["--watch", "--no-clear-screen", "apps/agent/src/main.ts"])
+        .current_dir(root))
+}
+
+#[cfg(not(debug_assertions))]
+fn command(app: &AppHandle) -> Result<Command, tauri_plugin_shell::Error> {
+    app.shell().sidecar("agent")
+}
+
 pub fn start(app: &AppHandle) {
     let state = app.state::<AgentProcess>();
     let mut inner = state.0.lock().unwrap();
     if inner.child.is_some() {
         return;
     }
-    let spawned = app
-        .shell()
-        .sidecar("agent")
-        .and_then(|command| command.args(["run", "--exit-with-parent"]).spawn());
+    let spawned = command(app).and_then(|command| command.args(["run", "--exit-with-parent"]).spawn());
     let (mut events, child) = match spawned {
         Ok(spawned) => spawned,
         Err(err) => {

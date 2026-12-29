@@ -159,6 +159,20 @@ describe("LcuConnection", () => {
     }
   });
 
+  test("lobby members get the names the client leaves empty", async () => {
+    const h = await startHarness();
+    try {
+      await untilState(h.store, (s) => s.lcu === "connected");
+      h.mock.enterLobby({}, 3);
+      const names = (s: typeof h.store.current) => s.lobby?.members.map((m) => m.name).join();
+      await untilState(h.store, (s) => names(s) === "Me,Friend 1,Friend 2");
+      h.mock.leaveLobby();
+      await untilState(h.store, (s) => s.lobby === null);
+    } finally {
+      await h.close();
+    }
+  });
+
   test("resync re-reads a lobby the events missed", async () => {
     const h = await startHarness();
     try {

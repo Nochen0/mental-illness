@@ -1,6 +1,6 @@
 import { READY_CHECK_SECONDS } from "@mental-illness/protocol";
-import { CREATABLE_QUEUES, type QueueGroup } from "@mental-illness/protocol";
-import type { Lobby, LobbyMember, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, rankedQueue, type QueueGroup } from "@mental-illness/protocol";
+import type { Invite, Lobby, LobbyMember, MyAction, Player, SupportedChampSelect, Swap } from "@mental-illness/protocol";
 
 export type Focus =
   | { kind: "intent"; action: MyAction }
@@ -213,13 +213,30 @@ const MODE_NAMES: Record<string, string> = { CLASSIC: "Summoner's Rift", ARAM: "
 
 const titleCase = (raw: string): string => raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
 
-export function lobbyTitle(lobby: Lobby): string {
+export function lobbyTitle(lobby: Pick<Lobby, "queueId" | "gameMode" | "isCustom">): string {
   if (lobby.queueId !== null) {
     const known = QUEUE_NAMES[lobby.queueId] ?? MORE_QUEUE_NAMES[lobby.queueId];
     if (known) return known;
   }
   if (lobby.isCustom) return "Custom Game";
   return MODE_NAMES[lobby.gameMode] ?? (lobby.gameMode ? titleCase(lobby.gameMode) : "Lobby");
+}
+
+const MAP_TAGS: Record<number, string> = { 11: "SR", 12: "HA" };
+
+// The way the client words it, e.g. "1/5 Ranked Flex (SR)".
+export function inviteSummary(invite: Invite): string {
+  const tag = invite.mapId === null ? undefined : MAP_TAGS[invite.mapId];
+  const mode = lobbyTitle({ ...invite, isCustom: false });
+  return `${invite.party ? `${invite.party.size}/${invite.party.max} ` : ""}${mode}${tag ? ` (${tag})` : ""}`;
+}
+
+export type InvitePosition = { id: string; index: number };
+
+// Stays on the invite being looked at while others come and go; once that one is gone, its place goes to the next.
+export function inviteIndex(invites: readonly Invite[], at: InvitePosition | null): number {
+  const found = invites.findIndex((i) => i.id === at?.id);
+  return found >= 0 ? found : Math.max(0, Math.min(at?.index ?? 0, invites.length - 1));
 }
 
 // Why the start button is off, or null when it is on.
@@ -297,13 +314,51 @@ export const SECONDARY_ROLES = ROLES.filter((r) => r !== "fill");
 
 export const memberName = (member: LobbyMember, index: number): string => member.name ?? (member.isLocal ? "You" : `Player ${index + 1}`);
 
+export const leaderFirst = (lobby: Lobby): Lobby => ({
+  ...lobby,
+  members: [...lobby.members.filter((m) => m.isLeader), ...lobby.members.filter((m) => !m.isLeader)],
+});
+
+export function lobbyInfo(lobby: Lobby): string {
+  const parts = [`${lobby.members.length}/${lobby.maxMembers} players`];
+  if (!lobby.draft) parts.push("Champ select on PC");
+  if (lobby.isCustom) parts.push("Custom");
+  return parts.join(" · ");
+}
+
+const DIVISIONS = [null, "I", "II", "III", "IV"] as const;
+
+// A member's rank in the lobby's own queue; null when that queue has no ranks. A dash means unknown, which is not the same as unranked.
+export function memberRank(member: LobbyMember, queueId: number | null): string | null {
+  const queue = rankedQueue(queueId);
+  if (!queue) return null;
+  if (!member.ranks) return "–";
+  const rank = member.ranks[queue];
+  if (!rank) return "Unranked";
+  const division = DIVISIONS[rank.division ?? 0];
+  return `${titleCase(rank.tier)}${division ? ` ${division}` : ""}`;
+}
+
 const listNames = (names: string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
+export type RoleClash = { names: string; roles: string };
+export type RoleIssues = { missing: string[]; clashes: RoleClash[]; summary: string | null; clashing: ReadonlySet<number> };
+
+function roleSummary(missing: readonly string[], clashes: number, isCustom: boolean): string | null {
+  const noun = isCustom ? "a role" : "roles";
+  const others = missing.length - 1;
+  const parts: string[] = [];
+  if (missing.includes("You")) parts.push(others ? `You and ${others} other${others > 1 ? "s" : ""} need ${noun}` : `You need ${noun}`);
+  else if (missing.length) parts.push(missing.length > 1 ? `${missing.length} players need ${noun}` : `1 player needs ${noun}`);
+  if (clashes) parts.push(`${clashes} role clash${clashes > 1 ? "es" : ""}`);
+  return parts.length ? parts.join(" · ") : null;
+}
+
 // What the party's roles still get wrong: someone has not chosen, or two members hold the same pair in either order.
-export function roleIssues(lobby: Lobby): { messages: string[]; clashing: ReadonlySet<number> } {
+export function roleIssues(lobby: Lobby): RoleIssues {
   const people = lobby.members.map((m, i) => ({ positions: m.positions, label: m.isLocal ? "You" : memberName(m, i), index: i }));
-  const missing = people.filter(({ positions }) => positions && positions[0] !== "fill" && (!positions[0] || (!lobby.isCustom && !positions[1])));
-  const messages = missing.length ? [`${listNames(missing.map((p) => p.label))} still ${missing.length > 1 || missing[0]?.label === "You" ? "need" : "needs"} to pick ${lobby.isCustom ? "a role" : "roles"}.`] : [];
+  const missing = people.filter(({ positions }) => positions && positions[0] !== "fill" && (!positions[0] || (!lobby.isCustom && !positions[1]))).map((p) => p.label);
+  const clashes: RoleClash[] = [];
   const clashing = new Set<number>();
   people.forEach((a, i) => {
     const [first, second] = a.positions ?? [null, null];
@@ -312,10 +367,10 @@ export function roleIssues(lobby: Lobby): { messages: string[]; clashing: Readon
       const other = b.positions;
       if (!other || !((other[0] === first && other[1] === second) || (other[0] === second && other[1] === first))) continue;
       clashing.add(a.index).add(b.index);
-      messages.push(`${a.label} and ${b.label} both picked ${roleName(first)} + ${roleName(second)}.`);
+      clashes.push({ names: `${a.label} and ${b.label}`, roles: `${roleName(first)} + ${roleName(second)}` });
     }
   });
-  return { messages, clashing };
+  return { missing, clashes, summary: roleSummary(missing, clashes.length, lobby.isCustom), clashing };
 }
 
 const QUEUE_GROUPS: readonly { group: QueueGroup; title: string }[] = [

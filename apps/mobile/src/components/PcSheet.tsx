@@ -3,6 +3,7 @@ import { session } from "../app/services";
 import { usePcReachability } from "../hooks/usePcReachability";
 import { useSessionSelector } from "../hooks/useSessionSelector";
 import { colors, fonts, radius } from "../theme/tokens";
+import { AppVersion } from "./AppVersion";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
@@ -73,6 +74,7 @@ export function PcSheet({ visible, onClose }: Props) {
           session.startAdding();
         }}
       />
+      <AppVersion />
     </Sheet>
   );
 }

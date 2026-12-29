@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "@mental-illness/protocol";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { DeviceStore } from "./config/devices";
@@ -75,6 +76,7 @@ export function startControlApi(opts: ControlApiOptions) {
     if (method === "GET" && pathname === "/status") {
       const s = store.current;
       return json({
+        protocol: PROTOCOL_VERSION,
         lcu: s.lcu,
         phase: s.phase,
         phonePort: opts.phonePort(),

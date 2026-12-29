@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PcPrefsState } from "./prefs";
-import { AgentState, Ban, ChampSelect, ChampSelectPhase, Lobby, MyAction, Phase, Player, ReadyCheck, Swap } from "./state";
+import { AgentState, Ban, ChampSelect, ChampSelectPhase, Invite, Lobby, MyAction, Phase, Player, ReadyCheck, Swap } from "./state";
 
 export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("lcu"), lcu: AgentState.shape.lcu }),
@@ -10,6 +10,7 @@ export const StateEvent = z.discriminatedUnion("name", [
   z.object({ name: z.literal("readyCheck"), readyCheck: ReadyCheck.nullable() }),
   // full replacement: the lobby is small and changes rarely
   z.object({ name: z.literal("lobby"), lobby: Lobby.nullable() }),
+  z.object({ name: z.literal("invites"), invites: z.array(Invite) }),
   // full replacement: champ select started, ended, or changed structurally
   z.object({ name: z.literal("champSelect"), champSelect: ChampSelect.nullable() }),
   z.object({ name: z.literal("timer"), phase: ChampSelectPhase, msLeft: z.number(), totalMs: z.number() }),
@@ -29,4 +30,6 @@ export const StateEvent = z.discriminatedUnion("name", [
 export const V2_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["prefs", "autoAccept"]);
 // likewise for protocol 2
 export const V3_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["game"]);
+// and for protocol 3
+export const V4_EVENTS: ReadonlySet<StateEvent["name"]> = new Set(["invites"]);
 export type StateEvent = z.infer<typeof StateEvent>;

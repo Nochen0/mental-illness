@@ -22,7 +22,7 @@ const MODES: readonly SegmentOption<AutoAcceptMode>[] = [
 
 const DISABLED: Record<string, string> = {
   offline: "Connect to your PC to change these.",
-  unsupported: "Update the agent on your PC to use these settings.",
+  unsupported: "Update the desktop app on your PC to use these settings.",
 };
 
 const FALLBACK = defaultPcPrefs().autoAccept;

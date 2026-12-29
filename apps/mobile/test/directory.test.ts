@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ChampionDirectory, type CacheStorage, type IconStore } from "../src/champions/directory";
 import { championIconUrl, championSplashUrl, parseChampions, parseVersions } from "../src/champions/ddragon";
 import { CHECK_ICON, clientIconKey, roleIconUrl } from "../src/champSelect/clientIcons";
+import { parseRoles, ROLES_URL } from "../src/champions/roles";
 import { runeImageUrl, SHARD_ROWS, shardImageUrl } from "../src/runes/runes";
 import { SPELLS, spellIconUrl } from "../src/spells/spells";
 
@@ -26,10 +27,10 @@ function fakeNet(versions: string[], champs: Record<string, ReturnType<typeof ch
   const fetch = async (url: string) => {
     calls.push(url);
     if (offline) throw new Error("offline");
-    if (url.endsWith("/api/versions.json")) return { ok: true, json: async () => versions };
+    if (url.endsWith("/api/versions.json")) return { ok: true, json: async () => versions, text: async () => "" };
     const version = /cdn\/([^/]+)\/data/.exec(url)?.[1] ?? "";
     const body = champs[version];
-    return { ok: !!body, json: async () => body };
+    return { ok: !!body, json: async () => body, text: async () => "" };
   };
   return { fetch, calls, setOffline: (v: boolean) => (offline = v) };
 }
@@ -211,7 +212,7 @@ describe("runes and spells", () => {
     const runesStorage = memoryStorage();
     const icons = memoryIcons();
     const net = fakeNet(["1.0"], {});
-    const fetch = async (url: string) => (url.endsWith("runesReforged.json") ? { ok: true, json: async () => [rawTree(8000), rawTree(8100)] } : net.fetch(url));
+    const fetch = async (url: string) => (url.endsWith("runesReforged.json") ? { ok: true, json: async () => [rawTree(8000), rawTree(8100)], text: async () => "" } : net.fetch(url));
     const first = new ChampionDirectory({ storage, runesStorage, fetch, icons: icons.store });
     await first.start();
     await first.refresh();
@@ -231,12 +232,34 @@ describe("runes and spells", () => {
 });
 
 describe("roles", () => {
-  test("parse: lanes with play rate, lowercased; junk skipped; empty is null", async () => {
-    const { parseRoles } = await import("../src/champions/roles");
-    const lane = (r: number) => ({ playRate: r });
-    const roles = parseRoles({ patch: "1", data: { "266": { TOP: lane(3), JUNGLE: lane(0), MIDDLE: lane(0.4), BOTTOM: lane(0), UTILITY: lane(0) }, "x": {}, "5": { TOP: lane(0) }, "7": 1 } });
-    expect(roles).toEqual({ 266: ["top", "middle"] });
-    expect(parseRoles({ data: {} })).toBeNull();
+  const script = (lanes: Record<string, Record<string, unknown>>) => `(()=>{var O=[,O=>{O.exports=JSON.parse('${JSON.stringify(lanes)}')}]})();`;
+  const lanes = { SUPPORT: { "5": 0.1 }, JUNGLE: { "5": 0.2 }, MIDDLE: { "805": 0.03, "266": 0.01 }, TOP: { "266": 0.05, x: 1, "7": 0 }, BOTTOM: { "22": 0.04 } };
+
+  test("parse: lanes each champion is played in; junk skipped", () => {
+    expect(parseRoles(script(lanes))).toEqual({ 5: ["jungle", "utility"], 22: ["bottom"], 266: ["top", "middle"], 805: ["middle"] });
+  });
+
+  test("parse: a script without all five lanes is null", () => {
+    const { SUPPORT: _, ...rest } = lanes;
+    expect(parseRoles(script(rest))).toBeNull();
     expect(parseRoles("nope")).toBeNull();
+  });
+
+  test("fresh roles replace the cached ones; an unreadable script keeps them", async () => {
+    const rolesStorage = memoryStorage(JSON.stringify({ 266: ["top"] }));
+    const net = fakeNet([], {});
+    let body = "changed";
+    const fetch = async (url: string) => (url === ROLES_URL ? { ok: true, json: async () => null, text: async () => body } : net.fetch(url));
+    const dir = new ChampionDirectory({ storage: memoryStorage(), rolesStorage, fetch });
+    await dir.start();
+    await dir.refresh();
+    await settle();
+    expect(dir.getSnapshot().roles).toEqual({ 266: ["top"] });
+
+    body = script(lanes);
+    await dir.refresh();
+    await settle();
+    expect(dir.getSnapshot().roles?.[805]).toEqual(["middle"]);
+    expect(JSON.parse(rolesStorage.text!)[805]).toEqual(["middle"]);
   });
 });

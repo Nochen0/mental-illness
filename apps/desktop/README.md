@@ -15,6 +15,8 @@ cd apps/desktop
 bun run dev
 ```
 
+UI edits hot reload. Edits to the agent or `packages/protocol` restart the agent, which dev builds run from source with `bun --watch` instead of the sidecar. Edits to `src-tauri` rebuild and relaunch the app.
+
 Point `lockfilePath` in `config.json` at the [mock client](../agent/README.md#mock-league-client) to see a connected state on Linux.
 
 ## Building the installer

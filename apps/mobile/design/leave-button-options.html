@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: leave button options</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 64px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 20px; margin-top: 20px; }
+  h2 { font-size: 15px; margin: 0 0 2px; }
+  .col p { color: #8b97a6; font-size: 12.5px; margin: 0 0 10px; min-height: 36px; }
+  .phone { --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --hi: #55555c; --dim: #8d8d96; --err: #ff9a9d; --mono: "JetBrains Mono", ui-monospace, monospace;
+           zoom: .8; width: 375px; height: 700px; border-radius: 30px; overflow: hidden; background: #09090a; color: #f4f4f5; border: 1px solid #1d1d21; display: flex; flex-direction: column; padding: 24px 20px 20px; }
+  .top { position: relative; flex: 1; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .label { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: #e5383b; text-transform: uppercase; }
+  .title { font-weight: 700; font-size: 24px; }
+  .chip { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 600 10.5px var(--mono); letter-spacing: .6px; color: var(--dim); text-transform: uppercase; }
+  .chip > * { padding: 5px 10px; }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .item { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font-weight: 500; }
+  .item i { width: 8px; height: 8px; border-radius: 4px; background: #4ade80; }
+  .item b { flex: 1; font-weight: 500; }
+  .item small { font: 600 11px var(--mono); color: var(--dim); }
+  .role { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); font: 600 9px var(--mono); color: var(--dim); }
+  .mine { display: flex; justify-content: center; gap: 24px; margin: 12px 0; }
+  .mine .role { width: 56px; height: 56px; border-color: var(--hi); font-size: 11px; }
+  .footer { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 10px; }
+  .btn { flex: 1; min-height: 52px; border-radius: 8px; border: 1px solid transparent; background: #e5383b; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn.ghost { background: none; border-color: var(--hi); font-weight: 700; }
+  .btn.off { background: var(--panel2); border-color: var(--line); color: var(--dim); }
+  .hint { color: var(--dim); font-size: 13px; text-align: center; }
+  .links { display: flex; justify-content: center; gap: 24px; color: var(--dim); font-size: 12.5px; font-weight: 600; text-decoration: underline; }
+  .plain { background: none; border: 0; padding: 0; text-decoration: inherit; }
+  .corner { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--dim); }
+  .chip button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--err); letter-spacing: inherit; text-transform: inherit; }
+  .btn.square { flex: none; width: 52px; }
+  .red { color: var(--err); }
+  .phone button:hover { filter: brightness(1.2); }
+</style>
+</head>
+<body>
+<main class="page">
+  <div id="controls"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const CONTROLS = { size: ["Party", [[1, "solo"], [2, "duo"], [5, "five"]]], leader: ["You are", [[true, "leader"], [false, "member"]]] };
+const PARTY = [["You", "MID", "BOT"], ["Kestrel", "JGL", "FILL"], ["Oriole", "TOP", "SUP"], ["Mira", "SUP", "BOT"], ["Pax", "BOT", "TOP"]];
+const DESIGNS = [
+  ["corner", "1. Corner icon", "Just an exit icon, top right, no box. The quietest option."],
+  ["split", "2. Paired with Change mode", "Two equal buttons above Find match. Members see Leave alone."],
+  ["square", "3. Square beside Find match", "An icon button in the main row, always under your thumb."],
+  ["chip", "4. Part of the player count", "Leave joins the players chip under the mode name."],
+  ["link", "5. Footer link", "Plain text next to Switch or remove PC."],
+];
+const state = { size: 2, leader: true };
+const icon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>`;
+
+function phone(kind) {
+  const leader = state.leader, at = (k, html) => kind === k ? html : "";
+  const change = leader ? `<button class="btn ghost">Change mode</button>` : "";
+  const second = change + at("split", `<button class="btn ghost red">Leave</button>`);
+  return `<div class="phone">
+    <div class="top">${at("corner", `<button class="corner" aria-label="Leave lobby">${icon}</button>`)}
+      <div class="label">In the lobby</div><div class="title">Ranked Flex</div>
+      <div class="chip"><span>${state.size}/5 players</span>${at("chip", "<button>Leave</button>")}</div></div>
+    <div class="list">${PARTY.slice(0, state.size).map(([n, a, b], i) => `<div class="item"><i></i><b>${n}</b>${i === (leader ? 0 : 1) ? "<small>leader</small>" : ""}<span class="role">${a}</span><span class="role">${b}</span></div>`).join("")}</div>
+    <div class="mine"><span class="role">MID</span><span class="role">BOT</span></div>
+    <div class="footer">${leader ? "" : `<div class="hint">Waiting for the party leader to start.</div>`}
+      ${second ? `<div class="row">${second}</div>` : ""}
+      <div class="row">${at("square", `<button class="btn ghost square" aria-label="Leave lobby">${icon}</button>`)}<button class="btn${leader ? "" : " off"}">Find match</button></div>
+      <div class="links">${at("link", `<button class="plain">Leave lobby</button>`)}<span>Switch or remove PC</span></div></div></div>`;
+}
+
+function render() {
+  document.getElementById("controls").innerHTML = Object.entries(CONTROLS).map(([key, [label, options]]) => `<div class="keys"><span>${label}</span>${options.map(([v, t]) => `<button data-key="${key}" data-value="${v}" class="${state[key] === v ? "on" : ""}">${t}</button>`).join("")}</div>`).join("");
+  document.getElementById("grid").innerHTML = DESIGNS.map(([kind, name, note]) => `<section class="col"><h2>${name}</h2><p>${note}</p>${phone(kind)}</section>`).join("");
+}
+document.addEventListener("click", (e) => {
+  const c = e.target.closest("[data-key]");
+  if (!c) return;
+  state[c.dataset.key] = JSON.parse(c.dataset.value);
+  if (state.size === 1 && !state.leader) c.dataset.key === "size" ? state.leader = true : state.size = 2;
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { PcPrefsState } from "./prefs";
 
-// 2 added PC prefs and auto-accept, 3 the game's loading state; the agent still accepts 1
-export const PROTOCOL_VERSION = 3;
+// 2 added PC prefs and auto-accept, 3 the game's loading state, 4 leaving the lobby and invites; the agent still accepts 1
+export const PROTOCOL_VERSION = 4;
 export const MIN_PROTOCOL_VERSION = 1;
 
 export const Phase = z.enum([
@@ -129,15 +129,45 @@ export const LobbyPosition = z.string().nullable();
 // first and second lane preference; "fill" is only ever first and has no second
 export const LobbyPositions = z.tuple([LobbyPosition, LobbyPosition]);
 
+export const Rank = z.object({
+  // the client's own tier name in lower case, e.g. "gold"; not an enum, so a tier added by a patch doesn't break the phone
+  tier: z.string(),
+  // 1 to 4; null in tiers without divisions
+  division: z.number().int().nullable(),
+});
+export type Rank = z.infer<typeof Rank>;
+
+// null in a queue means unranked there
+export const Ranks = z.object({ solo: Rank.nullable(), flex: Rank.nullable() });
+export type Ranks = z.infer<typeof Ranks>;
+
+const RANKED_QUEUES: Record<number, keyof Ranks> = { 420: "solo", 440: "flex" };
+export const rankedQueue = (queueId: number | null): keyof Ranks | null => (queueId === null ? null : (RANKED_QUEUES[queueId] ?? null));
+
 export const LobbyMember = z.object({
+  // what kickMember and promoteMember take; empty from agents that predate them
+  puuid: z.string().default(""),
   name: z.string().nullable(),
   isLeader: z.boolean(),
   ready: z.boolean(),
   isLocal: z.boolean(),
   // null in modes without a position selector, and from agents that predate it
   positions: LobbyPositions.nullable().default(null),
+  canInvite: z.boolean().default(false),
+  // null until the agent has looked them up, and from agents that predate them
+  ranks: Ranks.nullable().default(null),
 });
 export type LobbyMember = z.infer<typeof LobbyMember>;
+
+// someone invited to my lobby who has not joined; a declined friend can be invited again
+export const LobbyInvitee = z.object({
+  puuid: z.string(),
+  name: z.string().nullable(),
+  // profile icon; null until the agent has looked it up
+  iconId: z.number().int().nullable().default(null),
+  state: z.enum(["pending", "declined"]),
+});
+export type LobbyInvitee = z.infer<typeof LobbyInvitee>;
 
 export const Lobby = z.object({
   // null for a lobby the client gives no queue to
@@ -155,8 +185,31 @@ export const Lobby = z.object({
   canStart: z.boolean(),
   // my first and second lane preference, null in modes without a position selector
   positions: LobbyPositions.nullable(),
+  canInvite: z.boolean().default(false),
+  canKick: z.boolean().default(false),
+  // may turn inviting on or off for other members
+  canToggleInvites: z.boolean().default(false),
+  invited: z.array(LobbyInvitee).default([]),
+  // the client's own warning, based on hidden MMR; only in ranked queues
+  largeSkillGap: z.boolean().default(false),
 });
 export type Lobby = z.infer<typeof Lobby>;
+
+// an open invite to someone else's lobby
+export const Invite = z.object({
+  id: z.string(),
+  // null until the agent has looked the name up
+  from: z.string().nullable(),
+  queueId: z.number().int().nullable(),
+  // the client's own mode name, as in Lobby
+  gameMode: z.string(),
+  mapId: z.number().int().nullable(),
+  // how full the lobby is; null when the inviter isn't a friend, whose status is the only place the client has it
+  party: z.object({ size: z.number().int(), max: z.number().int() }).nullable(),
+  // false when the client won't let the player join, e.g. for their rank
+  canAccept: z.boolean(),
+});
+export type Invite = z.infer<typeof Invite>;
 
 export const AgentState = z.object({
   lcu: z.enum(["disconnected", "connected"]),
@@ -168,6 +221,8 @@ export const AgentState = z.object({
   champSelect: ChampSelect.nullable(),
   // agents that predate the lobby leave it out
   lobby: Lobby.nullable().default(null),
+  // newest first; agents that predate invites leave it out
+  invites: z.array(Invite).default([]),
   // only set in the snapshot sent when a phone connects: how long the queue has already run, so a phone that was away keeps the timer
   queueSeconds: z.number().int().nonnegative().nullable().default(null),
   // absent from agents that predate settings sync

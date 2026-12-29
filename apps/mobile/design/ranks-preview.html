@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: party ranks preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Sans:wght@600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12.5px; }
+  .keys span { width: 64px; opacity: .7; }
+  .keys button { background: none; border: 1px solid #8886; border-radius: 6px; padding: 5px 10px; }
+  .keys button.on { border-color: currentColor; font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px 12px; justify-content: center; margin-top: 16px; }
+  .col { zoom: .88; width: 390px; }
+  .col h2 { font-size: 15px; margin: 0 0 8px; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96;
+           --accent: #e5383b; --good: #4ade80; --warn: #f0a33c; --warn-bg: #2a1e0f; --warn-line: #6b4a1c; --mono: "JetBrains Mono", ui-monospace, monospace;
+           height: 780px; position: relative; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; }
+  .middle { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 20px; }
+  .label { font: 700 10.5px var(--mono); letter-spacing: 1.5px; color: var(--accent); text-transform: uppercase; }
+  .title { font-weight: 700; font-size: 24px; letter-spacing: -.3px; }
+  .chip { font: 600 11.5px var(--mono); letter-spacing: .6px; color: var(--dim); text-transform: uppercase; }
+
+  .list { align-self: stretch; display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--line); border-radius: 12px; background: var(--line); overflow: hidden; }
+  .item { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; background: var(--panel); }
+  .dot { width: 7px; height: 7px; border-radius: 4px; background: var(--good); flex: none; }
+  .dot.wait { background: var(--warn); }
+  .who { flex: 1; min-width: 0; }
+  .line { display: flex; align-items: center; gap: 8px; }
+  .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--dim); }
+  .me .name { color: var(--text); }
+  .party { align-self: stretch; position: relative; }
+  .crown { position: absolute; top: -8px; left: 10px; width: 16px; height: 16px; }
+  .tag { font: 600 11px var(--mono); color: var(--dim); }
+  .r { width: 20px; flex: none; display: grid; place-items: center; }
+  .r img { filter: brightness(0) invert(.96); display: block; }
+  .r.second { opacity: .5; }
+
+  .rank { flex: none; font: 600 11px 'IBM Plex Sans', sans-serif; color: var(--dim); }
+
+  /* always there, so an icon coming or going never moves the list */
+  .info { align-self: stretch; height: 32px; display: flex; align-items: center; gap: 14px; padding-left: 2px; position: relative; }
+  .icons { display: flex; gap: 6px; }
+  .icons button { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none; border: 0; color: var(--warn); }
+  .icons svg { filter: drop-shadow(0 0 5px rgba(240,163,60,.45)); overflow: visible; }
+  .icons button.open svg { filter: drop-shadow(0 0 6px rgba(240,163,60,.7)); }
+  .pop { position: absolute; z-index: 2; left: 0; top: 34px; width: 270px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--warn-line); border-radius: 8px; font-size: 12.5px; }
+  .pop b { display: block; font-size: 13px; color: var(--warn); margin-bottom: 2px; }
+
+  .mine { display: flex; gap: 24px; margin-top: 12px; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 5px; font: 600 12px var(--mono); color: var(--dim); }
+  .box { width: 56px; height: 56px; border-radius: 8px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line-hi); }
+  .box img { filter: brightness(0) invert(.96); }
+  .footer { display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 22px; }
+  .btn { padding: 15px; border-radius: 8px; border: 1px solid transparent; font-weight: 800; font-size: 15px; text-align: center; background: var(--accent); color: #fff; }
+  .btn.ghost { background: none; border-color: var(--line-hi); font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="controls"></div>
+<div class="row">
+  <div class="col"><h2>Lobby</h2><div class="phone" id="a"></div></div>
+  <div class="col"><h2>Warning icon tapped</h2><div class="phone" id="b"></div></div>
+</div>
+<script>
+const CDN = "https://raw.communitydragon.org/latest/plugins/";
+const ROMAN = ["", "I", "II", "III", "IV"];
+const PARTY = [
+  { name: "You", roles: ["middle", "bottom"], solo: ["Emerald", 2], flex: ["Platinum", 1] },
+  { name: "Kestrel", roles: ["jungle", "top"], solo: ["Diamond", 4], flex: ["Emerald", 3] },
+  { name: "AVeryLongSummonerName", roles: ["top", "utility"], solo: ["Grandmaster", 0], flex: ["Master", 0] },
+  { name: "Mira", roles: ["utility", "bottom"], solo: null, flex: ["Silver", 3], wait: true },
+  { name: "Pax", roles: ["bottom", "top"], solo: ["Bronze", 1], flex: null },
+];
+const CONTROLS = {
+  queue: ["Queue", [["flex", "Flex"], ["solo", "Solo/Duo"], ["normal", "Normal Draft"]]],
+  gap: ["Skill gap", [["yes", "large"], ["none", "none"]]],
+};
+const open = { a: false, b: true };
+const TITLES = { flex: "Ranked Flex", solo: "Ranked Solo/Duo", normal: "Normal Draft" };
+const state = { queue: "flex", gap: "yes" };
+
+const role = (r, s) => `<img alt="${r}" width="${s}" height="${s}" src="${CDN}rcp-fe-lol-champ-select/global/default/svg/position-${r}.svg">`;
+const rankLine = (m) => {
+  if (state.queue === "normal") return "";
+  const rank = m[state.queue];
+  return `<span class="rank">${rank ? rank[0] + (rank[1] ? " " + ROMAN[rank[1]] : "") : "Unranked"}</span>`;
+};
+const WARN = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 22 20.5H2Z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>`;
+const roles = (m) => m.roles.map((r, i) => `<span class="r${i ? " second" : ""}">${role(r, 20)}</span>`).join("");
+
+function row(m, i) {
+  return `<div class="item${i ? "" : " me"}"><span class="dot${m.wait ? " wait" : ""}"></span><span class="who name">${m.name}</span>${rankLine(m)}${roles(m)}</div>`;
+}
+
+function phone(id) {
+  const gap = state.gap === "yes" && state.queue !== "normal";
+  const party = state.queue === "solo" ? [PARTY[0], gap ? PARTY[4] : PARTY[1]] : PARTY;
+  const icon = gap ? `<button data-warn="${id}" aria-label="Large skill gap" class="${open[id] ? "open" : ""}">${WARN}</button>` : "";
+  const pop = gap && open[id] ? `<div class="pop"><b>Large skill gap</b>This may result in more difficult matchups.</div>` : "";
+  document.getElementById(id).innerHTML = `<div class="middle">
+    <div class="label">In the lobby</div><div class="title">${TITLES[state.queue]}</div>
+    <div class="info"><span class="chip">${party.length}/${state.queue === "solo" ? 2 : 5} players</span><div class="icons">${icon}</div>${pop}</div>
+    <div class="party"><div class="list">${party.map(row).join("")}</div><img class="crown" alt="Party leader" src="${CDN}rcp-fe-lol-parties/global/default/icon-crown.png"></div>
+    <div class="mine"><div class="slot"><div class="box">${role("middle", 26)}</div>Primary</div><div class="slot"><div class="box">${role("bottom", 26)}</div>Secondary</div></div>
+  </div><div class="footer"><div class="btn ghost">Change mode</div><div class="btn">Find match</div></div>`;
+}
+
+function render() {
+  document.getElementById("controls").innerHTML = Object.entries(CONTROLS).map(([key, [label, options]]) =>
+    `<div class="keys"><span>${label}</span>${options.map(([v, text]) => `<button data-key="${key}" data-value="${v}" class="${state[key] === v ? "on" : ""}">${text}</button>`).join("")}</div>`).join("");
+  phone("a");
+  phone("b");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-key]");
+  const w = e.target.closest("[data-warn]");
+  if (w) { open[w.dataset.warn] = !open[w.dataset.warn]; render(); }
+  if (b) { state[b.dataset.key] = b.dataset.value; render(); }
+});
+render();
+</script>
+</body>
+</html>

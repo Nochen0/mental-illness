@@ -75,11 +75,16 @@ describe("translateLobby", () => {
       mapId: 11,
       isCustom: false,
       draft: true,
-      members: [{ name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"] }],
+      members: [{ puuid: "h:6ac1cf23", name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"], canInvite: false, ranks: null }],
       maxMembers: 2,
       isLeader: true,
       canStart: true,
       positions: ["middle", "bottom"],
+      canInvite: false,
+      canKick: false,
+      canToggleInvites: false,
+      invited: [],
+      largeSkillGap: false,
     });
   });
 
@@ -102,10 +107,26 @@ describe("translateLobby", () => {
     const watcher = member({ puuid: "h:watch", isSpectator: true });
     const lobby = translateLobby(raw({}, { members: [member(), friend, watcher], canStartActivity: false }));
     expect(lobby?.members).toEqual([
-      { name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"] },
-      { name: "Friend", isLeader: false, ready: false, isLocal: false, positions: ["fill", null] },
+      { puuid: "h:6ac1cf23", name: null, isLeader: true, ready: true, isLocal: true, positions: ["middle", "bottom"], canInvite: false, ranks: null },
+      { puuid: "h:other", name: "Friend", isLeader: false, ready: false, isLocal: false, positions: ["fill", null], canInvite: false, ranks: null },
     ]);
     expect(lobby?.canStart).toBe(false);
+  });
+
+  test("invited people: pending and declined ones who are not in the lobby", () => {
+    const invitations = [["h:6ac1cf23", "Accepted"], ["a", "Pending"], ["b", "Declined"], ["c", "Kicked"], ["d", "Error"]].map(([toPuuid, state]) => ({ invitationId: "", toPuuid, toSummonerName: "", state }));
+    const lobby = translateLobby(raw({}, { invitations: [...invitations, { junk: true }] }), (puuid) => `name ${puuid}`, undefined, (puuid) => (puuid === "a" ? 7 : null));
+    expect(lobby?.invited).toEqual([
+      { puuid: "a", name: "name a", iconId: 7, state: "pending" },
+      { puuid: "b", name: "name b", iconId: null, state: "declined" },
+    ]);
+  });
+
+  test("the skill gap warning counts in ranked queues only", () => {
+    const warnings = [null, { junk: true }, { restrictionCode: "MmrStandardDeviationTooLarge" }];
+    const gap = (queueId: number, list: unknown) => translateLobby(raw({ queueId }, { warnings: list }))?.largeSkillGap;
+    expect([gap(420, warnings), gap(440, warnings), gap(400, warnings)]).toEqual([true, true, false]);
+    expect([gap(440, null), gap(440, []), gap(440, [{ restrictionCode: "FullPartyUnranked" }])]).toEqual([false, false, false]);
   });
 
   test("a member that is not the leader", () => {

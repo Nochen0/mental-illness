@@ -5,6 +5,8 @@ const CS = "/lol-champ-select/v1";
 const PERKS = "/lol-perks/v1";
 const LOADOUTS = "/lol-loadouts/v4/loadouts";
 export const LOBBY = "/lol-lobby/v2/lobby";
+export const FRIENDS = "/lol-chat/v1/friends";
+export const INVITES = "/lol-lobby/v2/received-invitations";
 
 // the client's own path for a champion trade is champion-swaps
 const SWAP_PATHS = { trade: "champion-swaps", pickOrder: "pick-order-swaps", position: "position-swaps" } as const;
@@ -29,6 +31,10 @@ export class LcuApi {
   getReadyCheck = () => this.read("/lol-matchmaking/v1/ready-check");
   getGameQueues = () => this.read("/lol-game-queues/v1/queues");
   getLobby = () => this.read(LOBBY);
+  getInvites = () => this.read(INVITES);
+  getFriends = () => this.read(FRIENDS);
+  getSummoner = (puuid: string) => this.read(`/lol-summoner/v2/summoners/puuid/${encodeURIComponent(puuid)}`);
+  getRankedStats = (puuid: string) => this.read(`/lol-ranked/v1/ranked-stats/${encodeURIComponent(puuid)}`);
   getChampSelectSession = () => this.read(`${CS}/session`);
   getPickableChampionIds = () => this.read(`${CS}/pickable-champion-ids`);
   getBannableChampionIds = () => this.read(`${CS}/bannable-champion-ids`);
@@ -49,6 +55,14 @@ export class LcuApi {
 
   // also what the client does to change the mode of the lobby you are in
   createLobby = (queueId: number) => this.write("POST", LOBBY, { queueId });
+  // never recorded
+  leaveLobby = () => this.write("DELETE", LOBBY);
+  // never recorded, only listed in the client's API help
+  answerInvite = (id: string, answer: "accept" | "decline") => this.write("POST", `${INVITES}/${encodeURIComponent(id)}/${answer}`);
+  // both ids, as in the client's own invitation type; whether one is enough is unknown
+  inviteToLobby = (summonerId: number, puuid: string) => this.write("POST", `${LOBBY}/invitations`, [{ toSummonerId: summonerId, toPuuid: puuid }]);
+  // v3 takes the puuid where v2 takes the summoner id
+  manageMember = (puuid: string, op: "kick" | "promote" | "grant-invite" | "revoke-invite") => this.write("POST", `/lol-lobby/v3/lobby/members/${encodeURIComponent(puuid)}/${op}`);
   startSearch = () => this.write("POST", `${LOBBY}/matchmaking/search`);
   // custom games have their own start call; never recorded, only listed in the client's API help
   startCustomChampSelect = () => this.write("POST", "/lol-lobby/v1/lobby/custom/start-champ-select");

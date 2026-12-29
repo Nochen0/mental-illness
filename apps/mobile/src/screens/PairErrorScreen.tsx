@@ -11,12 +11,12 @@ const REASONS = {
   rejected: [
     ["Expired.", "Codes last 5 minutes."],
     ["Already used.", "Each code works once."],
-    ["Another PC.", "The code belongs to a different agent."],
+    ["Another PC.", "The code belongs to a different PC."],
   ],
   unreachable: [
-    ["Can't reach your PC.", "Is the agent running?"],
+    ["Can't reach your PC.", "Make sure the Desktop App is running."],
     ["Different network.", "The phone must be on the same network, or on a VPN to it."],
-    ["Firewall.", "Allow the agent through Windows Firewall."],
+    ["Firewall.", "Allow Mental Illness (agent.exe) through Windows Firewall."],
   ],
 } as const;
 

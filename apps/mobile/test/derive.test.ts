@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
-import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, draftModeOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, draftOrderOf, turnStateOf, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import type { Lobby, LobbyMember, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
+import { banSlots, canSelect, countdownOf, draftModeOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, inviteIndex, inviteSummary, swapDiscOf, swapsWith, draftOrderOf, turnStateOf, isMyTurn, listKind, phaseLabel, playerLabel, leaderFirst, lobbyInfo, lobbyTitle, memberRank, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -194,7 +194,7 @@ describe("withoutNonChampions", () => {
 
 
 describe("lobby text", () => {
-  const lobby: Lobby = { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [], maxMembers: 2, isLeader: true, canStart: true, positions: null };
+  const lobby: Lobby = { queueId: 420, gameMode: "CLASSIC", mapId: 11, isCustom: false, draft: true, members: [], maxMembers: 2, isLeader: true, canStart: true, positions: null, canInvite: true, canKick: true, canToggleInvites: true, invited: [], largeSkillGap: false };
   test("titles by queue, then by mode, then raw", () => {
     expect(lobbyTitle(lobby)).toBe("Ranked Solo/Duo");
     expect(lobbyTitle({ ...lobby, queueId: 450, gameMode: "ARAM" })).toBe("ARAM");
@@ -208,6 +208,25 @@ describe("lobby text", () => {
     expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(480);
     expect(CREATABLE_QUEUES.map((q) => q.queueId)).not.toContain(430);
     expect(lobbyTitle({ ...lobby, queueId: 430 })).toBe("Normal Blind");
+  });
+  test("the leader comes first, the rest keep their order", () => {
+    const member = (name: string, isLeader = false): LobbyMember => ({ puuid: name, name, isLeader, ready: true, isLocal: false, positions: null, canInvite: false, ranks: null });
+    const names = (members: LobbyMember[]) => leaderFirst({ ...lobby, members }).members.map((m) => m.name);
+    expect(names([member("a"), member("b"), member("c", true), member("d")])).toEqual(["c", "a", "b", "d"]);
+    expect(names([member("a"), member("b")])).toEqual(["a", "b"]);
+  });
+  test("the info line", () => {
+    expect(lobbyInfo(lobby)).toBe("0/2 players");
+    expect(lobbyInfo({ ...lobby, draft: false, isCustom: true })).toBe("0/2 players · Champ select on PC · Custom");
+  });
+  test("a member's rank is the one for the lobby's queue", () => {
+    const member: LobbyMember = { puuid: "a", name: "A", isLeader: false, ready: true, isLocal: false, positions: null, canInvite: false, ranks: { solo: { tier: "emerald", division: 2 }, flex: { tier: "master", division: null } } };
+    expect(memberRank(member, 420)).toBe("Emerald II");
+    expect(memberRank(member, 440)).toBe("Master");
+    expect(memberRank(member, 400)).toBeNull();
+    expect(memberRank(member, null)).toBeNull();
+    expect(memberRank({ ...member, ranks: { solo: null, flex: null } }, 420)).toBe("Unranked");
+    expect(memberRank({ ...member, ranks: null }, 420)).toBe("–");
   });
   test("what blocks starting", () => {
     expect(startBlocker(lobby)).toBeNull();
@@ -248,24 +267,33 @@ describe("roleIssues", () => {
     } as Parameters<typeof roleIssues>[0]);
 
   test("distinct pairs, sharing one lane, and any number of fills are fine", () => {
-    expect(party(["middle", "bottom"], ["middle", "top"], ["fill", null], ["fill", null]).messages).toEqual([]);
+    expect(party(["middle", "bottom"], ["middle", "top"], ["fill", null], ["fill", null]).summary).toBeNull();
   });
   test("the same pair clashes in either order", () => {
     for (const other of [["middle", "bottom"], ["bottom", "middle"]] as Pair[]) {
       const issues = party(["middle", "bottom"], other);
-      expect(issues.messages).toEqual(["You and Friend 1 both picked Mid + Bot."]);
+      expect(issues.clashes).toEqual([{ names: "You and Friend 1", roles: "Mid + Bot" }]);
+      expect(issues.summary).toBe("1 role clash");
       expect([...issues.clashing]).toEqual([0, 1]);
     }
   });
   test("two other members can clash", () => {
     const issues = party(["middle", "bottom"], ["top", "jungle"], ["jungle", "top"]);
-    expect(issues.messages).toEqual(["Friend 1 and Friend 2 both picked Top + Jungle."]);
+    expect(issues.clashes).toEqual([{ names: "Friend 1 and Friend 2", roles: "Top + Jungle" }]);
     expect([...issues.clashing]).toEqual([1, 2]);
   });
   test("everyone must have chosen", () => {
-    expect(party([null, null]).messages).toEqual(["You still need to pick roles."]);
-    expect(party(["top", "middle"], ["top", null]).messages).toEqual(["Friend 1 still needs to pick roles."]);
-    expect(party(["top", null], [null, null], [null, null]).messages).toEqual(["You, Friend 1 and Friend 2 still need to pick roles."]);
+    expect(party([null, null]).summary).toBe("You need roles");
+    expect(party(["top", "middle"], ["top", null]).summary).toBe("1 player needs roles");
+    expect(party(["top", "middle"], [null, null], [null, null]).summary).toBe("2 players need roles");
+    expect(party([null, null], [null, null]).summary).toBe("You and 1 other need roles");
+    const all = party(["top", null], [null, null], [null, null]);
+    expect(all.missing).toEqual(["You", "Friend 1", "Friend 2"]);
+    expect(all.summary).toBe("You and 2 others need roles");
+  });
+  test("missing roles and clashes share one summary", () => {
+    expect(party(["top", "middle"], ["middle", "top"], [null, null]).summary).toBe("1 player needs roles · 1 role clash");
+    expect(party(["top", "middle"], ["middle", "top"], ["top", "middle"]).summary).toBe("3 role clashes");
   });
   test("a custom lobby needs one role each, and two players may share it", () => {
     const custom = (...pairs: Pair[]) =>
@@ -273,11 +301,11 @@ describe("roleIssues", () => {
         isCustom: true,
         members: pairs.map((positions, i) => ({ name: `Friend ${i}`, isLeader: false, ready: true, isLocal: false, positions })),
       } as Parameters<typeof roleIssues>[0]);
-    expect(custom(["top", null], ["top", null]).messages).toEqual([]);
-    expect(custom([null, null]).messages).toEqual(["Friend 0 still needs to pick a role."]);
+    expect(custom(["top", null], ["top", null]).summary).toBeNull();
+    expect(custom([null, null]).summary).toBe("1 player needs a role");
   });
   test("modes without positions have no rules", () => {
-    expect(party(null, null).messages).toEqual([]);
+    expect(party(null, null).summary).toBeNull();
   });
 });
 
@@ -428,5 +456,25 @@ describe("swaps", () => {
   test("a swap I already sent can still be cancelled", () => {
     const sent = { pickOrderSwaps: [{ id: 0, cellId: 1, state: "sent" as const }] };
     expect(swapsWith(cs({ myTeam: [player({ cellId: 1, championId: 54, pickLocked: true })], ...sent }), 1)[0]?.swap.state).toBe("sent");
+  });
+});
+
+test("an invite reads like the client's own", () => {
+  const invite = { id: "a", from: null, queueId: 440, gameMode: "CLASSIC", mapId: 11, party: { size: 1, max: 5 }, canAccept: true };
+  expect(inviteSummary(invite)).toBe("1/5 Ranked Flex (SR)");
+  expect(inviteSummary({ ...invite, party: null })).toBe("Ranked Flex (SR)");
+  expect(inviteSummary({ ...invite, queueId: 1750, gameMode: "CHERRY", mapId: 30, party: null })).toBe("Arena");
+});
+
+describe("inviteIndex", () => {
+  const list = (...ids: string[]) => ids.map((id) => ({ id, from: null, queueId: 440, gameMode: "CLASSIC", mapId: 11, party: null, canAccept: true }));
+  test("starts on the newest and follows the viewed invite when another arrives", () => {
+    expect(inviteIndex(list("a", "b"), null)).toBe(0);
+    expect(inviteIndex(list("new", "a", "b"), { id: "a", index: 0 })).toBe(1);
+  });
+  test("moves to the next one when the viewed invite goes, or back from the end", () => {
+    expect(inviteIndex(list("a", "c"), { id: "b", index: 1 })).toBe(1);
+    expect(inviteIndex(list("a"), { id: "b", index: 1 })).toBe(0);
+    expect(inviteIndex([], { id: "b", index: 1 })).toBe(0);
   });
 });

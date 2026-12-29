@@ -292,6 +292,44 @@ describe("the lobby", () => {
     expect(await phone.command({ name: "cancelQueue" })).toMatchObject({ ok: true });
     await phone.until(() => phone.state.phase === "Lobby");
   });
+  for (const [who, config, leader] of [
+    ["the leader", {}, true],
+    ["a member", {}, false],
+    ["a custom lobby's host", { queueId: 3110, isCustom: true, maxLobbySize: 10 }, true],
+  ] as const) {
+    test(`leaveLobby takes ${who} out of the lobby`, async () => {
+      h = await startAgentHarness();
+      const { phone } = await h.pairedPhone();
+      h.mock.enterLobby(config, 2);
+      h.mock.updateLobby((l) => {
+        l.localMember.isLeader = leader;
+      });
+      await phone.until(() => phone.state.phase === "Lobby" && phone.state.lobby?.isLeader === leader);
+      expect(await phone.command({ name: "leaveLobby" })).toMatchObject({ ok: true });
+      await phone.until(() => phone.state.phase === "None" && phone.state.lobby === null);
+      expect(h.mock.writes.map((w) => `${w.method} ${w.path}`)).toEqual(["DELETE /lol-lobby/v2/lobby"]);
+    });
+  }
+  test("leaveLobby is refused with no lobby and while in queue", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    expect(await phone.command({ name: "leaveLobby" })).toMatchObject({ ok: false, error: "notInLobby" });
+    h.mock.enterLobby();
+    h.mock.startSearch();
+    await phone.until(() => phone.state.phase === "Matchmaking");
+    expect(await phone.command({ name: "leaveLobby" })).toMatchObject({ ok: false, error: "notInLobby" });
+    expect(h.mock.writes).toHaveLength(0);
+  });
+  test("leaveLobby is refused while a custom game is starting, though the phone still shows the lobby", async () => {
+    h = await startAgentHarness();
+    const { phone } = await h.pairedPhone();
+    h.mock.enterLobby({ queueId: 3110, isCustom: true, maxLobbySize: 10 });
+    await phone.until(() => phone.state.lobby?.isCustom === true);
+    expect(await phone.command({ name: "startQueue" })).toMatchObject({ ok: true });
+    expect(phone.state.phase).toBe("Lobby");
+    expect(await phone.command({ name: "leaveLobby" })).toMatchObject({ ok: false, error: "notInLobby" });
+    expect(h.mock.writes.filter((w) => w.method === "DELETE")).toHaveLength(0);
+  });
   test("createLobby opens a lobby for a mode, and the leader can change the mode", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

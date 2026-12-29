@@ -11,7 +11,7 @@ export type PcPrefsStatus = "ready" | "saving" | "offline" | "unsupported";
 const MESSAGES: Record<string, string> = {
   notConnected: "Not connected to your PC.",
   staleRev: "Changed from another phone. Showing the PC's current settings.",
-  invalid: "The PC refused that setting. Update the agent on your PC.",
+  invalid: "The PC refused that setting. Update the desktop app on your PC.",
 };
 
 async function send(base: PcPrefsState, wanted: PcPrefs): Promise<string | null> {

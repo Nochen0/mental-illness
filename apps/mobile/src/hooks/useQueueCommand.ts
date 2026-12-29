@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
   lcuUnavailable: "The League client isn't reachable.",
 };
 
-export function useQueueCommand(name: "startQueue" | "cancelQueue") {
+export function useQueueCommand(name: "startQueue" | "cancelQueue" | "leaveLobby") {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async () => {

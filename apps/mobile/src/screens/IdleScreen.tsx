@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
-import { PcLink } from "../components/PcLink";
 import { Radar } from "../components/Radar";
 
 type Props = { title: string; subtitle: string; children?: ReactNode };
@@ -14,10 +13,7 @@ export function IdleScreen({ title, subtitle, children }: Props) {
         <AppText variant="title">{title}</AppText>
         <AppText variant="dim">{subtitle}</AppText>
       </View>
-      <View style={styles.footer}>
-        {children}
-        <PcLink />
-      </View>
+      <View style={styles.footer}>{children}</View>
     </View>
   );
 }

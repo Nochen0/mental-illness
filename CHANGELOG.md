@@ -3,6 +3,19 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
+## 0.1.3
+
+- You can leave the lobby from the phone. Update the desktop app too: the new phone app doesn't work with older versions of it
+- The lobby shows everyone's summoner name instead of "Player 2"
+- In ranked lobbies, everyone's rank for that queue shows beside their roles, and a warning icon appears when the League client reports a large skill gap
+- The lobby's "Change mode" button is now a row above "Find match" that expands into the list of modes
+- You can invite friends to your lobby from the phone, see who hasn't answered yet and invite someone again if they decline
+- Tap a player in your lobby to kick them, make them leader or stop them from inviting others
+- Lobby invites show up on the phone, where you can join or decline them
+- The phone app now shows its version and protocol number in Settings and in the list of PCs, and the desktop app shows its protocol number in the footer
+- Removed the "Switch or remove PC" link from most phone screens; tap the connection bar at the top instead
+- The role filters use the League client's own data, so new champions such as Locke show up under their role
+
 ## 0.1.2 - Automatic updates
 
 - The desktop app now offers new versions in its window. 0.1.1 can't update itself, so run the new setup file by hand this once

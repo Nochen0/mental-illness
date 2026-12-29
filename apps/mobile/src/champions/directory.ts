@@ -5,7 +5,7 @@ import { fetchRoles, type ChampionRoles } from "./roles";
 import { championIconUrl, fetchChampions, fetchLatestVersion, parseChampions, type Champion, type ChampionData } from "./ddragon";
 
 export type CacheStorage = { read(): Promise<string | null>; write(text: string): Promise<void> };
-type FetchFn = Parameters<typeof fetchLatestVersion>[0];
+type FetchFn = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown>; text(): Promise<string> }>;
 
 export type IconStore = {
   list(): Promise<{ name: string; uri: string }[]>;

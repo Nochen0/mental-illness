@@ -1,4 +1,4 @@
-import { CREATABLE_QUEUES, isPostGame, type Command, type CommandData, type CommandErrorCode, type Player, type RunePageInput } from "@mental-illness/protocol";
+import { CREATABLE_QUEUES, isPostGame, type Command, type CommandData, type CommandErrorCode, type Lobby, type Player, type RunePageInput } from "@mental-illness/protocol";
 import { checkAction, checkSwap } from "./champSelect/guards";
 import { bannableChampionIds, pickableChampionIds } from "./champSelect/lists";
 import type { PrefsStore } from "./config/prefs";
@@ -9,8 +9,11 @@ import {
   translateAccountLoadout,
   translateChampionIds,
   translateChampionPool,
+  translateFriends,
+  translateInvites,
   translateLobby,
   translateOwnedChampionIds,
+  translatePhase,
   translateQueueAvailability,
   translateReadyCheck,
   translateRecommendedRunePages,
@@ -105,6 +108,11 @@ export class CommandHandler {
     return fail("lcuError");
   }
 
+  // null unless the client itself says the player is in a lobby and not queueing
+  private async freshLobby(api: LcuApi): Promise<Lobby | null> {
+    return translatePhase(await api.getPhase()) === "Lobby" ? translateLobby(await api.getLobby()) : null;
+  }
+
   private async dispatch(api: LcuApi, command: Command): Promise<CommandResult> {
     switch (command.name) {
       case "setPrefs":
@@ -131,6 +139,60 @@ export class CommandHandler {
         if (phase !== "None" && phase !== "Lobby" && !isPostGame(phase)) return fail("cannotCreateLobby");
         if (phase === "Lobby" && !lobby?.isLeader) return fail("cannotCreateLobby");
         await api.createLobby(command.queueId);
+        return { ok: true };
+      }
+      case "leaveLobby":
+        // the store reports a custom game that is starting as still in the lobby, so only the client's own phase will do
+        if (translatePhase(await api.getPhase()) !== "Lobby") return fail("notInLobby");
+        await api.leaveLobby();
+        return { ok: true };
+      case "acceptInvite": {
+        // joining from a queue or a game would pull the player out of it
+        const phase = translatePhase(await api.getPhase());
+        if (phase !== "None" && phase !== "Lobby" && !(phase && isPostGame(phase))) return fail("inviteUnavailable");
+        const invite = translateInvites(await api.getInvites()).find((i) => i.id === command.inviteId);
+        if (!invite?.canAccept) return fail("inviteUnavailable");
+        await api.answerInvite(invite.id, "accept");
+        return { ok: true };
+      }
+      case "declineInvite": {
+        const invite = translateInvites(await api.getInvites()).find((i) => i.id === command.inviteId);
+        if (!invite) return fail("inviteUnavailable");
+        await api.answerInvite(invite.id, "decline");
+        return { ok: true };
+      }
+      case "listFriends": {
+        const raw = await api.getFriends();
+        if (raw === null) return fail("lcuError");
+        const friends = translateFriends(raw);
+        return { ok: true, data: { kind: "friends", friends: friends.map(({ puuid, name, iconId, availability }) => ({ puuid, name, iconId, availability })) } };
+      }
+      case "inviteFriend": {
+        const lobby = await this.freshLobby(api);
+        if (!lobby) return fail("notInLobby");
+        const { puuid } = command;
+        const isFull = lobby.maxMembers > 0 && lobby.members.length >= lobby.maxMembers;
+        const isInvited = lobby.members.some((m) => m.puuid === puuid) || lobby.invited.some((i) => i.puuid === puuid && i.state === "pending");
+        if (!lobby.canInvite || isFull || isInvited) return fail("cannotInvite");
+        const friend = translateFriends(await api.getFriends()).find((f) => f.puuid === puuid);
+        if (!friend || friend.availability === "offline") return fail("friendUnavailable");
+        await api.inviteToLobby(friend.summonerId, friend.puuid);
+        return { ok: true };
+      }
+      case "kickMember":
+      case "promoteMember":
+      case "setMemberCanInvite": {
+        const lobby = await this.freshLobby(api);
+        if (!lobby) return fail("notInLobby");
+        const allowed = { kickMember: lobby.canKick, promoteMember: lobby.isLeader, setMemberCanInvite: lobby.canToggleInvites }[command.name];
+        if (!allowed) return fail("notAllowed");
+        const member = lobby.members.find((m) => m.puuid === command.puuid);
+        if (!member || member.isLocal) return fail("memberUnavailable");
+        if (command.name === "setMemberCanInvite") {
+          if (member.canInvite !== command.canInvite) await api.manageMember(member.puuid, command.canInvite ? "grant-invite" : "revoke-invite");
+        } else {
+          await api.manageMember(member.puuid, command.name === "kickMember" ? "kick" : "promote");
+        }
         return { ok: true };
       }
       case "startQueue": {

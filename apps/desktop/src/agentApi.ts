@@ -3,6 +3,8 @@ import type { PairingPayload, PcPrefsState, Phase } from "@mental-illness/protoc
 import { invoke } from "@tauri-apps/api/core";
 
 export type AgentStatus = {
+  // agents that predate the desktop showing it leave it out
+  protocol?: number;
   lcu: "connected" | "disconnected";
   phase: Phase;
   pairing: { open: boolean; expiresAt: number | null };

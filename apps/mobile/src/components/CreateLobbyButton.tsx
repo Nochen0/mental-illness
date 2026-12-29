@@ -6,19 +6,19 @@ import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { QueueMenu } from "./QueueMenu";
 
-type Props = { label: string; variant?: "primary" | "ghost"; current?: number | null };
+type Props = { label: string };
 
-// Opens the mode list and asks the agent to create (or switch to) a lobby for the chosen mode.
-export function CreateLobbyButton({ label, variant = "primary", current = null }: Props) {
+// Opens the mode list and asks the agent to create a lobby for the chosen mode.
+export function CreateLobbyButton({ label }: Props) {
   const { create, pending, error } = useCreateLobby();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.root}>
       {error ? <AppText variant="dim" style={styles.error}>{error}</AppText> : null}
-      <Button label={pending ? "Creating…" : label} variant={variant} disabled={pending} onPress={() => setOpen(true)} style={styles.button} />
+      <Button label={pending ? "Creating…" : label} disabled={pending} onPress={() => setOpen(true)} style={styles.button} />
       {open ? (
         <QueueMenu
-          current={current}
+          current={null}
           onChoose={(queueId) => {
             setOpen(false);
             void create(queueId);

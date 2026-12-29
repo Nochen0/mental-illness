@@ -76,10 +76,16 @@ describe("server messages", () => {
     readyCheck: null,
     champSelect: null,
     lobby: null,
+    invites: [],
     queueSeconds: null,
     autoAcceptAt: null,
   };
 
+  test("a state from an agent that predates invites parses with none", () => {
+    const { invites: _invites, ...old } = idle;
+    const parsed = ServerMessage.parse({ type: "state", seq: 1, state: old });
+    expect(parsed.type === "state" && parsed.state.invites).toEqual([]);
+  });
   test("a state from an agent that predates the lobby parses with no lobby", () => {
     const { lobby: _lobby, ...old } = idle;
     const parsed = ServerMessage.parse({ type: "state", seq: 0, state: old });

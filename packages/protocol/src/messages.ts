@@ -67,12 +67,24 @@ export type QueueGroup = (typeof CREATABLE_QUEUES)[number]["group"];
 export const LobbyRole = z.enum(["top", "jungle", "middle", "bottom", "utility", "fill"]);
 export type LobbyRole = z.infer<typeof LobbyRole>;
 
+const inviteId = z.string().min(1).max(200);
+const puuid = z.string().min(1).max(200);
+
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
   z.object({ name: z.literal("decline") }),
   // the creatable modes the client has enabled right now
   z.object({ name: z.literal("listQueues") }),
   z.object({ name: z.literal("createLobby"), queueId: z.number().int().positive() }),
+  z.object({ name: z.literal("leaveLobby") }),
+  z.object({ name: z.literal("acceptInvite"), inviteId }),
+  z.object({ name: z.literal("declineInvite"), inviteId }),
+  z.object({ name: z.literal("listFriends") }),
+  z.object({ name: z.literal("inviteFriend"), puuid }),
+  z.object({ name: z.literal("kickMember"), puuid }),
+  // hands the lead to them
+  z.object({ name: z.literal("promoteMember"), puuid }),
+  z.object({ name: z.literal("setMemberCanInvite"), puuid, canInvite: z.boolean() }),
   z.object({ name: z.literal("startQueue") }),
   z.object({ name: z.literal("cancelQueue") }),
   z.object({ name: z.literal("setPositions"), first: LobbyRole.nullable(), second: LobbyRole.nullable() }),
@@ -126,6 +138,11 @@ export const CommandErrorCode = z.enum([
   "notReadyCheck",
   "notInLobby",
   "cannotCreateLobby",
+  "inviteUnavailable",
+  "cannotInvite",
+  "friendUnavailable",
+  "notAllowed",
+  "memberUnavailable",
   "notInQueue",
   "cannotStartQueue",
   "notInChampSelect",
@@ -182,9 +199,20 @@ export const Ward = z.object({
 });
 export type Ward = z.infer<typeof Ward>;
 
+export const Friend = z.object({
+  puuid: z.string().min(1),
+  name: z.string(),
+  // profile icon
+  iconId: z.number().int().nullable().default(null),
+  // the client's own word, e.g. "chat", "away", "dnd", "offline"
+  availability: z.string(),
+});
+export type Friend = z.infer<typeof Friend>;
+
 export const CommandData = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queues"), queueIds: z.array(z.number().int()) }),
   z.object({ kind: z.literal("champions"), championIds: z.array(z.number().int()) }),
+  z.object({ kind: z.literal("friends"), friends: z.array(Friend) }),
   // championId says whose list this is, since a champion trade can land while the request is in flight
   z.object({ kind: z.literal("skins"), championId: z.number().int(), skins: z.array(Skin) }),
   // selectedId is null when the client did not say
