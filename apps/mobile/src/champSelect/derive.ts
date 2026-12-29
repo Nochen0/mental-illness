@@ -7,6 +7,8 @@ export type Focus =
   | { kind: "myBan"; action: MyAction }
   | { kind: "myPick"; action: MyAction }
   | { kind: "waitBans"; action?: MyAction }
+  // the client is showing both teams' bans; no turn is open, but my pick can still hover
+  | { kind: "banReveal"; action: MyAction; line: string }
   | { kind: "waitPick"; cellIds: number[]; action?: MyAction }
   | { kind: "other"; label: string };
 
@@ -29,6 +31,14 @@ function waitingOnBans(cs: SupportedChampSelect): boolean {
   return spansBothTeams || !cs.bans.some((b) => !b.isAlly);
 }
 
+// Who opens the pick phase; agents that predate the draft order don't say.
+function firstPickLine(cs: SupportedChampSelect): string {
+  const first = cs.pickTurns[0] ?? [];
+  if (first.includes(cs.localCellId)) return "You pick first";
+  const names = [cs.myTeam, cs.theirTeam].flatMap((team) => team.flatMap((p, i) => (first.includes(p.cellId) ? [playerLabel(p, i, team === cs.myTeam)] : [])));
+  return names.length === 0 ? "Picks start soon" : `${listNames(names)} ${names.length > 1 ? "pick" : "picks"} first`;
+}
+
 // What the phone should be showing right now.
 export function focusOf(cs: SupportedChampSelect): Focus {
   // Planning is its own short phase: tapping declares intent (a hover on my pick). The client reports my ban as in progress
@@ -43,8 +53,8 @@ export function focusOf(cs: SupportedChampSelect): Focus {
   if (cs.phase !== "banPick") return other;
   // Not my turn yet, but my pick can already hover a champion.
   const action = cs.myActions.find((a) => a.type === "pick" && a.status === "pending");
-  // Nobody is active while the client reveals the bans, a few seconds in which my pick can still hover.
-  if (cs.activeCellIds.length === 0) return action && cs.myActions.some((a) => a.type === "ban") ? { kind: "waitBans", action } : other;
+  // Nobody is active only while the client reveals the bans.
+  if (cs.activeCellIds.length === 0) return action && cs.myActions.some((a) => a.type === "ban") ? { kind: "banReveal", action, line: firstPickLine(cs) } : other;
   if (waitingOnBans(cs)) return { kind: "waitBans", ...(action && { action }) };
   return { kind: "waitPick", cellIds: cs.activeCellIds, ...(action && { action }) };
 }
@@ -59,15 +69,15 @@ export function lockedPickId(cs: SupportedChampSelect): number | null {
 export const NO_BAN_ID = -1;
 
 export const draftModeOf = (focus: Focus): "ban" | "pick" | null =>
-  focus.kind === "myBan" || focus.kind === "waitBans" ? "ban" : focus.kind === "myPick" || focus.kind === "waitPick" ? "pick" : null;
+  focus.kind === "myBan" || focus.kind === "waitBans" || focus.kind === "banReveal" ? "ban" : focus.kind === "myPick" ? "pick" : null;
 
 export const isMyTurn = (focus: Focus): boolean => focus.kind === "myBan" || focus.kind === "myPick";
 
 // Tapping a champion does something: a ban hover, a pick hover, or declaring intent.
-export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent" || ((focus.kind === "waitPick" || focus.kind === "waitBans") && !!focus.action);
+export const canSelect = (focus: Focus): boolean => isMyTurn(focus) || focus.kind === "intent" || focus.kind === "banReveal" || ((focus.kind === "waitPick" || focus.kind === "waitBans") && !!focus.action);
 
 export const phaseLabel = (focus: Focus): string =>
-  focus.kind === "intent" ? "Declare intent" : focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
+  focus.kind === "intent" ? "Declare intent" : focus.kind === "myBan" || focus.kind === "waitBans" ? "Ban phase" : focus.kind === "banReveal" ? "Ban reveal" : focus.kind === "myPick" || focus.kind === "waitPick" ? "Pick phase" : focus.label;
 
 export const listKind = (focus: Focus): "bannable" | "pickable" =>
   focus.kind === "myBan" || (focus.kind === "waitBans" && !focus.action) ? "bannable" : "pickable";
@@ -85,28 +95,17 @@ export function draftOrderOf(cs: SupportedChampSelect, focus: Focus): DraftOrder
   const first = turns[0]?.[0];
   const allyFirst = first === undefined ? null : cs.myTeam.some((p) => p.cellId === first);
   if (focus.kind === "myPick" || focus.kind === "waitPick") {
-    const current = turns.findIndex((turn) => turn.some((c) => cs.activeCellIds.includes(c)));
-    const picking = focus.kind === "waitPick" ? focus.cellIds : (turns[current] ?? [cs.localCellId]);
+    // the active cells and not the whole turn: in a pair, one player can lock in before the other.
+    // Older agents send my action before the active cells, which then still hold the previous turn.
+    const picking = focus.kind === "waitPick" ? focus.cellIds : cs.activeCellIds.includes(cs.localCellId) ? cs.activeCellIds : [cs.localCellId];
+    const current = turns.findIndex((turn) => turn.some((c) => picking.includes(c)));
     return { picking, next: current < 0 ? [] : (turns[current + 1] ?? []), allyFirst };
   }
-  const upcoming = focus.kind === "intent" || focus.kind === "myBan" || focus.kind === "waitBans";
+  const upcoming = focus.kind === "intent" || focus.kind === "myBan" || focus.kind === "waitBans" || focus.kind === "banReveal";
   return { picking: [], next: upcoming ? (turns[0] ?? []) : [], allyFirst };
 }
 
 export const turnStateOf = (order: DraftOrder, cellId: number): TurnState => (order.picking.includes(cellId) ? "picking" : order.next.includes(cellId) ? "next" : null);
-
-// "Next: Enemy 3 + Enemy 4", or null once there is no turn to come.
-export function nextTurnLine(cs: SupportedChampSelect, order: DraftOrder): string | null {
-  const names = order.next.flatMap((cellId) => {
-    const ally = cs.myTeam.findIndex((p) => p.cellId === cellId);
-    const team = ally < 0 ? cs.theirTeam : cs.myTeam;
-    const i = ally < 0 ? cs.theirTeam.findIndex((p) => p.cellId === cellId) : ally;
-    const player = team[i];
-    return player ? [playerLabel(player, i, ally >= 0)] : [];
-  });
-  if (names.length === 0) return null;
-  return `${order.picking.length > 0 ? "Next" : "First pick"}: ${names.join(" + ")}`;
-}
 
 // Champion ids are all below 1000, but the client's all-champions grid (the ban list) also holds ids such as 6001 that are not
 // champions and that Data Dragon has nothing for. An unknown id below 1000 is kept: it is a champion newer than our data.
@@ -238,7 +237,15 @@ export const readyCheckLeft = (secondsElapsed: number): number => Math.max(0, RE
 // shortened by that much (measured only by eye so far). Only the display changes; the phase still switches when the client says so.
 export const COUNTDOWN_OFFSET_MS = 1000;
 
-export function countdownOf(cs: SupportedChampSelect): { msLeft: number; totalMs: number } {
+// The client runs the reveal and the first pick on one timer (31.4 s, of which 25 s are the pick). The reveal took 6.4 s
+// in both recorded ranked drafts; the client does not send its length.
+export const BAN_REVEAL_MS = 6400;
+
+export function countdownOf(cs: SupportedChampSelect, focus: Focus): { msLeft: number; totalMs: number } {
+  if (focus.kind === "banReveal") {
+    const pickMs = Math.max(0, cs.totalMs - BAN_REVEAL_MS);
+    return { msLeft: Math.max(0, cs.msLeft - pickMs - COUNTDOWN_OFFSET_MS), totalMs: Math.max(0, cs.totalMs - pickMs - COUNTDOWN_OFFSET_MS) };
+  }
   return { msLeft: Math.max(0, cs.msLeft - COUNTDOWN_OFFSET_MS), totalMs: Math.max(0, cs.totalMs - COUNTDOWN_OFFSET_MS) };
 }
 
@@ -249,8 +256,12 @@ export function formatClock(totalSeconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+// My ban while it can still change. The client reports it as in progress during planning too, before bans are open.
+export const openBan = (cs: SupportedChampSelect): MyAction | undefined =>
+  cs.phase === "planning" ? undefined : cs.myActions.find((a) => a.type === "ban" && a.status === "inProgress");
+
 // Five ban slots per team, placed by cell so a ban never jumps between slots. Enemy bans are hidden until revealed.
-// `allyHover` is a teammate's ban still being hovered (shown without the cross until it is locked in).
+// `allyHover` is a ban still being hovered. Mine comes from my own action: agents leave it off my player.
 export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; allyHover: (number | null)[]; enemy: (number | null)[]; mySlot: number } {
   const bySide = (team: Player[], isAlly: boolean) => {
     const cells = team.map((p) => p.cellId).sort((a, b) => a - b);
@@ -262,7 +273,9 @@ export function banSlots(cs: SupportedChampSelect): { ally: (number | null)[]; a
   };
   const ally = bySide(cs.myTeam, true);
   const allyCells = cs.myTeam.map((p) => p.cellId).sort((a, b) => a - b);
-  const allyHover = ally.map((id, i) => (id === null ? cs.myTeam.find((p) => p.cellId === allyCells[i])?.banHover || null : null));
+  const mine = openBan(cs)?.championId;
+  const hoverOf = (cell: number | undefined) => (cell === cs.localCellId ? mine : cs.myTeam.find((p) => p.cellId === cell)?.banHover) || null;
+  const allyHover = ally.map((id, i) => (id === null ? hoverOf(allyCells[i]) : null));
   return { ally, allyHover, enemy: bySide(cs.theirTeam, false), mySlot: allyCells.indexOf(cs.localCellId) };
 }
 

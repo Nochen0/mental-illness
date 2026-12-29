@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CREATABLE_QUEUES } from "@mental-illness/protocol";
 import type { Lobby, MyAction, Player, SupportedChampSelect } from "@mental-illness/protocol";
-import { banSlots, canSelect, countdownOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, draftOrderOf, nextTurnLine, turnStateOf, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
+import { banSlots, canSelect, countdownOf, draftModeOf, decodeBannedIds, encodeBannedIds, lockedPickId, decodeHoverMarks, encodeHoverMarks, focusOf, formatClock, incomingSwap, swapDiscOf, swapsWith, draftOrderOf, turnStateOf, isMyTurn, listKind, phaseLabel, playerLabel, lobbyTitle, pickRole, roleIssues, SECONDARY_ROLES, queueSections, queueName, ROLES, readyCheckLeft, startBlocker, withoutNonChampions } from "../src/champSelect/derive";
 
 const cs = (over: Partial<SupportedChampSelect>): SupportedChampSelect => ({
   supported: true, localCellId: 0, phase: "banPick", msLeft: 20000, totalMs: 30000, myTeam: [], theirTeam: [],
@@ -69,9 +69,22 @@ describe("focusOf", () => {
   });
   test("my pick still hovers during the ban reveal, when nobody is active", () => {
     const f = focusOf(cs({ myActions: [action("ban", "completed"), { ...action("pick", "pending"), actionId: 2 }], activeCellIds: [] }));
-    expect(f).toMatchObject({ kind: "waitBans", action: { actionId: 2 } });
+    expect(f).toMatchObject({ kind: "banReveal", action: { actionId: 2 } });
+    expect(phaseLabel(f)).toBe("Ban reveal");
+    expect(draftModeOf(f)).toBe("ban");
     expect(canSelect(f)).toBe(true);
     expect(listKind(f)).toBe("pickable");
+  });
+  test("the ban reveal says who picks first", () => {
+    const line = (over: Partial<SupportedChampSelect>) => {
+      const f = focusOf(cs({ myActions: [action("ban", "completed"), action("pick", "pending")], myTeam: [player({ cellId: 0, position: "utility" }), player({ cellId: 1, isLocal: true, name: "Me" })], theirTeam: [player({ cellId: 5 }), player({ cellId: 6 })], localCellId: 1, ...over }));
+      return f.kind === "banReveal" ? f.line : null;
+    };
+    expect(line({ pickTurns: [[0], [5, 6]] })).toBe("Support picks first");
+    expect(line({ pickTurns: [[1], [5, 6]] })).toBe("You pick first");
+    expect(line({ pickTurns: [[5], [0, 1]] })).toBe("Enemy 1 picks first");
+    expect(line({ pickTurns: [[5, 6]] })).toBe("Enemy 1 and Enemy 2 pick first");
+    expect(line({})).toBe("Picks start soon");
   });
   test("other phases and nobody active", () => {
     expect(focusOf(cs({ phase: "planning" }))).toEqual({ kind: "other", label: "Planning" });
@@ -92,9 +105,14 @@ describe("banned ids", () => {
 
 describe("countdownOf", () => {
   test("every phase is shortened by a second, and never goes below zero", () => {
-    expect(countdownOf(cs({ phase: "planning", msLeft: 12000, totalMs: 12000 }))).toEqual({ msLeft: 11000, totalMs: 11000 });
-    expect(countdownOf(cs({ phase: "banPick", msLeft: 25000, totalMs: 25000 }))).toEqual({ msLeft: 24000, totalMs: 24000 });
-    expect(countdownOf(cs({ phase: "banPick", msLeft: 400, totalMs: 25000 }))).toEqual({ msLeft: 0, totalMs: 24000 });
+    expect(countdownOf(cs({ phase: "planning", msLeft: 12000, totalMs: 12000 }), { kind: "waitBans" })).toEqual({ msLeft: 11000, totalMs: 11000 });
+    expect(countdownOf(cs({ phase: "banPick", msLeft: 25000, totalMs: 25000 }), { kind: "waitBans" })).toEqual({ msLeft: 24000, totalMs: 24000 });
+    expect(countdownOf(cs({ phase: "banPick", msLeft: 400, totalMs: 25000 }), { kind: "waitBans" })).toEqual({ msLeft: 0, totalMs: 24000 });
+  });
+  test("the ban reveal counts down to the first pick, not to the end of it", () => {
+    const reveal = { kind: "banReveal" as const, action: action("pick", "pending"), line: "" };
+    expect(countdownOf(cs({ msLeft: 31400, totalMs: 31400 }), reveal)).toEqual({ msLeft: 5400, totalMs: 5400 });
+    expect(countdownOf(cs({ msLeft: 25500, totalMs: 31400 }), reveal)).toEqual({ msLeft: 0, totalMs: 5400 });
   });
 });
 
@@ -288,6 +306,13 @@ describe("banSlots hovers", () => {
     expect(slots.ally.slice(0, 3)).toEqual([null, null, 44]);
     expect(slots.allyHover.slice(0, 3)).toEqual([null, 22, null]);
   });
+  test("my own hover comes from my ban action, once bans are open and until it is locked", () => {
+    const hover = (status: MyAction["status"], phase: SupportedChampSelect["phase"] = "banPick") =>
+      banSlots(cs({ phase, localCellId: 1, myTeam: [player({ cellId: 0 }), player({ cellId: 1, isLocal: true })], myActions: [{ ...action("ban", status), championId: 22 }] })).allyHover[1];
+    expect(hover("inProgress")).toBe(22);
+    expect(hover("completed")).toBeNull();
+    expect(hover("inProgress", "planning")).toBeNull();
+  });
 });
 
 describe("draft order", () => {
@@ -301,11 +326,29 @@ describe("draft order", () => {
     expect(order.allyFirst).toBe(true);
   });
 
+  test("on my pick, a paired teammate who locked in is no longer picking", () => {
+    const mine = { kind: "myPick" as const, action: action("pick", "inProgress") };
+    const pair = { ...draft, localCellId: 2 };
+    expect(draftOrderOf(cs({ ...pair, activeCellIds: [1, 2] }), mine).picking).toEqual([1, 2]);
+    const order = draftOrderOf(cs({ ...pair, activeCellIds: [2] }), mine);
+    expect([order.picking, order.next]).toEqual([[2], [7]]);
+  });
+
+  test("my turn is never shown as the previous turn's, even while the active cells are stale", () => {
+    const order = draftOrderOf(cs({ ...draft, localCellId: 2, activeCellIds: [6] }), { kind: "myPick", action: action("pick", "inProgress") });
+    expect([order.picking, order.next]).toEqual([[2], [7]]);
+  });
+
+  test("only my own pick turns the screen blue", () => {
+    expect(draftModeOf({ kind: "myPick", action: action("pick", "inProgress") })).toBe("pick");
+    expect(draftModeOf({ kind: "waitPick", cellIds: [1] })).toBeNull();
+    expect(draftModeOf({ kind: "waitBans" })).toBe("ban");
+  });
+
   test("before picks the first turn is next; after them nothing is", () => {
     const early = draftOrderOf(cs(draft), { kind: "waitBans" });
     expect([early.picking, early.next]).toEqual([[], [0]]);
     expect(draftOrderOf(cs(draft), { kind: "other", label: "Final picks" }).next).toEqual([]);
-    expect(nextTurnLine(cs(draft), early)).toStartWith("First pick: ");
   });
 
   test("an agent without turns still marks who is picking", () => {

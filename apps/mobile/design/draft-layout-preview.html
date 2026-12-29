@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft layout directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; color: var(--foreground, CanvasText); font: 500 13px/1.45 Montserrat, system-ui, sans-serif; }
+  :root { color-scheme: light dark; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .keys > span { width: 76px; opacity: .7; }
+  .keys button { font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  .keys button.on { border-color: currentColor; font-weight: 700; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, 344px); gap: 26px 22px; margin-top: 16px; justify-content: center; }
+  .col h2 { font-size: 15px; margin: 0; }
+  .col p { margin: 2px 0 4px; min-height: 76px; opacity: .75; }
+  .count { display: block; margin-bottom: 8px; font: 700 12px "JetBrains Mono", monospace; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --accent-text: #fff; --mode: #55555c; --ours: #0ac8b9; --theirs: #ff4d50; --mono: "JetBrains Mono", monospace;
+    zoom: .88; width: 390px; height: 800px; border-radius: 30px; overflow: hidden; border: 1px solid #1d1d21; background: var(--bg); color: var(--text); display: flex; flex-direction: column; position: relative; padding-top: 10px; }
+  .phone[data-mode="ban"] { --bg: #1c0809; --panel: #2a0f11; --panel2: #381517; --line: #5a2327; --line-hi: #8a3a3f; --mode: #ff4d50; background: radial-gradient(120% 60% at 50% 0, #4a1013, #1c0809 70%); }
+  .phone[data-mode="pick"] { --bg: #010a13; --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --line-hi: #0f7c8a; --dim: #8fa6ad; --accent: #0ac8b9; --accent-text: #010a13; --mode: #0ac8b9; background: radial-gradient(120% 60% at 50% 0, #0b3a4d, #010a13 70%); }
+  .phone > * { flex: none; }
+  .phone i, .phone em { font-style: normal; }
+  .ic { display: block; filter: brightness(0) invert(1); }
+  .off .ic { filter: brightness(0) invert(.42); }
+  .art { position: absolute; inset: 0; background: center top / cover; }
+
+  /* today */
+  .head0 { display: flex; align-items: center; gap: 12px; padding: 4px 16px 0; min-height: 60px; }
+  .ring { width: 50px; height: 50px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-items: center; font: 700 16px var(--mono); }
+  .head0 div:nth-child(2) { flex: 1; }
+  .head0 small { display: block; color: var(--accent); font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; }
+  .head0 b { display: block; font-size: 18px; font-weight: 800; line-height: 22px; }
+  .head0 em { font-size: 11.5px; font-weight: 600; color: var(--dim); }
+  .turn { align-self: stretch; display: grid; place-items: center; padding: 0 10px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 800 10.5px/12px Montserrat; letter-spacing: 1.2px; text-align: center; }
+  .bans0 { margin: 4px 14px 0; padding: 6px 10px; display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .bans0 > div { flex: 1; }
+  .lab { font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); }
+  .teams0 { margin: 5px 14px 0; display: grid; gap: 5px; }
+  .teams0 .r { display: flex; gap: 5px; margin: 4px 0 13px; }
+  .teams0 .r.e { margin: 0 0 5px; }
+  .card { flex: 1; min-width: 0; height: 58px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); position: relative; }
+  .card .art { border-radius: 7px; filter: brightness(.72); }
+  .card.me { border: 2px solid var(--accent); }
+  .card.picking { border: 2px solid var(--side); box-shadow: 0 0 9px 2px color-mix(in srgb, var(--side) 50%, transparent); }
+  .card .ic { position: absolute; left: 4px; top: 6px; }
+  .card u { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 10.5px; font-weight: 600; text-decoration: none; text-shadow: 0 0 4px #000; }
+  .card.a u { bottom: 14px; }
+  .q { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 600; color: #fff3; }
+  .tag { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 3px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); font: 700 8px/11px var(--mono); letter-spacing: .8px; }
+  .a .tag { top: -7px; } .e .tag { top: 53px; }
+  .picking .tag { background: var(--side); color: #010a13; }
+  .you { position: absolute; right: 4px; top: 8px; padding: 1px 3px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 700 7px var(--mono); }
+  .disc { position: absolute; z-index: 2; left: 50%; bottom: -13px; width: 23px; height: 23px; margin-left: -11.5px; border-radius: 50%; border: 1px solid var(--line-hi); background: var(--panel); display: grid; place-items: center; }
+
+  /* shared new header: the bar is the timer */
+  .head { padding: 4px 16px 0; }
+  .head > div { display: flex; align-items: center; gap: 14px; height: 46px; }
+  .head strong { font: 700 32px/1 var(--mono); color: var(--accent); letter-spacing: -1px; }
+  .head b { display: block; font-size: 18px; line-height: 22px; font-weight: 800; }
+  .head em { display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--dim); }
+  .head > s { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 62%, var(--line) 62%); }
+  .offer { margin: 8px 14px 0; padding: 7px 7px 7px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); font-size: 12.5px; font-weight: 600; }
+  .offer span { flex: 1; }
+  .offer button { width: 44px; height: 40px; border-radius: 8px; border: 1px solid var(--line-hi); background: none; color: var(--text); font-size: 17px; }
+  .offer button:last-child { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+  .slots { display: flex; gap: 4px; }
+  .slots i { width: 27px; height: 27px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel2) center / cover; position: relative; overflow: hidden; }
+  .slots i.used { filter: brightness(.65); }
+  .slots i.used::after { content: ""; position: absolute; left: -8px; right: -8px; top: calc(50% - 1px); height: 2px; background: #e5383b; transform: rotate(-45deg); }
+  .slots.sm i { width: 22px; height: 22px; border-radius: 4px; }
+  .slots i.now { border: 2px solid var(--accent); }
+
+  /* A: columns */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 10px 14px 0; }
+  .cols .slots { margin-bottom: 3px; }
+  .cols .slots.r { justify-content: flex-end; }
+  .line { height: 38px; position: relative; border-radius: 6px; overflow: hidden; background: var(--panel); display: flex; align-items: center; gap: 8px; padding: 0 9px; }
+  .line .art { left: 30%; background-position: center 22%; -webkit-mask: linear-gradient(90deg, transparent, #000 65%); }
+  .line.e { flex-direction: row-reverse; }
+  .line.e .art { left: 0; right: 30%; -webkit-mask: linear-gradient(270deg, transparent, #000 65%); }
+  .line > .ic, .line > span { position: relative; }
+  .line > span { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+  .line.e > span { text-align: right; }
+  .line.none > span { color: var(--dim); font-weight: 600; }
+  .line.me { box-shadow: inset 0 0 0 2px var(--text); }
+  .line.picking { box-shadow: inset 0 0 0 2px var(--side); background: color-mix(in srgb, var(--side) 24%, var(--panel)); }
+  .swap { position: relative; width: 26px; height: 26px; border-radius: 6px; background: #000a; display: grid; place-items: center; }
+
+  /* B: filmstrip */
+  .film { margin-top: 10px; }
+  .meta { display: flex; justify-content: space-between; align-items: center; padding: 0 14px; height: 28px; font-size: 12px; font-weight: 700; }
+  .strip { display: flex; gap: 2px; margin-bottom: 6px; }
+  .pane { flex: 1; min-width: 0; height: 82px; position: relative; background: var(--panel); }
+  .strip.e .pane { height: 64px; }
+  .pane .art::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #000c); }
+  .pane > .ic { position: absolute; left: 7px; bottom: 7px; }
+  .pane > .swap { position: absolute; right: 4px; bottom: 4px; background: none; }
+  .pane::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; }
+  .pane.me::after { background: var(--text); }
+  .pane.picking { background: color-mix(in srgb, var(--side) 24%, var(--panel)); }
+  .pane.picking::after { background: var(--side); box-shadow: 0 0 12px 2px var(--side); }
+
+  /* C: spotlight */
+  .spot { margin: 10px 14px 0; }
+  .big { display: flex; gap: 5px; }
+  .big .pane { height: 98px; border-radius: 8px; overflow: hidden; }
+  .other { width: 100%; margin-top: 6px; height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 12.5px Montserrat; cursor: pointer; text-align: left; }
+  .other > span { flex: 1; }
+  .faces { display: flex; gap: 4px; }
+  .faces i { width: 32px; height: 32px; border-radius: 6px; background: var(--panel2) center / cover; }
+  .faces i.picking { box-shadow: 0 0 0 2px var(--side); }
+  .spot .meta { padding: 0; height: 26px; margin-bottom: 4px; }
+
+  /* tools */
+  .tools { display: flex; align-items: center; margin: 10px 14px 0; height: 44px; }
+  .tools button { border: 0; background: none; color: var(--text); height: 44px; display: grid; place-items: center; padding: 0; cursor: pointer; border-radius: 6px; }
+  .tools .field { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font-size: 14px; }
+  .tools .tight { width: 36px; }
+  .tools .wide { flex: 1; }
+  .tools .wide.on { background: var(--panel2); }
+  .tools .on .ic { filter: brightness(0) invert(1); }
+  .tools .lens { width: 52px; background: var(--panel); border: 1px solid var(--line); margin-right: 6px; }
+  .tools .x { width: 44px; }
+
+  .phone > .wrap { flex: 1; min-height: 0; position: relative; margin-top: 2px; }
+  .grid { position: absolute; inset: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 7px; padding: 10px 14px 8px; align-content: start; scrollbar-width: none; }
+  .tile { cursor: pointer; min-width: 0; }
+  .tile i { display: block; aspect-ratio: 1; border-radius: 12px; background: var(--panel2) center / cover; }
+  .tile.sel i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tile u { display: block; margin-top: 3px; text-align: center; text-decoration: none; font-size: 10px; line-height: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock { margin: 0 14px 12px; padding: 7px; border: 1px solid var(--mode); border-radius: 8px; background: var(--panel); display: flex; align-items: center; gap: 12px; }
+  .dock i { width: 58px; height: 58px; border-radius: 10px; background: var(--panel2) center / cover; }
+  .dock span { flex: 1; font-size: 17px; font-weight: 800; }
+  .dock button { align-self: stretch; min-width: 96px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-text); font: 800 15px Montserrat; }
+</style>
+</head>
+<body>
+<div class="keys"><span>Turn</span><button data-k="turn" data-v="declare">Declare</button><button data-k="turn" data-v="ban">Your ban</button><button data-k="turn" data-v="pick">Your pick</button><button data-k="turn" data-v="wait">Enemy picking</button><button data-k="turn" data-v="offer">Swap offer</button></div>
+<div class="keys"><span>Search row</span><button data-k="tools" data-v="expand">Opens on tap</button><button data-k="tools" data-v="menu">Role menu</button></div>
+<div class="row">
+  <div class="col"><h2>Today</h2><p>Each 68 × 58 card can hold a portrait, role, label, YOU badge, turn tag and swap disc.</p><b class="count"></b><div class="phone" data-l="now"></div></div>
+  <div class="col"><h2>A. Facing columns</h2><p>Your team on the left, enemies on the right. Each player gets a wide row with a readable champion name.</p><b class="count"></b><div class="phone" data-l="a"></div></div>
+  <div class="col"><h2>B. Filmstrips</h2><p>Each team is one edge-to-edge strip of portraits. Only the role and swap icons sit on the art.</p><b class="count"></b><div class="phone" data-l="b"></div></div>
+  <div class="col"><h2>C. One team at a time</h2><p>One team is large and the other is a row of faces. Tap the row to switch. It also follows whichever team is picking.</p><b class="count"></b><div class="phone" data-l="c"></div></div>
+</div>
+<script>
+const ROLES = ["top", "jungle", "middle", "bottom", "utility"];
+const ROLE_NAMES = ["Top", "Jungle", "Mid", "Bot", "Support"];
+const icon = (r, s) => `<img class="ic" width="${s}" height="${s}" alt="" src="https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-champ-select/global/default/svg/position-${r}.svg">`;
+const bg = (kind, id) => `style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/${kind}/${id}_0.jpg)"`;
+const svg = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SWAP = svg('<path d="M4 8h15l-4-4M20 16H5l4 4"/>', 15);
+const LENS = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>');
+const CLOSE = svg('<path d="M6 6l12 12M18 6L6 18"/>');
+
+const ALLY = ["AurelionSol", "LeeSin", "", "Jinx", ""];
+const NAMES = { AurelionSol: "Aurelion Sol", LeeSin: "Lee Sin" };
+const nameOf = (c) => NAMES[c] ?? c;
+const BANS = [["Yasuo", "Zed", "Yone", "", ""], ["Teemo", "Blitzcrank", "", "", ""]];
+const CHAMPS = "Aatrox Akali Alistar Amumu Anivia Annie Ashe Azir Bard Brand Braum Caitlyn Camille Cassiopeia Darius Diana Draven Ekko Elise Ezreal Fiora Fizz Galio Gangplank Gnar Gragas Graves Hecarim Irelia Janna Jax Jayce Jhin Kalista Karma Kassadin Katarina Kayle Kennen Kindred Leona Lulu Lux Malphite Maokai".split(" ");
+const TURNS = {
+  declare: { phase: "Declare intent", title: "Declare your pick", next: "First pick: Enemy 1", mode: "", picking: [], up: ["e0"] },
+  ban: { phase: "Ban phase", title: "Ban a champion", next: "First pick: Enemy 1", mode: "ban", verb: "Ban", picking: [], up: ["e0"] },
+  pick: { phase: "Pick phase", title: "Pick your champion", next: "Next: Enemy 3 + Enemy 4", mode: "pick", verb: "Pick", picking: ["a2"], up: ["e2", "e3"] },
+  wait: { phase: "Pick phase", title: "Enemy 3 and 4 picking", next: "Next: You + Support", mode: "pick", picking: ["e2", "e3"], up: ["a2", "a4"] },
+};
+TURNS.offer = { ...TURNS.wait, offer: true };
+const view = { turn: "pick", tools: "expand", chosen: "Ahri", open: false, role: -1, flip: false };
+const t = () => TURNS[view.turn];
+const enemies = () => (t().mode === "pick" ? ["Darius", "Vi", "", "", ""] : ["", "", "", "", ""]);
+const picked = (i) => (i === 2 && view.turn !== "ban" ? view.chosen : ALLY[i]);
+const state = (id) => (t().picking.includes(id) ? "picking" : "");
+const side = (s) => `style="--side:var(--${s === "a" ? "ours" : "theirs"})"`;
+
+const slots = (n, cls = "") => `<div class="slots ${cls}">${BANS[n].map((c, i) => c ? `<i class="used" ${bg("tiles", c)}></i>` : `<i class="${view.turn === "ban" && !n && i === 3 ? "now" : ""}"></i>`).join("")}</div>`;
+const offer = () => t().offer ? `<div class="offer"><span>Jungle wants to swap pick order</span><button aria-label="Decline">✕</button><button aria-label="Accept">✓</button></div>` : "";
+const head = () => `<div class="head"><div><strong>24</strong><span><b>${t().title}</b><em>${t().next}</em></span></div><s></s></div>${offer()}`;
+
+const card = (s, c, i) => {
+  const id = s + i, me = id === "a2", st = state(id), up = t().up.includes(id);
+  return `<div class="card ${s} ${me ? "me" : ""} ${st}" ${side(s)}>${c ? `<div class="art" ${bg("centered", c)}></div>` : `<div class="q">${s === "a" ? "+" : "?"}</div>`}${s === "a" ? icon(ROLES[i], 18) : ""}${me ? '<span class="you">YOU</span>' : ""}<u>${me ? "You" : s === "a" ? ROLE_NAMES[i] : `Enemy ${i + 1}`}</u>${st || up ? `<span class="tag">${st ? "PICKING" : "NEXT"}</span>` : ""}${s === "a" && !me ? `<span class="disc">${SWAP}</span>` : ""}</div>`;
+};
+const line = (s, c, i) => {
+  const me = s === "a" && i === 2, st = state(s + i);
+  const text = st && !c ? "Picking" : c ? nameOf(c) : me ? "You" : s === "a" ? ROLE_NAMES[i] : `Enemy ${i + 1}`;
+  return `<div class="line ${s} ${me ? "me" : ""} ${st} ${c || st ? "" : "none"}" ${side(s)}>${c ? `<div class="art" ${bg("centered", c)}></div>` : ""}${s === "a" ? icon(ROLES[i], 18) : ""}<span>${text}</span>${s === "a" && !me ? `<div class="swap">${SWAP}</div>` : ""}</div>`;
+};
+const pane = (s, c, i) => {
+  const me = s === "a" && i === 2;
+  return `<div class="pane ${me ? "me" : ""} ${state(s + i)}" ${side(s)}>${c ? `<div class="art" ${bg("centered", c)}></div>` : s === "e" ? `<div class="q">${i + 1}</div>` : ""}${s === "a" ? icon(ROLES[i], 20) : ""}${s === "a" && !me ? `<div class="swap">${SWAP}</div>` : ""}</div>`;
+};
+const team = (s, draw) => (s === "a" ? ALLY.map((_, i) => draw("a", picked(i), i)) : enemies().map((c, i) => draw("e", c, i))).join("");
+
+const roleBtns = (cls) => ROLES.map((r, i) => `<button class="${cls} ${view.role === i ? "on" : "off"}" data-role="${i}" aria-label="${ROLE_NAMES[i]}">${icon(r, 23)}</button>`).join("");
+const tools = () => {
+  const field = `<div class="field">${LENS}Search champions</div>`;
+  if (view.open && view.tools === "expand") return `<div class="tools">${field}<button class="x" data-open aria-label="Close search">${CLOSE}</button></div>`;
+  if (view.open) return `<div class="tools">${roleBtns("wide")}<button class="x" data-open aria-label="Close roles">${CLOSE}</button></div>`;
+  if (view.tools === "expand") return `<div class="tools"><button class="lens" data-open aria-label="Search">${LENS}</button>${roleBtns("wide")}</div>`;
+  return `<div class="tools">${field}<button class="lens" style="margin:0 0 0 8px;width:96px;display:flex;align-items:center;justify-content:center;gap:7px;font:600 13px Montserrat" data-open>${view.role < 0 ? "All roles" : icon(ROLES[view.role], 20) + ROLE_NAMES[view.role]}</button></div>`;
+};
+const rest = () => `<div class="wrap"><div class="grid">${CHAMPS.map((c) => `<div class="tile ${view.chosen === c ? "sel" : ""}" data-c="${c}"><i ${bg("tiles", c)}></i><u>${c}</u></div>`).join("")}</div></div>${t().verb ? `<div class="dock"><i ${bg("tiles", view.chosen)}></i><span>${view.chosen}</span><button>${t().verb}</button></div>` : ""}`;
+
+const LAYOUTS = {
+  now: () => `<div class="head0"><div class="ring">24</div><div><small>${t().phase}</small><b>${t().title}</b><em>${t().next}</em></div>${t().verb ? '<div class="turn">YOUR<br>TURN</div>' : ""}</div><div class="bans0"><div><div class="lab" style="margin-bottom:3px">YOUR BANS</div>${slots(0)}</div><div><div class="lab" style="margin-bottom:3px">ENEMY BANS</div>${slots(1)}</div></div>${offer()}<div class="teams0"><div class="lab">YOUR TEAM</div><div class="r">${team("a", card)}</div><div class="lab">ENEMY TEAM · FIRST PICK</div><div class="r e">${team("e", card)}</div></div><div class="tools" style="gap:0;margin-top:8px"><div class="field" style="margin-right:6px">${LENS}Search</div>${roleBtns("tight")}</div>${rest()}`,
+  a: () => `${head()}<div class="cols">${slots(0, "sm")}${slots(1, "sm r")}${ALLY.map((_, i) => line("a", picked(i), i) + line("e", enemies()[i], i)).join("")}</div>${tools()}${rest()}`,
+  b: () => `${head()}<div class="film"><div class="meta">Your team${slots(0, "sm")}</div><div class="strip">${team("a", pane)}</div><div class="meta">Enemy team${slots(1, "sm")}</div><div class="strip e">${team("e", pane)}</div></div>${tools()}${rest()}`,
+  c: () => {
+    const theirs = t().picking.some((x) => x[0] === "e") !== view.flip;
+    const [big, small] = theirs ? ["e", "a"] : ["a", "e"];
+    const label = { a: "Your team", e: "Enemy team" };
+    const faces = (small === "a" ? ALLY.map((_, i) => picked(i)) : enemies()).map((c, i) => `<i class="${state(small + i)}" style="--side:var(--${small === "a" ? "ours" : "theirs"});${c ? `background-image:url(https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${c}_0.jpg)` : ""}"></i>`).join("");
+    return `${head()}<div class="spot"><div class="meta">${label[big]}${slots(theirs ? 1 : 0, "sm")}</div><div class="big">${team(big, pane)}</div><button class="other" data-flip><span>${label[small]}</span><div class="faces">${faces}</div></button></div>${tools()}${rest()}`;
+  },
+};
+function render() {
+  document.querySelectorAll(".phone").forEach((el) => {
+    const top = el.querySelector(".grid")?.scrollTop ?? 0;
+    el.dataset.mode = t().mode;
+    el.innerHTML = LAYOUTS[el.dataset.l]();
+    const g = el.querySelector(".grid"), tile = g.querySelector(".tile");
+    g.scrollTop = top;
+    el.parentElement.querySelector(".count").textContent = `${((g.clientHeight - 10) / (tile.offsetHeight + 8)).toFixed(1)} champion rows visible`;
+  });
+  document.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", view[b.dataset.k] === b.dataset.v));
+}
+document.addEventListener("click", (e) => {
+  const hit = (s) => e.target.closest(s);
+  const key = hit("[data-k]"), tile = hit("[data-c]"), role = hit("[data-role]");
+  if (key) { view[key.dataset.k] = key.dataset.v; view.open = false; view.flip = false; }
+  else if (tile) view.chosen = tile.dataset.c;
+  else if (role) { view.role = view.role === +role.dataset.role ? -1 : +role.dataset.role; if (view.tools === "menu") view.open = false; }
+  else if (hit("[data-open]")) view.open = !view.open;
+  else if (hit("[data-flip]")) view.flip = !view.flip;
+  else return;
+  render();
+});
+render();
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>

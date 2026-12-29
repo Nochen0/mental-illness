@@ -37,7 +37,7 @@ export function PairScreen() {
         Pair with your <AppText variant="title">PC</AppText>
       </AppText>
       <AppText variant="dim" style={styles.sub}>
-        Run <AppText variant="mono" style={styles.code}>pair</AppText> in the agent and scan the QR code.
+        Open Mental Illness on your PC and scan the QR code. If it lists your phones instead, press “Pair another phone”.
       </AppText>
 
       {permission?.granted ? (
@@ -63,7 +63,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center", justifyContent: "center", padding: 26, gap: 14 },
   info: { position: "absolute", top: 8, right: 14 },
   sub: { textAlign: "center", maxWidth: 290 },
-  code: { color: colors.text, backgroundColor: colors.panel2 },
   noCamera: { width: 236, minHeight: 236, borderRadius: 8, borderWidth: 1, borderColor: colors.lineHi, backgroundColor: colors.panel, alignItems: "center", justifyContent: "center", padding: 18, gap: 12 },
   noCameraText: { textAlign: "center", fontSize: 13 },
   warn: { color: colors.warn, fontSize: 13 },

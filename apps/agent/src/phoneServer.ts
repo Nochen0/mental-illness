@@ -60,7 +60,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
   };
 
   const sendSnapshot = (ws: Bun.ServerWebSocket<SocketData>) =>
-    send(ws, { type: "state", seq: ws.data.seq, state: { ...store.current, queueSeconds: store.queueSeconds() } });
+    send(ws, { type: "state", seq: ws.data.seq, state: store.snapshot() });
 
   async function authenticate(ws: Bun.ServerWebSocket<SocketData>, message: { protocol: number; deviceId: string; token: string }) {
     if (message.protocol < MIN_PROTOCOL_VERSION || message.protocol > PROTOCOL_VERSION) {

@@ -1,3 +1,4 @@
+import { useRef, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { AppText } from "../components/AppText";
 import { Sheet } from "../components/Sheet";
@@ -8,6 +9,7 @@ type Props = { visible: boolean; onClose: () => void };
 
 // Each section owns its settings; a new setting is a new section (or a row in one) here.
 export function SettingsSheet({ visible, onClose }: Props) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   return (
     <Sheet visible={visible} onClose={onClose} style={styles.sheet}>
       <View style={styles.header}>
@@ -16,9 +18,10 @@ export function SettingsSheet({ visible, onClose }: Props) {
           <AppText variant="dim" style={styles.close}>Done</AppText>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <PhoneSection />
-        <AutoAcceptSection />
+        {/* the last section, so its warning ends at the bottom */}
+        <AutoAcceptSection onWarningShown={() => scroll.current?.scrollToEnd({ animated: true })} />
       </ScrollView>
     </Sheet>
   );

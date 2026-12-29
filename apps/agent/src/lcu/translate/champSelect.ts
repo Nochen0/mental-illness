@@ -54,6 +54,7 @@ const RawSession = z.object({
       phase: z.string().default(""),
       adjustedTimeLeftInPhase: z.number().default(0),
       totalTimeInPhase: z.number().default(0),
+      internalNowInEpochMs: z.number().optional().catch(undefined),
     })
     .default({ phase: "", adjustedTimeLeftInPhase: 0, totalTimeInPhase: 0 }),
 });
@@ -94,8 +95,15 @@ const swaps = (list: unknown[]): Swap[] =>
     return r.success ? [{ id: r.data.id, cellId: r.data.cellId, state: SWAP_STATES[r.data.state] ?? "invalid" }] : [];
   });
 
+// The client can resend an old timer: the first pick arrives with the one from the start of the ban reveal, 6.4 s earlier.
+// Assumes its timestamp is this PC's clock; an age that makes no sense for the phase is ignored.
+function timeLeft(timer: { adjustedTimeLeftInPhase: number; totalTimeInPhase: number; internalNowInEpochMs?: number }, now: number): number {
+  const age = now - (timer.internalNowInEpochMs ?? now);
+  return timer.adjustedTimeLeftInPhase - (age > 0 && age <= timer.totalTimeInPhase ? age : 0);
+}
+
 // bad entries are skipped one by one; types other than ban/pick (e.g. ten_bans_reveal) are dropped
-export function parseSession(raw: unknown): Session | null {
+export function parseSession(raw: unknown, now = Date.now()): Session | null {
   const parsed = RawSession.safeParse(raw);
   if (!parsed.success) return null;
   const s = parsed.data;
@@ -138,7 +146,7 @@ export function parseSession(raw: unknown): Session | null {
     positionSwaps: swaps(s.positionSwaps),
     myTeam: players(s.myTeam),
     theirTeam: players(s.theirTeam),
-    timer: { phase: s.timer.phase, msLeft: s.timer.adjustedTimeLeftInPhase, totalMs: s.timer.totalTimeInPhase },
+    timer: { phase: s.timer.phase, msLeft: timeLeft(s.timer, now), totalMs: s.timer.totalTimeInPhase },
   };
 }
 
@@ -185,7 +193,7 @@ const actionHover = (s: Session, cellId: number): number =>
 
 // my own ban hover is already in myActions, so only teammates carry one
 const banHover = (s: Session, cellId: number): number =>
-  s.actions.find((a) => a.type === "ban" && a.cellId === cellId && a.inProgress && !a.completed && a.championId > 0)?.championId ?? 0;
+  s.actions.find((a) => a.type === "ban" && a.cellId === cellId && a.inProgress && !a.completed)?.championId ?? 0;
 
 const toPlayer = (s: Session, p: RawPlayerT, showName: boolean): Player => ({
   cellId: p.cellId,

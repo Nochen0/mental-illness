@@ -38,8 +38,6 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
   const targetOffers = target ? sheetOffers(target.cellId) : [];
   const press = (offer: SwapOffer) => void send(offer.kind, offer.swap.state === "sent" ? "cancel" : "request", offer.swap.id).then((ok) => ok && setTarget(null));
   const discOf = (p: Player) => (p.isLocal ? null : swapDiscOf(swapsWith(cs, p.cellId)));
-  // the whole row lifts together, so my name (never a disc) stays level with my teammates'
-  const raised = cs.myTeam.some((p) => discOf(p) !== null);
   const row = (team: Player[], ally: boolean) =>
     SLOTS.map((i) => {
       const p = team[i];
@@ -55,13 +53,11 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
           isMe={p.isLocal}
           turn={turnStateOf(order, p.cellId)}
           ally={ally}
-          placeholder={ally ? "+" : "?"}
           swap={swap}
-          raised={ally && raised}
           onPress={mate !== null && sheetOffers(mate).length > 0 ? () => setTarget({ cellId: mate, label }) : undefined}
         />
       ) : (
-        <PlayerCard key={`empty-${i}`} label={ally ? "" : `Enemy ${i + 1}`} position="" artUrl={null} isMe={false} placeholder={ally ? "+" : "?"} ally={ally} />
+        <PlayerCard key={`empty-${i}`} label={ally ? "" : `Enemy ${i + 1}`} position="" artUrl={null} isMe={false} ally={ally} />
       );
     });
   return (
@@ -80,8 +76,7 @@ export const TeamsBox = memo(function TeamsBox({ cs, focus }: Props) {
 const styles = StyleSheet.create({
   root: { marginHorizontal: 14, marginTop: 5, gap: 5 },
   row: { flexDirection: "row", gap: 5 },
-  // room for the turn tags above the ally cards and the swap discs hanging below them
-  allies: { marginTop: 4, marginBottom: 13 },
-  // and for the turn tags hanging off the enemy cards
-  enemies: { marginBottom: 5 },
+  // room for the pills above the cards and the swap discs hanging below the allies
+  allies: { marginTop: 4, marginBottom: 15 },
+  enemies: { marginTop: 4 },
 });

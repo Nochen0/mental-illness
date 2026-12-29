@@ -1,4 +1,5 @@
 mod agent;
+mod updates;
 
 use tauri::{
     menu::{Menu, MenuItem},
@@ -58,6 +59,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_window(app)))
         .plugin(tauri_plugin_autostart::Builder::new().args([HIDDEN_FLAG]).build())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(agent::AgentProcess::default())
         .invoke_handler(tauri::generate_handler![
             agent::agent_request,
@@ -65,7 +67,9 @@ pub fn run() {
             agent::restart_agent,
             autostart_enabled,
             set_autostart,
-            open_log_folder
+            open_log_folder,
+            updates::check_update,
+            updates::install_update
         ])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
@@ -90,7 +94,8 @@ pub fn run() {
             tray.build(app)?;
             enable_autostart_once(app.handle());
             agent::start(app.handle());
-            if !std::env::args().any(|a| a == HIDDEN_FLAG) {
+            // an app started at login is relaunched with its --hidden after an update
+            if std::env::args().any(|a| a == updates::UPDATED_FLAG) || !std::env::args().any(|a| a == HIDDEN_FLAG) {
                 show_window(app.handle());
             }
             Ok(())

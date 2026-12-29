@@ -26,9 +26,17 @@ function sameShape(a: SupportedChampSelect, b: SupportedChampSelect): boolean {
   );
 }
 
+// who acts, or the order they act in, differs
+const turnMoved = (a: SupportedChampSelect, b: SupportedChampSelect): boolean =>
+  !deepEqual(a.activeCellIds, b.activeCellIds) ||
+  !deepEqual(a.pickTurns, b.pickTurns) ||
+  !deepEqual(a.myActions.map((x) => x.status), b.myActions.map((x) => x.status));
+
 function diffChampSelect(a: AgentState["champSelect"], b: AgentState["champSelect"]): StateEvent[] {
   if (deepEqual(a, b)) return [];
   if (!a || !b || !a.supported || !b.supported || !sameShape(a, b)) return [{ name: "champSelect", champSelect: b }];
+  // phones render after every event, so a turn change split into parts would briefly show the wrong player picking
+  if (turnMoved(a, b)) return [{ name: "champSelect", champSelect: b }];
 
   const out: StateEvent[] = [];
   if (a.phase !== b.phase || a.msLeft !== b.msLeft || a.totalMs !== b.totalMs) {
@@ -44,8 +52,6 @@ function diffChampSelect(a: AgentState["champSelect"], b: AgentState["champSelec
   if (!deepEqual(a.trades, b.trades) || !deepEqual(a.pickOrderSwaps, b.pickOrderSwaps) || !deepEqual(a.positionSwaps, b.positionSwaps)) {
     out.push({ name: "swaps", trades: b.trades, pickOrderSwaps: b.pickOrderSwaps, positionSwaps: b.positionSwaps });
   }
-  if (!deepEqual(a.pickTurns, b.pickTurns)) out.push({ name: "pickTurns", pickTurns: b.pickTurns });
-  if (!deepEqual(a.activeCellIds, b.activeCellIds)) out.push({ name: "activeCells", activeCellIds: b.activeCellIds });
   const added = b.bans.filter((ban) => !hasBan(a.bans, ban));
   if (added.length > 0) out.push({ name: "bansAdded", bans: added });
   if (!deepEqual(a.unavailableChampionIds, b.unavailableChampionIds)) {

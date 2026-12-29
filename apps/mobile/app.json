@@ -3,7 +3,7 @@
     "name": "Mental Illness",
     "slug": "mental-illness",
     "scheme": "mental-illness",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "dev.mentalillness.remote",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#09090a",
         "foregroundImage": "./assets/android-icon-foreground.png",

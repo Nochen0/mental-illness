@@ -61,10 +61,16 @@ describe("diffState", () => {
     expect(events[0]).toMatchObject({ side: "my", player: { cellId: 3, pickIntent: 38 } });
   });
 
-  test("locking my ban sends actions, active cells, the ban and unavailable", () => {
+  test("locking my ban moves the turn, so it is one full replacement", () => {
     const a = inSelect(rankedDraft());
     const b = inSelect(patchAction(rankedDraft(), 2, { completed: true, isInProgress: false, championId: 119 }));
-    expect(names(diffState(a, b))).toEqual(["myActions", "activeCells", "bansAdded", "unavailable"]);
+    expect(names(diffState(a, b))).toEqual(["champSelect"]);
+  });
+
+  test("a turn change is one event, so no phone sees a half-applied turn", () => {
+    const enemyTurn = patchAction(rankedDraft(), 11, { isInProgress: true });
+    const myTurn = withTimer(patchAction(patchAction(enemyTurn, 11, { isInProgress: false, completed: true, championId: 59 }), 14, { isInProgress: true }), "BAN_PICK", 25000);
+    expect(names(diffState(inSelect(enemyTurn), inSelect(myTurn)))).toEqual(["champSelect"]);
   });
 
   test("champ select starting and ending are full replacements", () => {
@@ -84,15 +90,10 @@ describe("diffState", () => {
     expect(names(events)).toContain("champSelect");
   });
 
-  test("bans locked out of cell order stay incremental", () => {
-    const first = inSelect(patchAction(rankedDraft(), 2, { completed: true, isInProgress: false, championId: 119 }));
-    const second = inSelect(
-      patchAction(patchAction(rankedDraft(), 2, { completed: true, isInProgress: false, championId: 119 }), 1, {
-        completed: true,
-        isInProgress: false,
-        championId: 17,
-      }),
-    );
+  test("a ban that shows up without a turn change, out of cell order, stays incremental", () => {
+    const base = patchAction(patchAction(rankedDraft(), 2, { completed: true, isInProgress: false, championId: 119 }), 1, { isInProgress: false });
+    const first = inSelect(base);
+    const second = inSelect(patchAction(base, 1, { completed: true, championId: 17 }));
     const events = diffState(first, second);
     expect(names(events)).not.toContain("champSelect");
     expect(events.find((e) => e.name === "bansAdded")).toMatchObject({ bans: [{ cellId: 1, championId: 17 }] });

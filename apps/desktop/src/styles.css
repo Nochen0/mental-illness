@@ -22,6 +22,7 @@ b { font-weight: 700; }
 .dot.bad { background: var(--accent); }
 
 button { font: 700 12.5px Montserrat, sans-serif; border-radius: 6px; border: 1px solid var(--hi); background: none; color: var(--text); padding: 7px 12px; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); }
 button.wide { width: 100%; margin-top: 10px; }
 button.link { border: 0; padding: 0; color: var(--dim); text-decoration: underline; font-weight: 600; font-size: 12px; }

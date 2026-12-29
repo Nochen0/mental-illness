@@ -19,6 +19,7 @@ export function PhaseLine({ focus, acting }: Props) {
   if (focus.kind === "myBan") return <Text style={styles.line}>Ban a champion</Text>;
   if (focus.kind === "myPick") return <Text style={styles.line}>Pick your champion</Text>;
   if (focus.kind === "waitBans") return <Text style={styles.line}>Waiting for others</Text>;
+  if (focus.kind === "banReveal") return <Text style={styles.line} numberOfLines={1}>{focus.line}</Text>;
   if (focus.kind === "waitPick") {
     return (
       <View style={styles.row}>

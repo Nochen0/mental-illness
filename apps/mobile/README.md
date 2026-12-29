@@ -44,6 +44,12 @@ The HTML files in `design/` are the interactive design mocks the screens were bu
 
 ## Release build
 
+To release, raise `version` and `android.versionCode` in `app.json` (and the other version numbers in the repo), add a section for the version to [`CHANGELOG.md`](../../CHANGELOG.md), commit, then push a tag named after the version, such as `0.1.2`. The `release` GitHub Actions workflow builds the installer and the APK, signs the APK and publishes a GitHub release with both, using the title and notes from the changelog.
+
+The workflow needs two repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore, `base64 -w0`) and `ANDROID_KEYSTORE_PASSWORD`.
+
+To build the APK on your own machine instead:
+
 The launcher icons in `assets/` are rendered from `design/icon/*.svg`. `prebuild` copies them into the Android project.
 
 ```
@@ -59,7 +65,7 @@ The generated project signs release builds with the public debug key, so re-sign
   --out "Mental Illness-<version>.apk" app/build/outputs/apk/release/app-release.apk
 ```
 
-Raise `version` and `android.versionCode` in `app.json` for every release, or Android won't treat it as an update. Release builds are arm64 only.
+Android only treats a build as an update if `android.versionCode` went up and the signing key is the same. Release builds are arm64 only.
 
 ## Notes
 

@@ -56,7 +56,7 @@ With no phone paired yet, the window shows a QR code that works once, for 5 minu
 2. Open it and allow installing from that source when Android asks.
 3. Open the app and scan the QR code. If you can't scan it, use **Copy pairing code** on the PC and **Paste pairing code** on the phone.
 
-Use the same version on the PC and the phone. To update, install the newer release's files; paired phones stay paired.
+Use the same version on the PC and the phone. The desktop app offers new versions in its window; on the phone, install the newer release's `.apk`. Paired phones stay paired. Version 0.1.1 and older can't update themselves, so install the newer setup file by hand once.
 
 ### Without the desktop app
 
@@ -68,7 +68,7 @@ You can run the agent from its source instead, and leave its terminal open while
    ```
 2. Get the code. This needs [Git](https://git-scm.com/download/win):
    ```sh
-   git clone --branch 0.1.1 https://github.com/Nochen0/mental-illness.git
+   git clone --branch 0.1.2 https://github.com/Nochen0/mental-illness.git
    cd mental-illness
    bun install
    ```
@@ -122,7 +122,7 @@ Lobby and queue support is wider than champ select support.
 
 ## Status
 
-Version 0.1.1. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app installer has been tested on Windows too.
+Version 0.1.2. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app installer has been tested on Windows too.
 
 The League client API is undocumented, so a League patch can break any feature.
 
@@ -130,6 +130,7 @@ The League client API is undocumented, so a League patch can break any feature.
 
 - The phone connects over plain `ws://`. **The device token is sent in plaintext on your network**, so use a network you trust, or put a tunnel such as Tailscale in front (the transport URL is configurable, no code change needed).
 - Pairing is on demand: a window lasts 5 minutes, its 128-bit secret works once, and five wrong guesses close it. Failed attempts per address are rate limited. Only a SHA-256 hash of each device token is stored, never the token itself. Revoking a device closes its connection.
+- The desktop app asks GitHub for new versions at startup and every hour. Updates install only when you choose to, and only if their signature matches.
 - The League client's lockfile token never leaves the PC, and the agent never handles Riot credentials.
 
 ## Unofficial and unsupported

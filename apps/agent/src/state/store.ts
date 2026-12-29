@@ -6,6 +6,8 @@ export type StoreListener = (events: StateEvent[], next: AgentState) => void;
 export class AgentStore {
   private state: AgentState = initialState;
   private queuedAt: number | null = null;
+  // when the client last reported champ select, which is what its msLeft counts from
+  private champSelectAt = 0;
   private readonly listeners = new Set<StoreListener>();
 
   get current(): AgentState {
@@ -18,11 +20,19 @@ export class AgentStore {
   }
 
   // whole seconds since the queue started (a ready check doesn't reset it), null when not queueing
-  queueSeconds(): number | null {
+  private queueSeconds(): number | null {
     return this.queuedAt === null ? null : Math.max(0, Math.floor((Date.now() - this.queuedAt) / 1000));
   }
 
+  // the state for a phone that has just connected or lost track, with its clocks brought up to now
+  snapshot(): AgentState {
+    const cs = this.state.champSelect;
+    const champSelect = cs?.supported ? { ...cs, msLeft: Math.max(0, cs.msLeft - (Date.now() - this.champSelectAt)) } : cs;
+    return { ...this.state, champSelect, queueSeconds: this.queueSeconds() };
+  }
+
   update(patch: Partial<AgentState>): void {
+    if (patch.champSelect) this.champSelectAt = Date.now();
     const next = { ...this.state, ...patch };
     // a custom game goes from lobby to champ select; the client passes through these phases without showing them
     if (next.lobby?.isCustom && (next.phase === "Matchmaking" || next.phase === "ReadyCheck")) {

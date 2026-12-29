@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { colors } from "./tokens";
 
-// Draft mode drives the whole screen's colour: the ban phase is red, the pick phase is hextech blue, anything else keeps the base theme.
+// Draft mode drives the whole screen's colour: the ban phase is red, my own pick turn is hextech blue, anything else keeps the base theme.
 export type DraftMode = "ban" | "pick" | null;
 
 export type Palette = {

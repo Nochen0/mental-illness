@@ -26,6 +26,8 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
     Keyboard.dismiss();
     if (await confirm()) setConfirmed((n) => n + 1);
   };
+  // the reveal opens no new turn, so it keeps the search I started while waiting on bans
+  const resetKind = focus.kind === "banReveal" ? "waitBans" : focus.kind;
   useChampSelectBackdrop(focus.kind, selectedId, actingChampionId);
 
   const banned = useMemo(() => decodeBannedIds(bannedKey), [bannedKey]);
@@ -36,7 +38,7 @@ export function PickArea({ focus, unavailableKey, actingChampionId, hoverKey, ba
 
   return (
     <>
-      <ChampionPicker ids={ids} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${focus.kind}:${confirmed}`} allowNoBan={focus.kind === "myBan"} />
+      <ChampionPicker ids={ids} onSelect={select} marks={marks} blockMarked={blockHovers} banned={banned} resetKey={`${resetKind}:${confirmed}`} allowNoBan={focus.kind === "myBan"} />
       {isMyTurn(focus) ? (
         <ActionDock
           focus={focus}

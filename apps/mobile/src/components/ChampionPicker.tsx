@@ -1,18 +1,15 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
 import { directory } from "../app/services";
 import { championIconUrl } from "../champions/ddragon";
 import type { Position } from "../champions/roles";
 import { useChampionData } from "../hooks/useChampionData";
-import { colors } from "../theme/tokens";
 import { NO_BAN_ICON } from "../theme/mode";
 import { NO_BAN_ID } from "../champSelect/derive";
 import { AppText } from "./AppText";
 import { BottomFade } from "./BottomFade";
 import { ChampionTile } from "./ChampionTile";
-import { RoleFilter } from "./RoleFilter";
-import { SearchInput } from "./SearchInput";
+import { PickerTools } from "./PickerTools";
 
 type Props = {
   ids: number[] | null;
@@ -45,7 +42,7 @@ export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, mark
     Keyboard.dismiss();
   }, [resetKey]);
 
-  // Stable, so the memoized tiles don't rerender; a tap closes the keyboard and keeps the search.
+  // Stable, so the memoized tiles don't rerender; a tap closes the keyboard, and with it the search.
   const select = useCallback(
     (id: number) => {
       Keyboard.dismiss();
@@ -86,22 +83,14 @@ export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, mark
   }, [loaded]);
 
   const q = query.trim().toLowerCase();
+  // A search covers every role: the role buttons are out of sight while it is open.
   const matches = (e: Entry) =>
-    e.id === NO_BAN_ID ? !q && !shownRole : e.offered && (!q || e.name.toLowerCase().includes(q)) && (!shownRole || roles?.[e.id]?.includes(shownRole) === true);
+    e.id === NO_BAN_ID ? !q && !shownRole : e.offered && (!q || e.name.toLowerCase().includes(q)) && (!!q || !shownRole || roles?.[e.id]?.includes(shownRole) === true);
   let found = 0;
 
   return (
     <View style={styles.root}>
-      <View style={styles.tools}>
-        <View style={styles.search}>
-          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.dim} strokeWidth={2.2} strokeLinecap="round" style={styles.searchIcon}>
-            <Circle cx={11} cy={11} r={7} />
-            <Path d="M20 20l-3.5-3.5" />
-          </Svg>
-          <SearchInput value={query} onChangeText={setQuery} />
-        </View>
-        {roles ? <RoleFilter selected={role} onChange={setRole} /> : null}
-      </View>
+      <PickerTools query={query} onQuery={setQuery} role={role} onRole={setRole} showRoles={roles !== null} />
       {/* A plain wrapping grid, not a FlatList with columns: a FlatList keys each row by the ids in it, so adding or removing one
           champion (the "No ban" tile, or the few that differ between the ban and pick lists) shifts every row and remounts all
           the tiles. Here every tile is keyed by its own id, so only the ones that really change come or go. */}
@@ -124,9 +113,6 @@ export const ChampionPicker = memo(function ChampionPicker({ ids, onSelect, mark
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  tools: { flexDirection: "row", alignItems: "center", gap: 6, marginHorizontal: 14, marginTop: 8 },
-  search: { flex: 1, height: 44, justifyContent: "center" },
-  searchIcon: { position: "absolute", left: 12, zIndex: 1 },
   grid: { flex: 1, marginTop: 2 },
   gridContent: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 10.5, paddingTop: 12, paddingBottom: 8, rowGap: 8 },
   // a fixed fifth of the row, so a short last row does not stretch its tiles

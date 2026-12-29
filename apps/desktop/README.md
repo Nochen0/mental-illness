@@ -19,6 +19,10 @@ Point `lockfilePath` in `config.json` at the [mock client](../agent/README.md#mo
 
 ## Building the installer
 
-The `desktop` GitHub Actions workflow builds it on Windows, when run by hand or on a version tag. The `-setup.exe` is attached to the workflow run under **Artifacts**. On a Windows PC, `bun run build` here does the same; the installer lands in `src-tauri/target/release/bundle/nsis/`.
+The `release` GitHub Actions workflow builds it on Windows, when run by hand or on a version tag, and attaches the `-setup.exe` to the workflow run under **Artifacts**. On a version tag it also publishes it in a GitHub release, next to the APK (see [the mobile README](../mobile/README.md#release-build)). On a Windows PC, `bun run build` here does the same; the installer lands in `src-tauri/target/release/bundle/nsis/`.
 
-The workflow doesn't publish releases: attach the `-setup.exe` to the release by hand, next to the APK. The version comes from `src-tauri/tauri.conf.json`.
+The version comes from `src-tauri/tauri.conf.json`.
+
+## Updates
+
+The app checks `latest.json` on the latest GitHub release at startup and every hour, and offers a newer version in its window. The workflow writes that file and signs the installer with the `TAURI_SIGNING_PRIVATE_KEY` repository secret; the app rejects anything the `pubkey` in `tauri.conf.json` doesn't match. **If the private key is lost, installed apps can no longer update** and users have to reinstall by hand. Debug builds never check.

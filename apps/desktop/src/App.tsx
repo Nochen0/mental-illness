@@ -5,6 +5,7 @@ import { PairingCard } from "./components/PairingCard";
 import { PhonesSection } from "./components/PhonesSection";
 import { StartupCard } from "./components/StartupCard";
 import { StatusCard } from "./components/StatusCard";
+import { UpdateCard } from "./components/UpdateCard";
 import { useAgent } from "./hooks/useAgent";
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
 
   return (
     <main>
+      <UpdateCard />
       {agent.kind === "starting" && <div className="card dim">Starting the agent…</div>}
       {agent.kind === "down" && <AgentDown error={agent.error} />}
       {agent.kind === "up" && (

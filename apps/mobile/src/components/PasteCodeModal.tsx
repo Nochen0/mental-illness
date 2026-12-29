@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { parsePairingInput } from "../connection/pairing";
 import { colors, fonts, radius } from "../theme/tokens";
 import { AppText } from "./AppText";
@@ -22,12 +22,12 @@ export function PasteCodeModal({ visible, onClose, onSubmit }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <Pressable style={styles.dismiss} onPress={onClose} />
         <View style={styles.sheet}>
           <AppText variant="heading">Paste the pairing code</AppText>
           <AppText variant="dim" style={styles.hint}>
-            Copy the code the agent prints under the QR code and paste it here.
+            Press “Copy pairing code” under the QR code on your PC, then paste it here.
           </AppText>
           <TextInput
             value={text}

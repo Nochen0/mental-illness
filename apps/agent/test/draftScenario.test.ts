@@ -53,9 +53,11 @@ describe("a full ranked draft against the mock", () => {
       ]);
       expect(h.mock.writes.every((w) => w.status < 300)).toBe(true);
 
-      const ban = h.events.find((e) => e.name === "bansAdded" && e.bans.some((b) => b.championId === 119));
+      const ban = h.events.find((e) => e.name === "champSelect" && e.champSelect?.supported && e.champSelect.bans.some((b) => b.championId === 119));
       expect(ban).toBeDefined();
-      expect(h.events.filter((e) => e.name === "champSelect").map((e) => e.name === "champSelect" && e.champSelect?.supported)).toEqual([true, undefined]);
+      const drafts = h.events.flatMap((e) => (e.name === "champSelect" ? [e.champSelect] : []));
+      expect(drafts.pop()).toBeNull();
+      expect(drafts.every((cs) => cs?.supported)).toBe(true);
     } finally {
       await h.close();
     }

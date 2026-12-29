@@ -1,6 +1,6 @@
 [package]
 name = "mental-illness-desktop"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 license = "MIT"
 
@@ -20,6 +20,7 @@ tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = "3"
+tauri-plugin-updater = "2"
 
 [profile.release]
 strip = true

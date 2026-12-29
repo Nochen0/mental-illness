@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mental-illness mobile: champion grid layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: #030304; color: #dfe5ee; font: 14px/1.4 Montserrat, system-ui, sans-serif; }
+  .page { max-width: 1680px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 16px; margin: 0 0 10px; }
+  .keys { margin: 0 0 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: #8b97a6; font-size: 12.5px; }
+  .keys span { width: 90px; }
+  .keys button { background: #101216; color: #dfe5ee; border: 1px solid #262a32; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  .keys button.on { border-color: #e8e8ea; color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 14px; }
+  .col { width: 390px; }
+  .col h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8b97a6; margin: 0 0 4px; }
+  .col > p { margin: 0 0 6px; color: #8b97a6; font-size: 12.5px; min-height: 72px; }
+  .count { display: block; margin: 0 0 8px; font: 700 12px "JetBrains Mono", monospace; color: #dfe5ee; }
+
+  .phone { --bg: #09090a; --panel: #131315; --panel2: #1b1b1e; --line: #2a2a2e; --line-hi: #55555c; --text: #f4f4f5; --dim: #8d8d96; --accent: #e5383b; --accent-text: #fff; --mode: #55555c;
+           --mono: "JetBrains Mono", ui-monospace, monospace; --ours: #0ac8b9; --theirs: #ff4d50;
+           width: 390px; border-radius: 30px; overflow: hidden; background: var(--bg); color: var(--text); border: 1px solid #1d1d21; display: flex; flex-direction: column; position: relative; padding-top: 10px; }
+  .phone[data-mode="ban"] { --bg: #1c0809; --panel: #2a0f11; --panel2: #381517; --line: #5a2327; --line-hi: #8a3a3f; --mode: #ff4d50; background: radial-gradient(120% 60% at 50% 0, #4a1013 0, #1c0809 70%); }
+  .phone[data-mode="pick"] { --bg: #010a13; --panel: #0a1428; --panel2: #091e33; --line: #1e3a4a; --line-hi: #0f7c8a; --dim: #8fa6ad; --accent: #0ac8b9; --accent-text: #010a13; --mode: #0ac8b9; background: radial-gradient(120% 60% at 50% 0, #0b3a4d 0, #010a13 70%); }
+  .phone > * { flex: none; }
+
+  .head { display: flex; align-items: center; gap: 12px; padding: 10px 16px 2px; min-height: 70px; }
+  .clock { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 4px solid var(--accent); display: grid; place-items: center; font: 700 17px var(--mono); }
+  .head .t { flex: 1; min-width: 0; }
+  .head small { display: block; color: var(--accent); font: 700 10.5px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; }
+  .head b { display: block; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head em { display: block; font: 600 11.5px Montserrat, sans-serif; font-style: normal; color: var(--dim); }
+  .turn { align-self: stretch; display: grid; place-items: center; padding: 0 10px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 800 10.5px/12px Montserrat, sans-serif; letter-spacing: 1.2px; text-align: center; }
+  .head.slim { min-height: 48px; padding: 2px 14px; gap: 10px; }
+  .head.slim .clock { width: 42px; height: 42px; border-width: 3px; font-size: 14px; }
+  .head.slim b { font-size: 16px; }
+
+  .bans { margin: 6px 14px 0; padding: 10px; display: flex; gap: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .bans > div { flex: 1; }
+  .bans small { display: block; font: 700 10px var(--mono); letter-spacing: 1.2px; color: var(--dim); margin-bottom: 6px; }
+  .slots { display: flex; gap: 4px; }
+  .slots i { flex: 1; aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--line); background: var(--panel2) center / cover; position: relative; overflow: hidden; }
+  .slots i.used::after { content: ""; position: absolute; left: -8px; right: -8px; top: calc(50% - 1px); height: 2px; background: #b3262a; transform: rotate(-45deg); }
+  .slots i.used { filter: brightness(.6); }
+  .strip { display: flex; justify-content: space-between; align-items: center; margin: 4px 14px 0; }
+  .strip .slots i { flex: none; width: 24px; }
+  .strip > small { font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); }
+
+  .label { font: 700 9.5px var(--mono); letter-spacing: 1.2px; color: var(--dim); }
+  .teams { margin: 6px 14px 0; display: flex; flex-direction: column; gap: 5px; }
+  .team { display: flex; gap: 5px; }
+  .team.ally { margin: 8px 0 13px; }
+  .team.enemy { margin-bottom: 6px; }
+  .card { flex: 1; min-width: 0; height: 68px; border-radius: 8px; position: relative; background: var(--panel2) center top / cover; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 600; font-size: 20px; color: rgba(255,255,255,.2); }
+  .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(0,0,0,.25); }
+  .card.me { border: 2px solid var(--accent); }
+  .card img { position: absolute; left: 3px; top: 3px; width: 15px; filter: brightness(0) invert(1); }
+  .card u { position: absolute; left: 2px; right: 2px; bottom: 3px; text-align: center; text-decoration: none; font: 600 10px Montserrat, sans-serif; color: #dcdce1; text-shadow: 0 0 4px #000, 0 0 4px #000; white-space: nowrap; overflow: hidden; }
+  .card.active { border: 2px solid var(--ours); box-shadow: 0 0 8px var(--ours); }
+  .short .team { margin: 0; }
+  .short .card { height: 46px; }
+
+  .tools { display: flex; flex-direction: column; }
+  .search { margin: 14px 14px 0; height: 44px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); display: flex; align-items: center; padding-left: 14px; font-weight: 500; }
+  .roles { display: flex; justify-content: center; gap: 10px; margin-top: 6px; padding: 0 14px; }
+  .roles b { flex: 1; max-width: 56px; height: 40px; display: grid; place-items: center; }
+  .roles img { width: 23px; filter: brightness(0) invert(.38); }
+  .combo { display: flex; align-items: center; gap: 4px; margin: 8px 14px 0; }
+  .combo .search { margin: 0; flex: 1; height: 38px; padding-left: 10px; font-size: 13px; }
+  .combo .roles { margin: 0; padding: 0; gap: 0; }
+  .combo .roles b { width: 36px; flex: none; height: 38px; }
+  .combo .roles img { width: 21px; }
+
+  .phone > .gridwrap { flex: 1; min-height: 0; position: relative; margin-top: 2px; }
+  .grid { position: absolute; inset: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 8px 7px; padding: 12px 14px 8px; align-content: start; scrollbar-width: none; }
+  .tile { cursor: pointer; min-width: 0; }
+  .tile i { display: block; aspect-ratio: 1; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: var(--panel2) center / cover; }
+  .tile.sel i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tile u { display: block; margin-top: 3px; text-align: center; text-decoration: none; font: 600 10px Montserrat, sans-serif; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gridwrap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+
+  .face { flex: none; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--mode); background: var(--panel2) center / cover; }
+  .btn { border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-text); font: 800 15px Montserrat, sans-serif; padding: 15px 22px; white-space: nowrap; }
+  .btn:disabled { background: var(--panel2); color: var(--dim); }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who em { display: block; font: 500 12px Montserrat, sans-serif; font-style: normal; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock { margin: 0 14px 16px; padding: 10px; border: 1px solid var(--mode); border-radius: 8px; background: var(--panel); display: flex; flex-direction: column; gap: 9px; }
+  .dock .sel-row { display: flex; align-items: center; gap: 10px; }
+  .bar { margin: 0 14px 12px; padding: 7px; border: 1px solid var(--mode); border-radius: 8px; background: var(--panel); display: flex; align-items: center; gap: 10px; }
+  .bar .face { width: 40px; height: 40px; }
+  .bar .btn { padding: 11px 24px; }
+  .wide { margin: 0 14px 12px; padding: 13px; }
+
+  .rails { flex: 1 !important; min-height: 0; display: flex; gap: 5px; padding: 6px 6px 8px; }
+  .rail { flex: none; width: 56px; display: flex; flex-direction: column; gap: 5px; }
+  .rail .label { text-align: center; }
+  .rail .card { flex: none; height: 68px; }
+  .centre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .centre .search { margin: 0; height: 40px; flex: none; }
+  .centre .roles { margin: 2px 0 0; padding: 0; gap: 0; flex: none; }
+  .centre .gridwrap { flex: 1; min-height: 0; position: relative; }
+  .centre .grid { padding: 8px 4px; gap: 8px 6px; --cols: 4; }
+
+  .dots { display: flex; align-items: center; justify-content: space-between; margin: 7px 14px 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; }
+  .dots div { display: flex; gap: 3px; }
+  .dots i { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ours); background: var(--panel2) center / cover; display: grid; place-items: center; font: 700 11px var(--mono); font-style: normal; color: var(--dim); }
+  .dots .them i { border-color: var(--theirs); }
+  .dots i.me { border: 2.5px solid var(--accent); }
+  .dots s { text-decoration: none; color: var(--dim); font-size: 12px; }
+  /* D: sizes match the app. Card children are placed inside the border, as in React Native */
+  .d .head { min-height: 60px; padding: 4px 16px 0; }
+  .d .head .clock { width: 50px; height: 50px; font-size: 16px; }
+  .d .bans { margin-top: 4px; padding: 6px 10px; }
+  .d .bans small { margin-bottom: 3px; font-size: 9px; }
+  .d .slots i { flex: none; width: 27px; }
+  .d .teams { margin-top: 5px; gap: 5px; }
+  .d .team.ally { margin: 4px 0 13px; }
+  .d .team.enemy { margin-bottom: 5px; }
+  .d .card { height: 58px; }
+  .d .card.ally u { bottom: 14px; }
+  .d .card.picking { border: 2px solid var(--side); box-shadow: 0 0 9px 2px color-mix(in srgb, var(--side) 50%, transparent); }
+  .d .card.next { border-color: color-mix(in srgb, var(--side) 40%, transparent); }
+  .d .card.me.next, .d .card.me:not(.picking) { border: 2px solid var(--accent); }
+  .tag { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 3px; border: 1px solid transparent; font: 700 8px/11px var(--mono); letter-spacing: .8px; }
+  .card.ally .tag { top: -7px; }
+  .card.enemy .tag { top: 53px; }
+  .d .card img { top: 6px; }
+  .d .card.enemy u { bottom: 5px; }
+  .picking .tag { background: var(--side); color: #010a13; }
+  .next .tag { background: var(--panel); border-color: var(--line); color: var(--dim); }
+  .you { position: absolute; right: 4px; top: 8px; padding: 1px 3px; border-radius: 3px; background: var(--accent); color: var(--accent-text); font: 700 7px var(--mono); }
+  .disc { position: absolute; z-index: 2; left: 50%; bottom: -13px; width: 23px; height: 23px; margin-left: -11.5px; border-radius: 50%; border: 1px solid var(--line-hi); background: var(--panel); display: grid; place-items: center; font: 700 13px/1 system-ui; color: var(--text); }
+  .disc.sent { color: var(--dim); box-shadow: 0 0 0 .5px var(--panel), 0 0 0 3px var(--accent); }
+  .d .combo { margin-top: 8px; gap: 6px; }
+  .d .combo .search { height: 44px; }
+  .d .combo .roles b { height: 44px; }
+  .d .bar { padding: 7px; gap: 12px; }
+  .d .bar .face { width: 58px; height: 58px; border-radius: 10px; }
+  .d .bar .btn { align-self: stretch; min-width: 96px; }
+  .float { position: absolute !important; left: 14px; right: 14px; bottom: 14px; padding: 6px; display: flex; align-items: center; gap: 10px; border-radius: 14px; border: 1px solid var(--mode); background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: 0 8px 24px #000c; }
+  .float .face { border-radius: 10px; }
+  .float .btn { border-radius: 10px; padding: 13px 26px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>More champion grid on ban and pick</h1>
+  <div class="keys"><span>Turn</span><button data-k="turn" data-v="declare">Declare intent</button><button data-k="turn" data-v="ban">Your ban</button><button data-k="turn" data-v="pick">Your pick</button><button data-k="turn" data-v="wait">Waiting</button></div>
+  <div class="keys"><span>Champion</span><button data-k="chosen" data-v="">Nothing chosen</button><button data-k="chosen" data-v="Ahri">Chosen (or tap a tile)</button></div>
+  <div class="keys"><span>Phone</span><button data-k="height" data-v="700">Small</button><button data-k="height" data-v="800">Large</button></div>
+  <div class="row">
+    <div class="col"><h2>Today</h2><p>For comparison. The dock alone takes about 140px.</p><b class="count"></b><div class="phone" data-l="now"></div></div>
+    <div class="col"><h2>D · Merged</h2><p>Built into the app. One-row confirm bar (ban and pick only), search beside the roles, a gentler trim on top, and room for turn tags and swap discs.</p><b class="count"></b><div class="phone d" data-l="d"></div></div>
+    <div class="col"><h2>A · Compact stack</h2><p>Same order, everything shorter: slim header, one-line bans, short team cards, search beside the roles, and a one-row confirm bar.</p><b class="count"></b><div class="phone" data-l="a"></div></div>
+    <div class="col"><h2>B · Side rails</h2><p>Teams stand in columns on both sides, like the client. The grid gets the full height between them, four tiles wide.</p><b class="count"></b><div class="phone" data-l="b"></div></div>
+    <div class="col"><h2>C · Focus on your turn</h2><p>On your turn the teams fold into one strip of portraits (tap to unfold) and the confirm pill floats only once something is chosen. Full cards return while you wait.</p><b class="count"></b><div class="phone" data-l="c"></div></div>
+  </div>
+</div>
+<script>
+const CD = "https://raw.communitydragon.org/latest/plugins/";
+const role = (p) => CD + `rcp-fe-lol-champ-select/global/default/svg/position-${p}.svg`;
+const art = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${id}_0.jpg`;
+const face = (id) => `https://ddragon.leagueoflegends.com/cdn/img/champion/tiles/${id}_0.jpg`;
+const bg = (url) => `style="background-image:url(${url})"`;
+
+const ROLES = ["top", "jungle", "middle", "bottom", "utility"];
+const ALLY = [["Garen", "Top"], ["LeeSin", "Jungle"], ["Ahri", "You"], ["Jinx", "Bot"], ["Thresh", "Support"]];
+const ENEMY = ["Darius", "Vi", "", "", ""];
+const BANS = { ally: ["Yasuo", "Zed", "", "", ""], enemy: ["Teemo", "Blitzcrank", "", "", ""] };
+const CHAMPS = "Aatrox Akali Alistar Amumu Anivia Annie Ashe Azir Bard Brand Braum Caitlyn Camille Cassiopeia Darius Diana Draven Ekko Elise Ezreal Fiora Fizz Galio Gangplank Gnar Gragas Graves Hecarim Irelia Janna Jax Jayce Jhin Kalista Karma Kassadin Katarina Kayle Kennen Kindred Leblanc Leona Lulu Lux Malphite Maokai Morgana Nami Nasus Nautilus".split(" ");
+const TURNS = {
+  declare: { phase: "Declare intent", title: "Declare your pick", verb: "Declare", mode: "base" },
+  ban: { phase: "Ban phase", title: "Ban a champion", verb: "Ban", mode: "ban" },
+  pick: { phase: "Pick phase", title: "Pick your champion", verb: "Pick", mode: "pick" },
+  wait: { phase: "Pick phase", title: "Jungle picking", verb: "", mode: "pick" },
+};
+const view = { turn: "ban", chosen: "", height: "800", open: false };
+const mine = () => view.turn === "ban" || view.turn === "pick";
+
+const header = (slim) => {
+  const t = TURNS[view.turn];
+  return `<div class="head ${slim ? "slim" : ""}"><div class="clock">24</div><div class="t"><small>${t.phase}</small><b>${t.title}</b>${slim ? "" : "<em>Next: Mid</em>"}</div>${mine() && !slim ? '<div class="turn">YOUR<br>TURN</div>' : ""}</div>`;
+};
+const slots = (list) => `<div class="slots">${list.map((c) => c ? `<i class="used" ${bg(face(c))}></i>` : "<i></i>").join("")}</div>`;
+const bansBox = () => `<div class="bans"><div><small>YOUR BANS</small>${slots(BANS.ally)}</div><div><small>ENEMY BANS</small>${slots(BANS.enemy)}</div></div>`;
+const bansStrip = () => `<div class="strip">${slots(BANS.ally)}<small>BANS</small>${slots(BANS.enemy)}</div>`;
+
+const allyCard = ([c, name], i) => `<div class="card ${i === 2 ? "me" : ""} ${view.turn === "wait" && i === 1 ? "active" : ""}" ${bg(art(c))}><img src="${role(ROLES[i])}" alt=""><u>${name}</u></div>`;
+const enemyCard = (c, i) => `<div class="card" ${c ? bg(art(c)) : ""}>${c ? "" : "?"}<img src="${role(ROLES[i])}" alt=""><u>Enemy ${i + 1}</u></div>`;
+const teams = (short) => `<div class="teams ${short ? "short" : ""}">${short ? "" : '<div class="label">YOUR TEAM</div>'}<div class="team ally">${ALLY.map(allyCard).join("")}</div>${short ? "" : '<div class="label">ENEMY TEAM</div>'}<div class="team enemy">${ENEMY.map(enemyCard).join("")}</div></div>`;
+
+// who is picking and who is next, per turn state
+const MARKS = { declare: { next: ["e0"] }, ban: { next: ["e0"] }, pick: { picking: ["a2"], next: ["e2", "e3"] }, wait: { picking: ["a0", "a1"], next: ["a2"] } };
+const liveCard = (side, i, champ, name) => {
+  const ally = side === "a";
+  const id = side + i;
+  const state = MARKS[view.turn].picking?.includes(id) ? "picking" : MARKS[view.turn].next?.includes(id) ? "next" : "";
+  const me = ally && i === 2;
+  return `<div class="card ${ally ? "ally" : "enemy"} ${me ? "me" : ""} ${state}" style="--side:var(${ally ? "--ours" : "--theirs"});${champ ? `background-image:url(${art(champ)})` : ""}">${champ ? "" : "?"}<img src="${role(ROLES[i])}" alt="">${me ? '<span class="you">YOU</span>' : ""}<u>${name}</u>${state ? `<span class="tag">${state.toUpperCase()}</span>` : ""}${ally && !me ? `<span class="disc ${i === 1 ? "sent" : ""}">⇄</span>` : ""}</div>`;
+};
+const liveTeams = () => `<div class="teams"><div class="label">YOUR TEAM  ·  FIRST PICK</div><div class="team ally">${ALLY.map(([c, n], i) => liveCard("a", i, c, n)).join("")}</div><div class="label">ENEMY TEAM</div><div class="team enemy">${ENEMY.map((c, i) => liveCard("e", i, c, `Enemy ${i + 1}`)).join("")}</div></div>`;
+
+const roles = () => `<div class="roles">${ROLES.map((r) => `<b><img src="${role(r)}" alt="${r}"></b>`).join("")}</div>`;
+const grid = () => `<div class="gridwrap"><div class="grid">${CHAMPS.map((c) => `<div class="tile ${view.chosen === c ? "sel" : ""}" data-c="${c}"><i ${bg(face(c))}></i><u>${c}</u></div>`).join("")}</div></div>`;
+
+const chosenFace = () => `<div class="face" ${view.chosen ? bg(face(view.chosen)) : ""}></div>`;
+const who = () => `<div class="who"><b>${view.chosen || (view.turn === "ban" ? "Banning" : "Picking")}</b><em>${view.chosen ? "Ready to confirm" : "Tap a champion"}</em></div>`;
+const button = (long, cls = "") => `<button class="btn ${cls}" ${view.chosen ? "" : "disabled"}>${TURNS[view.turn].verb}${long ? ` ${view.chosen || "a champion"}` : ""}</button>`;
+
+const LAYOUTS = {
+  now: () => header() + bansBox() + teams() + `<div class="search">Search champions</div>` + roles() + grid()
+    + (mine() ? `<div class="dock"><div class="sel-row">${chosenFace()}${who()}</div>${button(true)}</div>` : ""),
+  d: () => header() + bansBox() + liveTeams() + `<div class="combo"><div class="search">Search</div>${roles()}</div>` + grid()
+    + (mine() ? `<div class="bar">${chosenFace()}${who()}${button(false)}</div>` : ""),
+  a: () => header(true) + bansStrip() + teams(true) + `<div class="combo"><div class="search">Search</div>${roles()}</div>` + grid()
+    + (mine() ? `<div class="bar">${chosenFace()}${who()}${button(false)}</div>` : ""),
+  b: () => header(true) + bansStrip()
+    + `<div class="rails"><div class="rail"><div class="label">ALLY</div>${ALLY.map(allyCard).join("")}</div>`
+    + `<div class="centre"><div class="search">Search champions</div>${roles()}${grid()}</div>`
+    + `<div class="rail"><div class="label">ENEMY</div>${ENEMY.map(enemyCard).join("")}</div></div>`
+    + (mine() ? button(true, "wide") : ""),
+  c: () => {
+    const folded = mine() && !view.open;
+    const dots = `<div class="dots" data-fold><div>${ALLY.map(([c], i) => `<i class="${i === 2 ? "me" : ""}" ${bg(face(c))}></i>`).join("")}</div><s>▾</s><div class="them">${ENEMY.map((c) => c ? `<i ${bg(face(c))}></i>` : "<i>?</i>").join("")}</div></div>`;
+    return header(true) + bansStrip()
+      + (folded ? dots : teams() + (mine() ? '<div class="strip" data-fold><small>▴ FOLD TEAMS</small></div>' : ""))
+      + `<div class="combo"><div class="search">Search</div>${roles()}</div>` + grid()
+      + (mine() && view.chosen ? `<div class="float">${chosenFace()}${who()}${button(false)}</div>` : "");
+  },
+};
+
+// fully visible rows, counting the part a floating control covers as hidden
+function measure(phone) {
+  const g = phone.querySelector(".grid");
+  const tile = g.querySelector(".tile");
+  const float = phone.querySelector(".float");
+  let bottom = g.getBoundingClientRect().bottom;
+  if (float) bottom = Math.min(bottom, float.getBoundingClientRect().top);
+  const room = bottom - tile.getBoundingClientRect().top;
+  const rows = Math.max(0, room + 8) / (tile.offsetHeight + 8);
+  const cols = getComputedStyle(g).gridTemplateColumns.split(" ").length;
+  phone.parentElement.querySelector(".count").textContent = `${rows.toFixed(1)} rows · about ${Math.floor(rows) * cols} whole champions`;
+}
+
+function render() {
+  document.querySelectorAll(".phone").forEach((el) => {
+    const top = el.querySelector(".grid")?.scrollTop ?? 0;
+    el.dataset.mode = TURNS[view.turn].mode;
+    el.style.height = `${view.height}px`;
+    el.innerHTML = LAYOUTS[el.dataset.l]();
+    el.querySelector(".grid").scrollTop = top;
+    if (!top) measure(el);
+  });
+  document.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", view[b.dataset.k] === b.dataset.v));
+}
+
+document.addEventListener("click", (e) => {
+  const key = e.target.closest("[data-k]");
+  const tile = e.target.closest("[data-c]");
+  if (key) {
+    view[key.dataset.k] = key.dataset.v;
+    view.open = false;
+    document.querySelectorAll(".grid").forEach((g) => (g.scrollTop = 0));
+  } else if (tile) view.chosen = tile.dataset.c;
+  else if (e.target.closest("[data-fold]")) view.open = !view.open;
+  else return;
+  render();
+});
+render();
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>

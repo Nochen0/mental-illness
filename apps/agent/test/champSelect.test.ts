@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { translateChampSelect } from "../src/lcu/translate";
+import { parseSession } from "../src/lcu/translate/champSelect";
 import { blindPick, patchAction, patchPlayer, rankedDraft, withSwaps, withTimer } from "./sessions";
 
 const supported = (raw: unknown): SupportedChampSelect => {
@@ -208,5 +209,25 @@ describe("what a player is hovering", () => {
 
   test("the declared intent shows while the pick action has no champion", () => {
     expect(mine(declared())).toBe(17);
+  });
+});
+
+describe("an old timer", () => {
+  // the first pick frame of a recorded ranked draft, which repeats the timer from the start of the ban reveal
+  const sentAt = 1797604962736;
+  const frame = (timer: Record<string, unknown> = {}) => ({
+    ...rankedDraft(),
+    timer: { phase: "BAN_PICK", adjustedTimeLeftInPhase: 31400, totalTimeInPhase: 31400, internalNowInEpochMs: sentAt, ...timer },
+  });
+  const msLeft = (raw: unknown, now: number) => parseSession(raw, now)?.timer.msLeft;
+
+  test("is brought up to now", () => {
+    expect(msLeft(frame(), sentAt + 6420)).toBe(24980);
+  });
+  test("is left alone when its timestamp is missing, broken, ahead of the clock or older than the phase", () => {
+    expect(msLeft(frame({ internalNowInEpochMs: undefined }), sentAt)).toBe(31400);
+    expect(msLeft(frame({ internalNowInEpochMs: "x" }), sentAt)).toBe(31400);
+    expect(msLeft(frame(), sentAt - 5000)).toBe(31400);
+    expect(msLeft(frame(), sentAt + 60_000)).toBe(31400);
   });
 });
