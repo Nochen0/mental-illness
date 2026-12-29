@@ -3,6 +3,13 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
+## Unreleased
+
+- In ranked lobbies, the phone warns you when the rank difference is too large to queue together, and won't start the queue. Update the desktop app too to see this
+- The friend list is simpler: friends you've invited or who are in your lobby no longer show a button or label, and friends who declined get the usual Invite button
+- During the pick phase the phone says "Waiting for others" instead of "Choosing…" when it isn't your turn
+- Smoother fades and slides on 120 Hz screens, including the mode list and declining a match
+
 ## 0.1.5 - Phone updates
 
 - The phone app now offers new versions itself: it shows what's new, downloads the update and opens Android's installer. 0.1.4 and older can't do this, so install the new APK by hand this once
