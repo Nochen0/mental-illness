@@ -4,6 +4,8 @@ set -euo pipefail
 name="$(basename "$2")"
 
 # GitHub replaces spaces in asset names with dots
-jq -n --arg version "$1" --arg signature "$(cat "$2.sig")" \
+notes="$(bash "$(dirname "$0")/release-notes.sh" "$1" body)"
+
+jq -n --arg version "$1" --arg notes "$notes" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg signature "$(cat "$2.sig")" \
   --arg url "https://github.com/$3/releases/download/$1/${name// /.}" \
-  '{version: $version, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}'
+  '{version: $version, notes: $notes, pub_date: $date, platforms: {"windows-x86_64": {signature: $signature, url: $url}}}'

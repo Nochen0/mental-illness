@@ -3,6 +3,12 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
+## 0.1.5 - Phone updates
+
+- The phone app now offers new versions itself: it shows what's new, downloads the update and opens Android's installer. 0.1.4 and older can't do this, so install the new APK by hand this once
+- The first time you update from the phone, Android asks you to allow installs from Mental Illness
+- The desktop app's update card now shows what's new, with a window for the full release notes. You'll see it from the update after this one
+
 ## 0.1.4
 
 - The invite list now includes offline friends, dimmed at the bottom

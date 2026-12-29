@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mental Illness mobile update preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#080809;color:#f4f4f5;font:14px/1.45 Montserrat,system-ui,sans-serif;display:flex;justify-content:center}.phone{width:min(390px,100%);height:846px;background:#09090a;border:1px solid #303034;border-radius:34px;padding:22px 20px 26px;box-shadow:0 24px 80px #0009;position:relative;overflow:hidden}.status{display:flex;justify-content:space-between;font:600 11px 'JetBrains Mono',monospace;color:#aaaab1;padding:2px 5px 26px}.brand{font:700 11px 'JetBrains Mono',monospace;letter-spacing:1.5px;color:#9999a1;text-transform:uppercase}.headline{margin-top:30px;font-size:27px;line-height:1.17;font-weight:800;letter-spacing:-.7px}.sub{margin-top:9px;color:#9999a1;font-size:13px}.screen{margin-top:22px;border:1px solid #29292e;background:#111113;border-radius:12px;padding:13px;opacity:.72}.screen .line{height:9px;background:#28282d;border-radius:5px;margin:7px 0}.screen .line.short{width:47%}.screen .row{display:flex;gap:8px;margin-top:13px}.screen .pill{height:34px;flex:1;background:#1c1c20;border-radius:7px}.shade{position:absolute;inset:0;background:#0008;display:flex;align-items:flex-end;padding:0}.sheet{width:100%;max-height:88%;overflow:hidden;background:#151517;border-top:1px solid #343438;border-radius:22px 22px 0 0;padding:18px 20px 24px;box-shadow:0 -12px 48px #0009;display:flex;flex-direction:column}.grab{width:38px;height:4px;background:#55555b;border-radius:4px;margin:0 auto 16px;flex:none}.title{margin-top:11px;font-size:21px;line-height:1.2;font-weight:800;letter-spacing:-.45px;flex:none}.version{margin-top:5px;color:#a4a4ac;font:600 11px 'JetBrains Mono',monospace;flex:none}.notes{margin-top:13px;padding:13px 14px;background:#1b1b1e;border:1px solid #2e2e33;border-radius:9px;overflow-y:auto;min-height:110px;max-height:290px;overscroll-behavior:contain;scrollbar-color:#55555c #1b1b1e;scrollbar-width:thin}.notes h2{margin:0 0 9px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#a6a6ae}.notes p{margin:7px 0;color:#dedee2;font-size:12px}.notes p span{color:#e5383b;margin-right:7px}.size{margin-top:9px;color:#85858e;font-size:10px;flex:none}.actions{display:grid;gap:8px;margin-top:13px;flex:none}.primary,.later{height:42px;border-radius:8px;font:700 13px Montserrat,sans-serif}.primary{border:0;background:#e5383b;color:#fff}.later{border:1px solid #3a3a40;background:transparent;color:#c5c5ca}.fine{margin:9px 6px 0;color:#777780;text-align:center;font-size:10px;flex:none}
+.shade[hidden], .reopen[hidden]{display:none}.reopen{position:absolute;bottom:26px;left:20px;right:20px}.later,.reopen{cursor:pointer}.preview{width:min(390px,100%)}
+.phone{display:flex;flex-direction:column;padding:0;height:790px}
+.status{padding:12px 19px 9px}
+.connection{display:flex;gap:8px;margin:4px 14px 0}
+.connection button,.pc{background:#131315;border:1px solid #2a2a2e;border-radius:6px;color:#8d8d96}
+.connection button{width:34px;font-size:16px}
+.pc{flex:1;padding:7px 12px;display:flex;align-items:center;gap:8px;font:600 11.5px 'JetBrains Mono',monospace}
+.pc i{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.idle{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 20px;text-align:center}
+.idle h1{margin:0;font-size:24px;letter-spacing:-.3px}
+.idle p{margin:0;color:#8d8d96}
+.radar{width:210px;height:210px;display:grid;place-items:center;position:relative}
+.radar i{position:absolute;width:68px;height:68px;border:1.5px solid #e5383b;border-radius:50%;opacity:.7}
+.radar i:nth-child(2){width:126px;height:126px;opacity:.42}
+.radar i:nth-child(3){width:184px;height:184px;opacity:.18}
+.radar b{width:16px;height:16px;background:#e5383b;border-radius:50%}
+.lobby{padding:0 20px 22px}
+.phone button.primary,.phone button.later{height:auto;min-height:48px;font-size:15px}
+.lobby button{width:100%}
+.navigation{height:4px;width:108px;border-radius:4px;background:#aaa;margin:0 auto 9px}
+.sheet{background:#131315;border-radius:12px 12px 0 0}
+.notes{overflow-wrap:anywhere}
+.update-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 14px 4px;padding:7px 10px;background:#2a1214;border-left:2px solid #e5383b;border-radius:4px;color:#ffb1b3;font:600 11px/1.4 'JetBrains Mono',monospace}
+.update-notice a{color:inherit;text-underline-offset:2px}
+</style>
+</head>
+<body>
+<div class="preview"><main class="phone" aria-label="Phone update prompt design preview">
+  <div class="status"><span>9:41</span><span>● ● ●  ▰</span></div>
+  <aside class="update-notice" id="update-notice" aria-label="App update" hidden>
+    <span>Version 0.1.5 available</span>
+    <a id="reopen-update" href="#update-sheet">Release notes</a>
+  </aside>
+  <div class="connection">
+    <div class="pc"><i></i>Connected to DESKTOP</div>
+    <button aria-label="Settings">⚙</button>
+    <button aria-label="Disclaimer">ⓘ</button>
+  </div>
+  <section class="idle">
+    <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    <h1>Ready when you are</h1>
+    <p>Create a lobby to get started.</p>
+  </section>
+  <div class="lobby"><button class="primary">Create lobby</button></div>
+  <div class="navigation" aria-hidden="true"></div>
+<div class="shade" id="update-sheet"><section class="sheet" aria-label="App update">
+    <div class="grab"></div>
+    <div class="title">A new version is ready</div>
+    <div class="version">0.1.5&nbsp; · &nbsp;about 18 MB</div>
+    <div class="notes"><h2>What’s new · scroll for all notes</h2><p><span>•</span>See the latest release notes before updating.</p><p><span>•</span>Improvements to connection reliability.</p><p><span>•</span>Small fixes across champion select.</p><p><span>•</span>Pairing codes now explain when they expire.</p><p><span>•</span>Improved recovery after switching Wi-Fi networks.</p><p><span>•</span>Updated champion and rune data handling.</p><p><span>•</span>Reduced unnecessary image downloads.</p><p><span>•</span>Accessibility labels added to picker controls.</p><p><span>•</span>Fixed a rare issue with queued role changes.</p><p><span>•</span>Various stability and performance improvements.</p><p><span>•</span>Additional fixes and polish.</p></div>
+    <div class="size">Your pairing and settings stay on this phone.</div>
+    <div class="actions"><button class="primary">Download update</button><button type="button" class="later" id="dismiss-update">Maybe later</button></div>
+    <div class="fine">Android will ask you to confirm the install.</div>
+  </section></div>
+</main></div>
+<script>
+  const sheet = document.getElementById("update-sheet");
+  const dismiss = document.getElementById("dismiss-update");
+  const notice = document.getElementById("update-notice");
+  const reopen = document.getElementById("reopen-update");
+  notice.hidden = true;
+
+  dismiss.addEventListener("click", () => {
+    sheet.hidden = true;
+    notice.hidden = false;
+
+  });
+
+  reopen.addEventListener("click", (event) => {
+    event.preventDefault();
+    notice.hidden = true;
+    sheet.hidden = false;
+    dismiss.focus();
+  });
+</script>
+</body>
+</html>

@@ -5,6 +5,8 @@ import { Backdrop } from "./components/Backdrop";
 import { ConnectionBar } from "./components/ConnectionBar";
 import { useSessionSelector } from "./hooks/useSessionSelector";
 import { ModeGlow } from "./components/ModeGlow";
+import { UpdateNotice } from "./components/UpdateNotice";
+import { UpdateSheet } from "./components/UpdateSheet";
 import { colors } from "./theme/tokens";
 
 export function Shell() {
@@ -14,10 +16,12 @@ export function Shell() {
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <ModeGlow />
       <Backdrop />
+      <UpdateNotice />
       {paired ? <ConnectionBar /> : null}
       <View style={styles.body}>
         <Router />
       </View>
+      <UpdateSheet />
     </View>
   );
 }

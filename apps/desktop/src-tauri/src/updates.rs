@@ -22,13 +22,24 @@ async fn find(app: &AppHandle) -> Result<Option<Update>, String> {
         .map_err(|e| e.to_string())
 }
 
-// the version on offer; null when up to date, and always in dev builds
+#[derive(serde::Serialize)]
+pub struct Offer {
+    version: String,
+    notes: Option<String>,
+    date: Option<String>,
+}
+
+// the update on offer; null when up to date, and always in dev builds
 #[tauri::command]
-pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+pub async fn check_update(app: AppHandle) -> Result<Option<Offer>, String> {
     if cfg!(debug_assertions) {
         return Ok(None);
     }
-    Ok(find(&app).await?.map(|update| update.version))
+    Ok(find(&app).await?.map(|update| Offer {
+        date: update.raw_json["pub_date"].as_str().map(Into::into),
+        notes: update.body,
+        version: update.version,
+    }))
 }
 
 // on Windows this only returns if the update failed

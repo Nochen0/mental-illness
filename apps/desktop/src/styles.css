@@ -28,6 +28,26 @@ button.primary { background: var(--accent); border-color: var(--accent); }
 button.wide { width: 100%; margin-top: 10px; }
 button.link { border: 0; padding: 0; color: var(--dim); text-decoration: underline; font-weight: 600; font-size: 12px; }
 
+.update-summary { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.update-summary p { margin: 0 0 4px; }
+.update-summary .label { margin-bottom: 6px; }
+.update-summary button.link { color: var(--err); text-decoration: none; font-weight: 700; font-size: 11px; }
+
+.notes { width: calc(100% - 28px); max-height: min(530px, calc(100% - 28px)); padding: 0; background: var(--panel2); color: var(--text); border: 1px solid var(--hi); border-radius: 12px; overflow: hidden; }
+.notes[open] { display: flex; flex-direction: column; }
+.notes::backdrop { background: rgb(0 0 0 / .73); }
+.notes header { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 13px; border-bottom: 1px solid var(--line); }
+.notes h1 { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+.notes-date { font: 600 10px var(--mono); color: var(--dim); text-transform: uppercase; }
+.notes-icon { display: grid; place-items: center; flex: none; width: 33px; height: 33px; border-radius: 8px; background: #32191b; color: var(--err); font-size: 17px; }
+.notes .close { width: 30px; height: 30px; padding: 0; font-size: 18px; font-weight: 500; }
+.notes-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 19px; font-size: 12px; overflow-wrap: anywhere; }
+.notes-body h2 { margin: 14px 0 6px; font-size: 12px; color: var(--err); }
+.notes-body .label { margin-bottom: 10px; }
+.notes-body .bullet { padding-left: 14px; text-indent: -14px; }
+.notes-body .bullet::before { content: "•"; display: inline-block; width: 14px; text-indent: 0; color: var(--accent); }
+.notes footer { height: auto; justify-content: flex-end; padding: 11px 16px; }
+
 .pair { text-align: center; }
 .qr { display: block; width: 210px; height: 210px; margin: 4px auto 10px; border-radius: 8px; background: #fff; }
 .field { display: block; text-align: left; margin-top: 10px; }
