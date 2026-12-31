@@ -177,6 +177,7 @@ export function startPhoneServer(opts: PhoneServerOptions) {
             logger.warn("push settings not saved", { error: String(err) });
             return false;
           });
+          if (saved) logger.info("push settings", { deviceId: ws.data.deviceId, registered: token !== null, matchFound, gameStarted });
           send(ws, { type: "commandResult", id: message.id, ok: saved, ...(saved ? {} : { error: "invalid" as const }) });
           return;
         }

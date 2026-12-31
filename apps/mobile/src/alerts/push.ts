@@ -69,7 +69,14 @@ export async function startPushAlerts(session: Session): Promise<() => void> {
   askPermission();
 
   const stopRegistering = keepPushRegistered(session, {
-    token: async () => (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig?.extra?.eas?.projectId })).data,
+    token: async () => {
+      try {
+        return (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig?.extra?.eas?.projectId })).data;
+      } catch (err) {
+        console.warn("no push token", err);
+        throw err;
+      }
+    },
     wanted,
     onWantedChange: (listener) => useLocalPrefs.subscribe(listener),
   });
