@@ -179,7 +179,8 @@ export class Session {
   private activate(): void {
     this.failures = 0;
     this.publish();
-    this.set({ state: initialState, queueStartedAt: null });
+    // set here because connect() keeps "offline", which belongs to the previous PC
+    this.set({ status: { kind: "connecting" }, state: initialState, queueStartedAt: null });
     this.connect();
   }
 
@@ -193,7 +194,8 @@ export class Session {
     if (!pairing || this.stopped) return;
     this.dropClient();
     const attempt = ++this.attempt;
-    this.set({ status: { kind: "connecting" } });
+    // a retry stays "offline", so the screen doesn't flip on every attempt
+    if (this.snapshot.status.kind !== "offline") this.set({ status: { kind: "connecting" } });
     const { socketFactory } = this.options;
     const client = new PhoneClient(pairing.url, { deviceId: pairing.deviceId, token: pairing.token }, undefined, socketFactory, this.options.timing);
     this.client = client;

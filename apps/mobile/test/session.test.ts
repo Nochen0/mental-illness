@@ -107,6 +107,33 @@ describe("Session against the real agent", () => {
     expect(session.getSnapshot().status).toEqual({ kind: "rejected", reason: "badVersion", outdated: "app" });
   });
 
+  test("retries stay offline, including a foreground nudge", async () => {
+    h = await startAgentHarness();
+    let attempts = 0;
+    const creds = { deviceId: "d", token: "t", url: h.wsUrl };
+    const session = new Session({
+      store: memoryStore({ active: "d", items: [creds] }),
+      deviceName: "test phone",
+      backoffMs: [10],
+      socketFactory: () => {
+        attempts += 1;
+        const socket: SocketLike = { onopen: null, onmessage: null, onclose: null, onerror: null, send: () => {}, close: () => {} };
+        setTimeout(() => socket.onerror?.({}), 1);
+        return socket;
+      },
+    });
+    sessions.push(session);
+    const seen: string[] = [];
+    session.subscribe(() => {
+      const { kind } = session.getSnapshot().status;
+      if (seen.at(-1) !== kind) seen.push(kind);
+    });
+    await session.start();
+    await until(session, () => attempts >= 3);
+    session.nudge();
+    expect(seen).toEqual(["starting", "connecting", "offline"]);
+  });
+
   test("starts unpaired, pairs, connects and mirrors the agent state", async () => {
     h = await startAgentHarness();
     const store = memoryStore();

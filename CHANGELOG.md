@@ -13,6 +13,7 @@ Each release reads its notes from here. Add a section above the last one before 
 - Fixed the phone app using more and more memory the longer it stayed connected
 - Fixed the phone sometimes showing an outdated screen after a phone connected. Update the desktop app to get this
 - The phone now notices when it has silently lost your PC, for example after it sleeps or Wi-Fi drops, and reconnects. A button no longer waits forever for an answer. Update the desktop app to get the reconnecting
+- While your PC is offline, the phone keeps showing the offline message as it retries, instead of flipping to "Connecting" on every attempt
 - If the desktop app sends something the phone app can't read, the phone now asks you to update it
 - The phone applies each change from your PC all at once, so it no longer shows it half-updated for a moment. Update the desktop app too to get this
 - If you run the agent from source, start it with `bun run dev` instead of `bun run start`
