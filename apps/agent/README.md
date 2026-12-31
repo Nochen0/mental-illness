@@ -26,8 +26,8 @@ The mock is built from recordings of the real client and has been checked agains
 
 ```
 cd apps/agent
-bun run start                                         # on Windows, against the real client
-LOL_REMOTE_LOCKFILE=./.mock-lockfile bun run start    # against the mock (bash, including Git Bash)
+bun run dev                                         # on Windows, against the real client
+LOL_REMOTE_LOCKFILE=./.mock-lockfile bun run dev    # against the mock (bash, including Git Bash)
 ```
 
 In PowerShell, set the variable first: `$env:LOL_REMOTE_LOCKFILE = "./.mock-lockfile"`. It stays set in that terminal until you run `Remove-Item Env:LOL_REMOTE_LOCKFILE`. Quit an installed desktop app before running from source, since only one agent can run.
@@ -48,23 +48,27 @@ agent status                     what the running agent is doing
 agent reset [--yes]              revoke every paired device
 ```
 
-From source, `agent` is `bun src/main.ts` in `apps/agent`, and `bun run start` is the same as `agent run`. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
+From source, `agent` is `bun src/main.ts` in `apps/agent`, and `bun run dev` is the same as `agent run`. `pair`, `status` and `reset` talk to the running agent over the control API, so they need it running and say so if it isn't. Only one agent can run: a second `run` can't bind the control port, notices the first answering, and exits.
 
 Logs go to `agent.log` in the config dir (info and up, rotated at 5 MB to `agent.log.1`). `run --debug` also logs debug messages and writes every raw League client message to `debug/lcu-<time>.jsonl` (stops at 50 MB). Anything that looks like a credential is redacted before it is written (secret-like key names, JWTs and UUIDs), but keep these files private anyway: they hold your match data.
 
 ## How the phone stays in sync
 
-The phone connects, authenticates, and receives a full `state` snapshot, then small typed `event` messages. Each message carries a sequence number, and a gap means the phone sends `resync` to get a fresh snapshot. The agent derives events by diffing its own trimmed view of the client, and the same `applyEvent` reducer in `packages/protocol` is used by the agent's tests and the phone. On a recorded ranked draft the events came to about 17% of the size of resending snapshots.
+The phone connects, authenticates, and receives a full `state` snapshot, then small typed events, with everything from one change in a single `events` message (older phones get one `event` each). Each message carries a sequence number, and a gap means the phone sends `resync` to get a fresh snapshot. After 30 s without a message the phone sends `ping`, and drops the connection if nothing arrives within 10 s. A message it can't parse makes it ask for an app update. The agent derives events by diffing its own trimmed view of the client, and the same `applyEvent` reducer in `packages/protocol` is used by the agent's tests and the phone. On a recorded ranked draft the events came to about 17% of the size of resending snapshots.
 
 ### Settings sync
 
-PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on, match-found and match-start notifications) never leave it.
+PC prefs travel through the same channel. The snapshot carries `prefs: {rev, values}`, and every change after that arrives as a `prefs` event. A phone writes with the `setPrefs` command, which sends the whole `values` object plus the `baseRev` it was editing from. The agent accepts it only if `baseRev` is still the current rev. It then bumps the rev, saves the file, and broadcasts the change. Otherwise it answers `staleRev` along with the current prefs. In that case the phone re-applies just the fields it changed on top of those and retries once. Settings that only affect the phone (keep screen on) never leave it; the notification toggles reach the PC through `setPush`.
 
 ### Loading screen
 
-The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 4 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then and can notify you when the match starts.
+The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 4 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then.
 
-The current protocol is version 4. Protocol 2 added prefs and auto-accept, 3 the loading state and 4 leaving the lobby, lobby invites both ways, and managing members. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse; `game` and `invites` are likewise held back from phones older than protocols 3 and 4. A phone with a newer protocol than the agent is told to update the agent.
+The current protocol is version 5. Protocol 2 added prefs and auto-accept, 3 the loading state, 4 leaving the lobby, lobby invites both ways, and managing members, and 5 push notifications. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse; `game` and `invites` are likewise held back from phones older than protocols 3 and 4. A phone with a newer protocol than the agent is told to update the agent.
+
+### Push notifications
+
+A phone sends its Expo push token and which alerts it wants with the `setPush` command, after every connect and when a toggle changes. The agent stores them with the device in `devices.json`, and drops them when the phone is removed or Expo answers `DeviceNotRegistered`. When a ready check appears, and when a loading screen ends, it posts to `https://exp.host/--/api/v2/push/send`, so the PC needs internet for this. "Match found" expires after 10 seconds instead of arriving late, and has no Accept button while auto-accept is on.
 
 ### Auto-accept
 

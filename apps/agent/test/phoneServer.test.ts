@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { PROTOCOL_VERSION } from "@mental-illness/protocol";
 import { pairPhone, PhoneClient } from "../mock/phoneClient";
 import { startAgentHarness } from "./agentHarness";
-import { untilState } from "./harness";
+import { untilState, eventNames, record } from "./harness";
 
 let h: Awaited<ReturnType<typeof startAgentHarness>>;
 afterEach(async () => h.close());
@@ -48,15 +48,16 @@ describe("older phones", () => {
     h = await startAgentHarness();
     const { phone, creds } = await h.pairedPhone();
     const old = new PhoneClient(h.wsUrl, creds, 2);
+    const seenByOld = record(old);
+    const seen = record(phone);
     await old.connect();
     await old.until(() => old.seq >= 0);
     h.agent.store.update({ phase: "InProgress", game: "running" });
     h.agent.store.update({ phase: "WaitingForStats" });
     await old.until(() => old.state.phase === "WaitingForStats");
     await phone.until(() => phone.state.phase === "WaitingForStats");
-    const names = (p: PhoneClient) => p.messages.flatMap((m) => (m.type === "event" ? [m.event.name] : []));
-    expect(names(phone)).toContain("game");
-    expect(names(old)).not.toContain("game");
+    expect(eventNames(seen)).toContain("game");
+    expect(eventNames(seenByOld)).not.toContain("game");
     expect(old.resyncs).toBe(0);
   });
 });
@@ -72,10 +73,11 @@ describe("websocket auth", () => {
     h = await startAgentHarness();
     const { creds } = await h.pairedPhone();
     const bad = new PhoneClient(h.wsUrl, { ...creds, token: "nope" });
+    const seen = record(bad);
     await bad.connect();
     expect(await closedWith(bad)).toBe(1008);
     expect(bad.authResult).toMatchObject({ ok: false, reason: "badCredentials" });
-    expect(bad.messages.some((m) => m.type === "state")).toBe(false);
+    expect(seen.some((m) => m.type === "state")).toBe(false);
   });
   test("wrong protocol version", async () => {
     h = await startAgentHarness();
@@ -124,6 +126,25 @@ describe("sync", () => {
     await phone.until(() => phone.state.readyCheck?.state === "inProgress");
     expect(phone.state).toEqual(h.agent.store.current);
   });
+  test("one change arrives as one message, or one per event for a phone that didn't ask", async () => {
+    h = await startAgentHarness();
+    const { phone, creds } = await h.pairedPhone();
+    const single = new PhoneClient(h.wsUrl, creds);
+    const seen = record(phone);
+    const seenBySingle = record(single);
+    await single.connect(false);
+    single.sendRaw({ type: "auth", protocol: PROTOCOL_VERSION, ...creds });
+    await single.until(() => single.seq >= 0);
+    seen.length = 0;
+    seenBySingle.length = 0;
+    h.agent.store.update({ phase: "Matchmaking", queueId: 420 });
+    await phone.until(() => phone.state.queueId === 420);
+    await single.until(() => single.state.queueId === 420);
+    expect(seen.map((m) => m.type)).toEqual(["events"]);
+    expect(seenBySingle.map((m) => m.type)).toEqual(["event", "event"]);
+    expect(eventNames(seen)).toEqual(eventNames(seenBySingle));
+  });
+
   test("a sequence gap triggers a resync", async () => {
     h = await startAgentHarness();
     const { phone } = await h.pairedPhone();

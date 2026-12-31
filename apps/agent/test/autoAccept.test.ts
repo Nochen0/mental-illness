@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { AutoAcceptPrefs } from "@mental-illness/protocol";
 import { PhoneClient } from "../mock/phoneClient";
 import { startAgentHarness } from "./agentHarness";
-import { untilState } from "./harness";
+import { untilState, eventNames, record } from "./harness";
 
 let h: Awaited<ReturnType<typeof startAgentHarness>>;
 afterEach(async () => h.close());
@@ -124,13 +124,14 @@ describe("prefs sync", () => {
     h = await startAgentHarness();
     const { phone, creds } = await h.pairedPhone();
     const old = new PhoneClient(h.wsUrl, creds, 1);
+    const seen = record(old);
     await old.connect();
     await old.until(() => old.seq >= 0);
     await setAutoAccept(phone, { mode: "instant" });
     await inReadyCheck();
     await accepted();
     await old.until(() => old.state.readyCheck?.playerResponse === "accepted");
-    const names = old.messages.flatMap((m) => (m.type === "event" ? [m.event.name] : []));
+    const names = eventNames(seen);
     expect(names).not.toContain("prefs");
     expect(names).not.toContain("autoAccept");
   });

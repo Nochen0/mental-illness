@@ -2,7 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { startMatchFoundAlerts } from "./alerts/matchFound";
+import { startPushAlerts } from "./alerts/push";
 import { directory, session } from "./app/services";
 import { ScreenAwake } from "./settings/ScreenAwake";
 import { Shell } from "./Shell";
@@ -16,7 +16,7 @@ export function App() {
   useEffect(() => {
     void session.start();
     void directory.start();
-    const stopAlerts = startMatchFoundAlerts(session);
+    const stopAlerts = startPushAlerts(session);
     const stopUpdates = startUpdateChecks();
     // Back in the foreground: don't wait for the retry timer.
     const sub = AppState.addEventListener("change", (state) => state === "active" && session.nudge());

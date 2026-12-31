@@ -50,6 +50,9 @@ const CREATABLE_QUEUE_IDS: ReadonlySet<number> = new Set(CREATABLE_QUEUES.map((q
 
 const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
 
+// setPush is about the calling phone, so the phone server answers it itself
+export type ClientCommand = Exclude<Command, { name: "setPush" }>;
+
 // Commands run one at a time, so two phones (or one double tap) cannot interleave their LCU calls.
 export class CommandHandler {
   private queue: Promise<unknown> = Promise.resolve();
@@ -62,13 +65,13 @@ export class CommandHandler {
     private readonly prefs: PrefsStore | null = null,
   ) {}
 
-  run(command: Command): Promise<CommandResult> {
+  run(command: ClientCommand): Promise<CommandResult> {
     const result = this.queue.then(() => this.execute(command));
     this.queue = result.catch(() => {});
     return result;
   }
 
-  private async execute(command: Command): Promise<CommandResult> {
+  private async execute(command: ClientCommand): Promise<CommandResult> {
     this.logger.info("command start", { command });
     // prefs belong to the PC, not the League client, so they stay editable while it is closed
     if (command.name === "setPrefs") return this.setPrefs(command.baseRev, command.values);
@@ -96,7 +99,7 @@ export class CommandHandler {
     return result.ok ? { ok: true, data: { kind: "prefs", prefs: result.prefs } } : { ok: false, error: result.error, data: { kind: "prefs", prefs: result.prefs } };
   }
 
-  private mapError(command: Command, err: unknown): CommandResult {
+  private mapError(command: ClientCommand, err: unknown): CommandResult {
     if (err instanceof LcuAuthError) {
       this.conn.invalidate();
       return fail("lcuUnavailable");
@@ -113,7 +116,7 @@ export class CommandHandler {
     return translatePhase(await api.getPhase()) === "Lobby" ? translateLobby(await api.getLobby()) : null;
   }
 
-  private async dispatch(api: LcuApi, command: Command): Promise<CommandResult> {
+  private async dispatch(api: LcuApi, command: ClientCommand): Promise<CommandResult> {
     switch (command.name) {
       case "setPrefs":
         return this.setPrefs(command.baseRev, command.values);

@@ -5,10 +5,17 @@ Each release reads its notes from here. Add a section above the last one before 
 
 ## Unreleased
 
+- Match-found and match-start notifications are now push notifications: they arrive even when the phone app is closed, and the "Connected to your PC" notification is gone. Update both apps: the new phone app needs the new desktop app. Your PC needs internet to send them, and they pass through Expo's and Google's push services
 - In ranked lobbies, the phone warns you when the rank difference is too large to queue together, and won't start the queue. Update the desktop app too to see this
 - The friend list is simpler: friends you've invited or who are in your lobby no longer show a button or label, and friends who declined get the usual Invite button
 - During the pick phase the phone says "Waiting for others" instead of "Choosing…" when it isn't your turn
 - Smoother fades and slides on 120 Hz screens, including the mode list and declining a match
+- Fixed the phone app using more and more memory the longer it stayed connected
+- Fixed the phone sometimes showing an outdated screen after a phone connected. Update the desktop app to get this
+- The phone now notices when it has silently lost your PC, for example after it sleeps or Wi-Fi drops, and reconnects. A button no longer waits forever for an answer. Update the desktop app to get the reconnecting
+- If the desktop app sends something the phone app can't read, the phone now asks you to update it
+- The phone applies each change from your PC all at once, so it no longer shows it half-updated for a moment. Update the desktop app too to get this
+- If you run the agent from source, start it with `bun run dev` instead of `bun run start`
 
 ## 0.1.5 - Phone updates
 

@@ -70,6 +70,8 @@ export type LobbyRole = z.infer<typeof LobbyRole>;
 const inviteId = z.string().min(1).max(200);
 const puuid = z.string().min(1).max(200);
 
+export const PushToken = z.string().max(200).regex(/^Expo(nent)?PushToken\[[^\]]+\]$/);
+
 export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("accept") }),
   z.object({ name: z.literal("decline") }),
@@ -115,6 +117,8 @@ export const Command = z.discriminatedUnion("name", [
   z.object({ name: z.literal("setScratchRunePage"), page: RunePageInput }),
   // replaces the PC's prefs; refused with staleRev unless baseRev is the agent's current rev
   z.object({ name: z.literal("setPrefs"), baseRev: z.number().int().nonnegative(), values: PcPrefs }),
+  // which pushes the PC sends this phone; a null token stops them
+  z.object({ name: z.literal("setPush"), token: PushToken.nullable(), matchFound: z.boolean(), gameStarted: z.boolean() }),
 ]);
 export type Command = z.infer<typeof Command>;
 
@@ -124,9 +128,12 @@ export const ClientMessage = z.discriminatedUnion("type", [
     protocol: z.number().int(),
     deviceId: z.string().min(1),
     token: z.string().min(1),
+    // the phone takes `events` messages; a flag for the same reason as heartbeat
+    batch: z.boolean().optional(),
   }),
   z.object({ type: z.literal("command"), id: z.string().min(1).max(64), command: Command }),
   z.object({ type: z.literal("resync") }),
+  z.object({ type: z.literal("ping") }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
@@ -233,7 +240,14 @@ export const ServerMessage = z.discriminatedUnion("type", [
     ok: z.boolean(),
     reason: z.enum(["badCredentials", "badVersion", "timeout"]).optional(),
     protocol: z.number().int(),
+    // the agent answers pings; a flag, since a protocol bump would lock new phones out of older agents
+    heartbeat: z.boolean().optional(),
+    // the agent takes setPush; an older one closes the connection on it
+    push: z.boolean().optional(),
   }),
+  // everything one change on the PC produced, applied together; counts as one step of seq
+  z.object({ type: z.literal("events"), seq: z.number().int().positive(), events: z.array(StateEvent) }),
+  z.object({ type: z.literal("pong") }),
   // seq is per connection: a snapshot sets it, each event is snapshot seq + n; a gap means the phone should send resync
   z.object({ type: z.literal("state"), seq: z.number().int().nonnegative(), state: AgentState }),
   z.object({ type: z.literal("event"), seq: z.number().int().positive(), event: StateEvent }),

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { PcPrefsState } from "./prefs";
 
-// 2 added PC prefs and auto-accept, 3 the game's loading state, 4 leaving the lobby and invites; the agent still accepts 1
-export const PROTOCOL_VERSION = 4;
+// 2 added PC prefs and auto-accept, 3 the game's loading state, 4 leaving the lobby and invites, 5 push notifications; the agent still accepts 1
+export const PROTOCOL_VERSION = 5;
 export const MIN_PROTOCOL_VERSION = 1;
 
 export const Phase = z.enum([

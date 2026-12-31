@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentState, StateEvent } from "@mental-illness/protocol";
+import type { AgentState, PhoneClient, ServerMessage, StateEvent } from "@mental-illness/protocol";
 import { LcuConnection } from "../src/lcu/connection";
 import { silentLogger } from "../src/log";
 import { realPlatform } from "../src/platform/real";
@@ -23,6 +23,15 @@ export function untilState(store: AgentStore, predicate: (s: AgentState) => bool
     });
   });
 }
+
+export function record(phone: PhoneClient): ServerMessage[] {
+  const messages: ServerMessage[] = [];
+  phone.onServerMessage = (message) => messages.push(message);
+  return messages;
+}
+
+export const eventNames = (messages: ServerMessage[]): string[] =>
+  messages.flatMap((m) => (m.type === "events" ? m.events.map((e) => e.name) : m.type === "event" ? [m.event.name] : []));
 
 export async function startHarness(opts: { mock?: MockOptions; writeLockfile?: boolean; start?: boolean } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "mi-agent-"));

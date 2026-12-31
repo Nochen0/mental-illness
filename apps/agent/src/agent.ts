@@ -14,6 +14,7 @@ import { FailureLimiter } from "./limiter";
 import type { Logger } from "./log";
 import { buildPairingInfo, type PairingInfo } from "./network";
 import { PairingManager } from "./pairing";
+import { PushNotifier } from "./push/notifier";
 import type { Platform } from "./platform/types";
 import { startPhoneServer } from "./phoneServer";
 import { RingLogger } from "./ringLogger";
@@ -31,6 +32,8 @@ export type AgentOptions = {
   autoPairing?: boolean;
   // raw LCU frame hooks, used by --debug
   hooks?: SocketHooks;
+  // tests point this away from Expo
+  pushUrl?: string;
 };
 
 // the control port doubles as the single-instance lock: whoever binds it is the agent
@@ -71,6 +74,7 @@ export async function createAgent(opts: AgentOptions) {
     logger: logs,
   });
   const gameWatcher = new GameWatcher({ store, port: opts.settings.gamePort, logger: logs });
+  const push = new PushNotifier({ store, devices, logger: logs, url: opts.pushUrl });
   const token = await loadOrCreateControlToken(opts.configDir);
   let phonePort = 0;
   let control: ReturnType<typeof startControlApi>;
@@ -125,6 +129,7 @@ export async function createAgent(opts: AgentOptions) {
   conn.start();
   autoAccept.start();
   gameWatcher.start();
+  push.start();
   return {
     store,
     conn,
@@ -143,6 +148,7 @@ export async function createAgent(opts: AgentOptions) {
     async stop() {
       autoAccept.stop();
       gameWatcher.stop();
+      push.stop();
       phone.stop();
       control.stop();
       await conn.stop();

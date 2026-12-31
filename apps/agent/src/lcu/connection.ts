@@ -38,6 +38,7 @@ export class LcuConnection {
   private wake: (() => void) | null = null;
   // fields an event updated while a GET was in flight: the event is newer, so the GET result is dropped
   private readonly touched = new Set<Field>();
+  private syncing: { api: LcuApi; done: Promise<void> } | null = null;
   private rawLobby: unknown = null;
   private rawInvites: unknown = null;
   private readonly friendParties = new Map<string, FriendParty>();
@@ -127,7 +128,18 @@ export class LcuConnection {
     });
   }
 
-  private async sync(api: LcuApi): Promise<void> {
+  // one read at a time: a second one would clear `touched` and let the first apply stale results
+  private sync(api: LcuApi): Promise<void> {
+    if (this.syncing?.api !== api) {
+      const done: Promise<void> = this.readAll(api).finally(() => {
+        if (this.syncing?.done === done) this.syncing = null;
+      });
+      this.syncing = { api, done };
+    }
+    return this.syncing.done;
+  }
+
+  private async readAll(api: LcuApi): Promise<void> {
     this.touched.clear();
     const [phase, readyCheck, session, lobby, invites] = await Promise.all([
       api.getPhase(),

@@ -1,20 +1,25 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { PushToken } from "@mental-illness/protocol";
 import { z } from "zod";
 import type { Logger } from "../log";
+
+const Push = z.object({ token: PushToken, matchFound: z.boolean(), gameStarted: z.boolean() });
+export type Push = z.infer<typeof Push>;
 
 const Device = z.object({
   deviceId: z.string().min(1),
   name: z.string(),
   tokenHash: z.string().length(64),
   createdAt: z.string(),
+  push: Push.optional(),
 });
 type Device = z.infer<typeof Device>;
 
 const DevicesFile = z.object({ version: z.literal(1), devices: z.array(Device) });
 
-export type DeviceInfo = Omit<Device, "tokenHash">;
+export type DeviceInfo = Omit<Device, "tokenHash" | "push">;
 
 // tokens are 256 random bits, so a fast hash is enough: there is nothing to brute-force
 const hashToken = (token: string): string => createHash("sha256").update(token).digest("hex");
@@ -23,6 +28,7 @@ const NO_DEVICE_HASH = hashToken("no such device");
 export class DeviceStore {
   private devices: Device[] = [];
   private readonly revokeListeners = new Set<(deviceIds: string[]) => void>();
+  private saving: Promise<void> = Promise.resolve();
 
   private constructor(
     private readonly path: string,
@@ -72,6 +78,20 @@ export class DeviceStore {
     return device !== undefined && equal;
   }
 
+  pushTargets(): (Push & { deviceId: string })[] {
+    return this.devices.flatMap(({ deviceId, push }) => (push ? [{ deviceId, ...push }] : []));
+  }
+
+  async setPush(deviceId: string, push: Push | null): Promise<void> {
+    const before = JSON.stringify(this.devices);
+    this.devices = this.devices.map((d) => {
+      if (d.deviceId === deviceId) return { ...d, push: push ?? undefined };
+      // a phone that paired again keeps its token, and would be notified twice
+      return push && d.push?.token === push.token ? { ...d, push: undefined } : d;
+    });
+    if (JSON.stringify(this.devices) !== before) await this.save();
+  }
+
   onRevoked(listener: (deviceIds: string[]) => void): () => void {
     this.revokeListeners.add(listener);
     return () => this.revokeListeners.delete(listener);
@@ -98,7 +118,14 @@ export class DeviceStore {
   }
 
   // written to a temp file and renamed, so a crash never leaves a half-written device list
-  private async save(): Promise<void> {
+  private save(): Promise<void> {
+    // one at a time: concurrent writes would share the temp file
+    const next = this.saving.then(() => this.write());
+    this.saving = next.catch(() => {});
+    return next;
+  }
+
+  private async write(): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true, mode: 0o700 });
     const tmp = `${this.path}.tmp`;
     await writeFile(tmp, JSON.stringify({ version: 1, devices: this.devices }, null, 2), { mode: 0o600 });

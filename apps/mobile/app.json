@@ -12,6 +12,7 @@
     ],
     "android": {
       "package": "dev.mentalillness.remote",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#09090a",
@@ -44,6 +45,11 @@
       ],
       "expo-font",
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9958dba8-c044-41bf-bbbd-9f17bf0f3628"
+      }
+    }
   }
 }

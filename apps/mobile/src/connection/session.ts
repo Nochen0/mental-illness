@@ -4,6 +4,7 @@ import {
   type AgentState,
   type Command,
   type CommandData,
+  type ClientTiming,
   type CommandErrorCode,
   type Credentials,
   initialState,
@@ -52,6 +53,7 @@ export type SessionOptions = {
   socketFactory?: SocketFactory;
   pair?: typeof pairPhone;
   backoffMs?: readonly number[];
+  timing?: ClientTiming;
 };
 
 export class Session {
@@ -124,6 +126,8 @@ export class Session {
     const items = this.book.items.filter((p) => p.deviceId !== id);
     const next = wasActive && reconnect ? (items[0]?.deviceId ?? null) : wasActive ? null : this.book.active;
     this.book = { active: next, items };
+    // only the connected PC can be told; one that is offline keeps pushing
+    if (wasActive) void this.command({ name: "setPush", token: null, matchFound: false, gameStarted: false });
     await this.options.store.save(this.book);
     if (!wasActive) return this.publish();
     if (next) return this.activate();
@@ -151,6 +155,7 @@ export class Session {
   // For when the app returns to the foreground: do not wait for the backoff timer.
   nudge(): void {
     if (this.snapshot.status.kind === "offline") this.connect();
+    else this.client?.checkAlive();
   }
 
   stop(): void {
@@ -161,9 +166,10 @@ export class Session {
   async command(command: Command): Promise<CommandOutcome> {
     const client = this.client;
     if (!client || this.snapshot.status.kind !== "connected") return { ok: false, error: "notConnected" };
+    if (command.name === "setPush" && !client.authResult?.push) return { ok: false, error: "invalid" };
     const reply = await client.command(command);
     if (reply.ok) return { ok: true, data: reply.data };
-    return { ok: false, error: reply.error ?? "lcuError", data: reply.data };
+    return { ok: false, error: reply.error ?? "notConnected", data: reply.data };
   }
 
   private activePairing(): StoredPairing | null {
@@ -189,7 +195,7 @@ export class Session {
     const attempt = ++this.attempt;
     this.set({ status: { kind: "connecting" } });
     const { socketFactory } = this.options;
-    const client = new PhoneClient(pairing.url, { deviceId: pairing.deviceId, token: pairing.token }, undefined, socketFactory);
+    const client = new PhoneClient(pairing.url, { deviceId: pairing.deviceId, token: pairing.token }, undefined, socketFactory, this.options.timing);
     this.client = client;
     client.subscribe(() => {
       if (attempt !== this.attempt) return;
@@ -201,6 +207,10 @@ export class Session {
   }
 
   private onClientChange(client: PhoneClient): void {
+    if (client.unreadable) {
+      this.client = null;
+      return this.set({ status: { kind: "rejected", reason: "badVersion", outdated: "app" } });
+    }
     const auth = client.authResult;
     if (auth && !auth.ok) {
       this.client = null;

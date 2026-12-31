@@ -9,8 +9,8 @@ You need a development build, not Expo Go: the agent talks plain `ws://` and `ht
 ```
 bun install                 # from the repo root
 cd apps/mobile
-bun run android             # first run builds the dev client (needs the Android SDK and a device or emulator)
-bun run start               # later runs: Metro for the installed dev client
+bun run dev:install         # first run builds the dev client (needs the Android SDK and a device or emulator)
+bun run dev                 # later runs: Metro for the installed dev client
 ```
 
 This works on Windows and Linux.
@@ -27,7 +27,7 @@ This works on Windows and Linux.
 - **Zustand** holds the splash behind the top of the screen (set by champ select, drawn by the app shell) and this phone's own settings (`src/settings/localPrefs.ts`, saved to `local-prefs.json`).
 - **Settings** open from the gear next to the connection bar, as a bottom sheet over the current screen (`src/settings/SettingsSheet.tsx`). "This phone" holds keep screen on, match-found notifications and match-start notifications. "On this PC" holds auto-accept, which is stored on the agent and read and written through `usePcPrefs` (see "Settings sync" in the [agent README](../agent/README.md#settings-sync)). The section goes read-only when the PC is offline or its agent is too old. Each section is its own component built from the row primitives in `src/settings/rows/`. To add a setting, add a key to `LocalPrefs` (phone) or `PcPrefs` in `packages/protocol/src/prefs.ts` (PC), then add a row.
 - **Updates.** A release build checks the latest GitHub release at launch and, at most hourly, while open. It shows the release notes, downloads the APK and hands it to Android's installer, which asks for permission the first time. Nothing shows during matchmaking, the ready check or champ select. Dev builds don't check (`src/update`).
-- **Match-found alerts in the background.** Android freezes a backgrounded app after about a minute, so while the phone is in a lobby, queue, ready check or champ select with alerts on, a foreground service (`modules/keep-alive`, shown as "Connected to your PC") keeps it running. It can only start while the app is open: a lobby made on the PC while the app is already in the background isn't covered. A connection lost in the background isn't retried until the app is opened.
+- **Notifications** are Expo push notifications sent by the agent (`src/alerts`), so they arrive with the app closed. The app registers its push token with the connected PC. **Accept** on a match-found notification opens the app, connects to the PC that sent it and accepts, which only works on the PC's network. A PC that is offline when you turn a toggle off or remove it isn't told, and may keep sending until it hears from the app again.
 - **Custom games.** The party leader can start the game from the phone. Each player takes one role, and players may share it.
 - **Lobby and queue.** From idle you can create a lobby for the modes the agent offers (Ranked Solo/Duo, Ranked Flex, Normal Draft, ARAM, ARAM Mayhem, Arena). In a lobby with positions you pick two roles; the leader starts the queue, anyone can cancel it, and the ready check can be accepted or declined (hold to decline).
 - **In the lobby** you can leave, change the mode (the leader), and tap a player to kick them, make them leader or stop them inviting others. Ranked lobbies show each player's rank, warn about a large skill gap, and block the queue when the rank difference is too large. Lobby invites you receive can be joined or declined.
@@ -47,6 +47,10 @@ This works on Windows and Linux.
 - **Skins:** once your pick is locked the splash card is also the skin picker. Swiping to a skin you own, or tapping its card in the deck below, chooses it; skins you don't own are greyed. Skins you own come first. If you own chromas of a skin, a button on the splash shows the one in use and opens a popup with each one's model on Summoner's Rift. Chromas you don't own are not listed. The models come from CommunityDragon. Teammates' cards still show default art.
 
 The HTML files in `design/` are the interactive design mocks the screens were built from. Open one in a browser (it loads art and fonts live).
+
+## Push setup
+
+Push needs an Expo project and a Firebase project. The repo holds their public settings: `extra.eas.projectId` in `app.json` and `google-services.json`. The Firebase service account key is uploaded to Expo with `eas credentials` and never committed. A fork has to replace all three with its own.
 
 ## Release build
 
@@ -76,7 +80,7 @@ Android only treats a build as an update if `android.versionCode` went up and th
 ## Notes
 
 - The ready check length (12 seconds, `READY_CHECK_SECONDS` in the protocol package) is the client's; the agent only sends the elapsed seconds. The "Auto-accepting in Ns" line on the ready check is counted on that same elapsed value, never the phone's clock.
-- Turning match-found notifications off also dismisses one that's already showing. With auto-accept on, the notification says it's accepting and has no Accept button.
+- Opening the app clears its notifications. With auto-accept on, the match-found notification says it's accepting and has no Accept button.
 - Queue time is counted by the phone from when the queue screen appears; the agent doesn't send it.
 - The agent sends who is active, not the action type, so the app tells the ban phase from the pick phase itself: it is the ban phase while the queue has bans and either both teams are still active or no enemy ban has been revealed.
 - Teammate ban hovers are not shown (bans are simultaneous and the agent only forwards completed ones). Enemy hovers are never visible in the client.

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1066540371332",
+    "project_id": "mental-illness-e3c08",
+    "storage_bucket": "mental-illness-e3c08.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1066540371332:android:aefcd05c6e8a34516961d1",
+        "android_client_info": {
+          "package_name": "dev.mentalillness.remote"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsVtLJDnb1BoBG1iFLhdn1IOFMiq3X0BU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

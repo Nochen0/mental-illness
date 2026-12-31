@@ -2,13 +2,13 @@
 
 Run League of Legends from your Android phone while you're away from your desk: create a lobby, pick your roles, queue, accept the match, then ban, pick and set your runes.
 
-**This is a LAN app: your phone and PC must be on the same network.** There is no relay server, so it doesn't work over the internet on its own.
+**This is a LAN app: your phone and PC must be on the same network.** It doesn't work over the internet on its own. Only the notifications do, because they're sent as push notifications.
 
 Mental Illness isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## How it works
 
-A small program, the **agent**, runs on the Windows PC where League is installed, either inside the desktop app or on its own from source. It talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make.
+A small program, the **agent**, runs on the Windows PC where League is installed, either inside the desktop app or on its own from source. It talks to the League client on that PC, and your phone talks to the agent over your home network. There is no server in between and no account to make. The exception is notifications: the agent sends them through [Expo's push service](https://docs.expo.dev/push-notifications/overview/) and Google's.
 
 ```
 Android app  --your network-->  agent (Windows)  --localhost-->  League client
@@ -18,7 +18,7 @@ Android app  --your network-->  agent (Windows)  --localhost-->  League client
 
 - Create or leave a lobby, change its mode, pick your roles, start and cancel the queue
 - Invite friends and see what they're doing, answer lobby invites, and kick or promote players in your lobby
-- Accept or decline the match, or let the PC auto-accept, with a notification on your phone
+- Accept or decline the match, or let the PC auto-accept, with push notifications when a match is found and when it starts
 - Declare intent, ban and pick, trade champions and swap pick order or position
 - Set summoner spells, runes, skin, chroma and ward
 - Pair one phone with several PCs and switch between them
@@ -76,7 +76,7 @@ You can run the agent from its source instead, and leave its terminal open while
 3. Start the agent:
    ```sh
    cd apps/agent
-   bun run start
+   bun run dev
    ```
 4. If Windows Firewall asks, allow Bun on **private networks**.
 
@@ -133,6 +133,7 @@ The League client API is undocumented, so a League patch can break any feature.
 - Pairing is on demand: a window lasts 5 minutes, its 128-bit secret works once, and five wrong guesses close it. Failed attempts per address are rate limited. Only a SHA-256 hash of each device token is stored, never the token itself. Revoking a device closes its connection.
 - The desktop app asks GitHub for new versions at startup and every hour. Updates install only when you choose to, and only if their signature matches.
 - The phone app asks GitHub for new versions at startup and at most hourly while open. Android installs an update only if it's signed with the same key.
+- Notifications go from the PC to Expo's push service and on to Google. They say a match was found or has started, and carry the phone's push token and an ID for the pairing. The token is stored on the PC with the paired phone.
 - The League client's lockfile token never leaves the PC, and the agent never handles Riot credentials.
 
 ## Unofficial and unsupported
@@ -148,6 +149,18 @@ bun install
 bun test packages apps
 bun run typecheck
 ```
+
+GitHub Actions runs the tests and typecheck on pushes to `main` and on pull requests, and a release isn't published if they fail.
+
+Run the apps from the root:
+
+| Command | What it does |
+|---|---|
+| `bun run dev:desktop` | Desktop app from source |
+| `bun run dev:agent` | Agent alone, without the desktop app |
+| `bun run dev:mobile:install` | Builds the phone dev app and installs it (first time) |
+| `bun run dev:mobile` | Metro for the installed phone dev app |
+| `bun run build:desktop` | Desktop installer |
 
 | Path | What |
 |---|---|

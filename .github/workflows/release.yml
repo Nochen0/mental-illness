@@ -10,6 +10,9 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
   windows:
     runs-on: windows-latest
     steps:
@@ -82,7 +85,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [windows, android]
+    needs: [check, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

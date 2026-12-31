@@ -1,5 +1,6 @@
 import { hostname } from "node:os";
 import { afterEach, describe, expect, test } from "bun:test";
+import type { SocketLike } from "@mental-illness/protocol";
 import { Session, type CredentialStore, type SessionSnapshot, type PairingBook } from "../src/connection/session";
 import { startAgentHarness } from "../../agent/test/agentHarness";
 
@@ -43,6 +44,69 @@ function until(session: Session, predicate: (s: SessionSnapshot) => boolean, tim
 }
 
 describe("Session against the real agent", () => {
+  async function connectedOverFakeableSocket(timing?: { idleMs: number; replyMs: number; commandMs: number }, rewrite?: (data: string) => string) {
+    h = await startAgentHarness();
+    // mute drops everything from the agent without closing, like a dead Wi-Fi link
+    const link = { mute: false, sockets: 0, sent: [] as string[], rewrite: (data: string) => data, deliver: (_data: string) => {} };
+    const session = new Session({
+      store: memoryStore(),
+      deviceName: "test phone",
+      backoffMs: [10_000],
+      timing,
+      socketFactory: (url) => {
+        const ws = new WebSocket(url);
+        link.sockets += 1;
+        const socket: SocketLike = { onopen: null, onmessage: null, onclose: null, onerror: null, send: (d) => void (link.sent.push(d), ws.send(d)), close: () => ws.close() };
+        ws.onopen = (e) => socket.onopen?.(e);
+        ws.onclose = (e) => socket.onclose?.(e);
+        ws.onerror = (e) => socket.onerror?.(e);
+        ws.onmessage = (e) => void (link.mute || socket.onmessage?.({ data: link.rewrite(String(e.data)) }));
+        link.deliver = (data) => socket.onmessage?.({ data });
+        return socket;
+      },
+    });
+    if (rewrite) link.rewrite = rewrite;
+    sessions.push(session);
+    await session.start();
+    await session.pairWith(h.wsUrl, h.agent.openPairing().payload.secret);
+    await until(session, (s) => s.status.kind === "connected");
+    return { session, link };
+  }
+
+  const quick = { idleMs: 40, replyMs: 40, commandMs: 5000 };
+
+  test("pings keep a quiet connection open", async () => {
+    const { session, link } = await connectedOverFakeableSocket(quick);
+    await Bun.sleep(300);
+    expect(session.getSnapshot().status.kind).toBe("connected");
+    expect(link.sockets).toBe(1);
+  });
+
+  test("a connection that goes silent is dropped", async () => {
+    const { session, link } = await connectedOverFakeableSocket(quick);
+    link.mute = true;
+    await until(session, (s) => s.status.kind === "offline");
+  });
+
+  test("a command with no reply gives up", async () => {
+    const { session, link } = await connectedOverFakeableSocket({ idleMs: 10_000, replyMs: 10_000, commandMs: 50 });
+    link.mute = true;
+    expect(await session.command({ name: "listQueues" })).toMatchObject({ ok: false, error: "notConnected" });
+  });
+
+  test("an agent without push is never sent setPush", async () => {
+    const { session, link } = await connectedOverFakeableSocket(undefined, (data) => data.replace(',"push":true', ""));
+    expect(await session.command({ name: "setPush", token: null, matchFound: false, gameStarted: false })).toMatchObject({ ok: false });
+    expect(link.sent.some((d) => d.includes("setPush"))).toBe(false);
+    expect(session.getSnapshot().status.kind).toBe("connected");
+  });
+
+  test("an unreadable message asks for a phone app update", async () => {
+    const { session, link } = await connectedOverFakeableSocket();
+    link.deliver(JSON.stringify({ type: "event", seq: 1, event: { name: "phase", phase: "FromTheFuture" } }));
+    expect(session.getSnapshot().status).toEqual({ kind: "rejected", reason: "badVersion", outdated: "app" });
+  });
+
   test("starts unpaired, pairs, connects and mirrors the agent state", async () => {
     h = await startAgentHarness();
     const store = memoryStore();

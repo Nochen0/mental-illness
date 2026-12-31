@@ -9,7 +9,7 @@ import { MockLcu, type MockOptions } from "../mock/server";
 import { pairPhone, PhoneClient } from "../mock/phoneClient";
 import { untilState } from "./harness";
 
-export async function startAgentHarness(opts: { mock?: MockOptions; authTimeoutMs?: number; settings?: object; connect?: boolean } = {}) {
+export async function startAgentHarness(opts: { mock?: MockOptions; authTimeoutMs?: number; settings?: object; connect?: boolean; pushUrl?: string } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "mi-e2e-"));
   const lockfilePath = join(dir, "lockfile");
   const mock = new MockLcu(opts.mock);
@@ -22,6 +22,7 @@ export async function startAgentHarness(opts: { mock?: MockOptions; authTimeoutM
     logger: silentLogger,
     retryMs: 20,
     authTimeoutMs: opts.authTimeoutMs,
+    pushUrl: opts.pushUrl,
   });
   if (opts.connect ?? true) await untilState(agent.store, (s) => s.lcu === "connected");
   const wsUrl = `ws://127.0.0.1:${agent.phonePort}`;

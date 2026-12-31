@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { startHarness, untilState } from "./harness";
 
@@ -136,6 +136,26 @@ describe("LcuConnection", () => {
       h.mock.phase = "Lobby";
       expect(h.store.current.phase).toBe("None");
       await h.conn.resync();
+      expect(h.store.current.phase).toBe("Lobby");
+    } finally {
+      await h.close();
+    }
+  });
+
+  test("overlapping resyncs don't undo a newer event", async () => {
+    const h = await startHarness();
+    try {
+      await untilState(h.store, (s) => s.lcu === "connected");
+      const slow = Promise.withResolvers<string>();
+      const getPhase = spyOn(h.conn.api!, "getPhase").mockImplementationOnce(() => slow.promise);
+      const first = h.conn.resync();
+      h.mock.enterLobby();
+      await untilState(h.store, (s) => s.phase === "Lobby");
+      const second = h.conn.resync();
+      await Bun.sleep(100);
+      slow.resolve("None");
+      await Promise.all([first, second]);
+      getPhase.mockRestore();
       expect(h.store.current.phase).toBe("Lobby");
     } finally {
       await h.close();

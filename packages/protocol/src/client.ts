@@ -19,6 +19,10 @@ export type SocketLike = {
 };
 export type SocketFactory = (url: string) => SocketLike;
 
+// idle: silence before a ping; reply: silence after it before the connection counts as dead
+export type ClientTiming = { idleMs: number; replyMs: number; commandMs: number };
+export const CLIENT_TIMING: ClientTiming = { idleMs: 30_000, replyMs: 10_000, commandMs: 15_000 };
+
 const defaultSocket: SocketFactory = (url) => new WebSocket(url) as unknown as SocketLike;
 
 export async function pairPhone(wsUrl: string, secret: string, deviceName = "test phone"): Promise<Credentials | null> {
@@ -40,9 +44,13 @@ export class PhoneClient {
   resyncs = 0;
   authResult: AuthReply | null = null;
   closed: { code: number } | null = null;
-  readonly messages: ServerMessage[] = [];
+  // the agent sent something this build can't parse, so one of the two is out of date
+  unreadable = false;
+  // every parsed message; none are kept here, a connection lives for hours
+  onServerMessage: ((message: ServerMessage) => void) | null = null;
   private ws!: SocketLike;
   private nextId = 1;
+  private heartbeat: ReturnType<typeof setTimeout> | null = null;
   private readonly pending = new Map<string, (reply: CommandReply) => void>();
   private readonly watchers = new Set<() => void>();
   private readonly listeners = new Set<() => void>();
@@ -52,20 +60,16 @@ export class PhoneClient {
     private readonly creds: Credentials,
     private readonly protocol = PROTOCOL_VERSION,
     private readonly socketFactory: SocketFactory = defaultSocket,
+    private readonly timing: ClientTiming = CLIENT_TIMING,
   ) {}
 
   connect(sendAuth = true): Promise<void> {
     this.ws = this.socketFactory(this.url);
     this.ws.onmessage = (e) => this.onMessage(String(e.data));
-    this.ws.onclose = (e) => {
-      this.closed = { code: e.code };
-      for (const resolve of this.pending.values()) resolve({ type: "commandResult", id: "", ok: false, error: "lcuUnavailable" });
-      this.pending.clear();
-      this.notify();
-    };
+    this.ws.onclose = (e) => this.end(e.code);
     return new Promise((resolve, reject) => {
       this.ws.onopen = () => {
-        if (sendAuth) this.sendRaw({ type: "auth", protocol: this.protocol, ...this.creds });
+        if (sendAuth) this.sendRaw({ type: "auth", protocol: this.protocol, batch: true, ...this.creds });
         resolve();
       };
       this.ws.onerror = () => reject(new Error("socket error"));
@@ -77,13 +81,26 @@ export class PhoneClient {
   }
 
   close(): void {
+    this.stopHeartbeat();
     this.ws.close();
+  }
+
+  // pings now instead of waiting out the idle time, e.g. when the app returns to the foreground
+  checkAlive(): void {
+    if (this.closed || !this.authResult?.heartbeat) return;
+    this.stopHeartbeat();
+    this.sendRaw({ type: "ping" });
+    // a dead link can take long to report its own close, so it isn't waited for
+    this.heartbeat = setTimeout(() => this.drop(4000), this.timing.replyMs);
   }
 
   command(command: Command): Promise<CommandReply> {
     const id = String(this.nextId++);
     return new Promise((resolve) => {
+      // no error code: the PC never answered, and may still run the command later
+      const timer = setTimeout(() => this.pending.get(id)?.({ type: "commandResult", id, ok: false }), this.timing.commandMs);
       this.pending.set(id, (reply) => {
+        clearTimeout(timer);
         this.pending.delete(id);
         resolve(reply);
       });
@@ -114,30 +131,60 @@ export class PhoneClient {
     });
   }
 
+  private stopHeartbeat(): void {
+    if (this.heartbeat) clearTimeout(this.heartbeat);
+    this.heartbeat = null;
+  }
+
+  private waitForSilence(): void {
+    this.stopHeartbeat();
+    if (this.authResult?.heartbeat) this.heartbeat = setTimeout(() => this.checkAlive(), this.timing.idleMs);
+  }
+
+  private drop(code: number): void {
+    this.ws.onmessage = null;
+    this.ws.onclose = null;
+    this.ws.close();
+    this.end(code);
+  }
+
+  private end(code: number): void {
+    this.stopHeartbeat();
+    this.closed = { code };
+    for (const resolve of [...this.pending.values()]) resolve({ type: "commandResult", id: "", ok: false, error: "lcuUnavailable" });
+    this.pending.clear();
+    this.notify();
+  }
+
   private onMessage(text: string): void {
     let json: unknown;
     try {
       json = JSON.parse(text);
     } catch {
-      throw new Error("server sent invalid json");
+      json = null;
     }
     const parsed = ServerMessage.safeParse(json);
-    if (!parsed.success) throw new Error(`server sent an invalid message: ${text}`);
+    if (!parsed.success) {
+      this.unreadable = true;
+      return this.drop(1003);
+    }
     const message = parsed.data;
-    this.messages.push(message);
+    this.onServerMessage?.(message);
     if (message.type === "authResult") this.authResult = message;
-    else if (message.type === "state") {
+    this.waitForSilence();
+    if (message.type === "pong") return;
+    if (message.type === "state") {
       this.state = message.state;
       this.seq = message.seq;
-    } else if (message.type === "event") {
+    } else if (message.type === "event" || message.type === "events") {
       if (message.seq !== this.seq + 1) {
         this.resyncs += 1;
         this.sendRaw({ type: "resync" });
       } else {
-        this.state = applyEvent(this.state, message.event);
+        this.state = (message.type === "event" ? [message.event] : message.events).reduce(applyEvent, this.state);
         this.seq = message.seq;
       }
-    } else this.pending.get(message.id)?.(message);
+    } else if (message.type === "commandResult") this.pending.get(message.id)?.(message);
     this.notify();
   }
 
