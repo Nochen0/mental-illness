@@ -69,7 +69,7 @@ You can run the agent from its source instead, and leave its terminal open while
    ```
 2. Get the code. This needs [Git](https://git-scm.com/download/win):
    ```sh
-   git clone --branch 0.1.5 https://github.com/Nochen0/mental-illness.git
+   git clone --branch 0.1.6 https://github.com/Nochen0/mental-illness.git
    cd mental-illness
    bun install
    ```
@@ -123,7 +123,7 @@ Lobby and queue support is wider than champ select support.
 
 ## Status
 
-Version 0.1.5. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here. The desktop app installer has been tested on Windows too.
+Version 0.1.6. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here as of 0.1.5. The desktop app installer has been tested on Windows too.
 
 The League client API is undocumented, so a League patch can break any feature.
 

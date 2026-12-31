@@ -3,7 +3,7 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
-## Unreleased
+## 0.1.6 - Push notifications
 
 - Match-found and match-start notifications are now push notifications: they arrive even when the phone app is closed, and the "Connected to your PC" notification is gone. Update both apps: the new phone app needs the new desktop app. Your PC needs internet to send them, and they pass through Expo's and Google's push services
 - In ranked lobbies, the phone warns you when the rank difference is too large to queue together, and won't start the queue. Update the desktop app too to see this
@@ -17,6 +17,7 @@ Each release reads its notes from here. Add a section above the last one before 
 - If the desktop app sends something the phone app can't read, the phone now asks you to update it
 - The phone applies each change from your PC all at once, so it no longer shows it half-updated for a moment. Update the desktop app too to get this
 - If you run the agent from source, start it with `bun run dev` instead of `bun run start`
+- The phone's "Open the League client" screen now has a shorter description
 
 ## 0.1.5 - Phone updates
 

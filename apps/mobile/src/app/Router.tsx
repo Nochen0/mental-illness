@@ -81,7 +81,7 @@ export function Router() {
     );
   }
   if (phase === "None" && lcu === "disconnected") {
-    return <IdleScreen title="Open the League client" subtitle="Start League on your PC, then create a lobby from here." />;
+    return <IdleScreen title="Open the League client" subtitle="Open the League client on your PC" />;
   }
   if (phase === "None" || isPostGame(phase)) {
     return (
