@@ -6,9 +6,10 @@ Each release reads its notes from here. Add a section above the last one before 
 ## 0.1.7 - Turn alerts
 
 - The desktop app notices the start of a match sooner, so the match-start notification arrives earlier. This only needs the new desktop app
-- The match-started notification now vibrates. Update both apps: with an older desktop app, that notification no longer turns the screen on
+- Match-found and match-start notifications now turn the phone's screen on. It stays off if you've muted the notification or Do Not Disturb is on
+- The match-start notification now vibrates
+- Update both apps: until the desktop app is updated, the match-start notification won't turn the screen on
 - The phone now vibrates when your ban or pick starts, and the edge of the screen flashes during its last 10 seconds until you lock in. The app needs to be open on screen. You can turn the vibration off in settings. This only needs the new phone app
-- Match-found and match-start notifications now turn the phone's screen on. It stays off if you've muted the notification or Do Not Disturb is on. This only needs the new phone app
 - Enemy bans flip over a little more slowly during the ban reveal. This only needs the new phone app
 
 ## 0.1.6 - Push notifications
