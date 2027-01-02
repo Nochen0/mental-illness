@@ -18,7 +18,7 @@ Android app  --your network-->  agent (Windows)  --localhost-->  League client
 
 - Create or leave a lobby, change its mode, pick your roles, start and cancel the queue
 - Invite friends and see what they're doing, answer lobby invites, and kick or promote players in your lobby
-- Accept or decline the match, or let the PC auto-accept, with push notifications when a match is found and when it starts
+- Accept or decline the match, or let the PC auto-accept, with push notifications when a match is found and when it starts. Both also turn the screen on
 - Declare intent, ban and pick, trade champions and swap pick order or position
 - Set summoner spells, runes, skin, chroma and ward
 - Pair one phone with several PCs and switch between them

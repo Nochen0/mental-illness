@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.mentalillness'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.wakescreen"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // autolinking ships it prebuilt, so there is no gradle project to depend on; the app already packages it
+  compileOnly 'host.exp.exponent:expo.modules.notifications:58.+'
+  // the version expo-notifications builds with
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+}

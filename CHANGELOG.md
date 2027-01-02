@@ -3,6 +3,10 @@
 Each release reads its notes from here. Add a section above the last one before you tag:
 `## <version>`, or `## <version> - <title>`, followed by the notes.
 
+## Unreleased
+
+- Match-found and match-start notifications now turn the phone's screen on. It stays off if you've muted the notification or Do Not Disturb is on. This only needs the new phone app
+
 ## 0.1.6 - Push notifications
 
 - Match-found and match-start notifications are now push notifications: they arrive even when the phone app is closed, and the "Connected to your PC" notification is gone. Update both apps: the new phone app needs the new desktop app. Your PC needs internet to send them, and they pass through Expo's and Google's push services
