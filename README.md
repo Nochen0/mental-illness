@@ -19,6 +19,7 @@ Android app  --your network-->  agent (Windows)  --localhost-->  League client
 - Create or leave a lobby, change its mode, pick your roles, start and cancel the queue
 - Invite friends and see what they're doing, answer lobby invites, and kick or promote players in your lobby
 - Accept or decline the match, or let the PC auto-accept, with push notifications when a match is found and when it starts. Both also turn the screen on
+- A vibration when your ban or pick starts, and a flashing screen edge for its last 10 seconds
 - Declare intent, ban and pick, trade champions and swap pick order or position
 - Set summoner spells, runes, skin, chroma and ward
 - Pair one phone with several PCs and switch between them
@@ -69,7 +70,7 @@ You can run the agent from its source instead, and leave its terminal open while
    ```
 2. Get the code. This needs [Git](https://git-scm.com/download/win):
    ```sh
-   git clone --branch 0.1.6 https://github.com/Nochen0/mental-illness.git
+   git clone --branch 0.1.7 https://github.com/Nochen0/mental-illness.git
    cd mental-illness
    bun install
    ```
@@ -123,7 +124,7 @@ Lobby and queue support is wider than champ select support.
 
 ## Status
 
-Version 0.1.6. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here as of 0.1.5. The desktop app installer has been tested on Windows too.
+Version 0.1.7. The agent and the phone app have been tested against the real League client on Windows, including every feature listed here as of 0.1.5. The desktop app installer has been tested on Windows too.
 
 The League client API is undocumented, so a League patch can break any feature.
 

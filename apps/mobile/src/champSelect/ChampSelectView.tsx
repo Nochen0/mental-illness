@@ -3,6 +3,7 @@ import { Keyboard, StyleSheet, View } from "react-native";
 import type { SupportedChampSelect } from "@mental-illness/protocol";
 import { BansBox } from "./BansBox";
 import { useDraftMode } from "../theme/mode";
+import { useTurnAlerts } from "../hooks/useTurnAlerts";
 import { countdownOf, draftModeOf, encodeBannedIds, encodeHoverMarks, findPlayer, focusOf, lockedPickId } from "./derive";
 import { LoadoutPanel } from "./LoadoutPanel";
 import { PhaseHeader } from "./PhaseHeader";
@@ -22,6 +23,7 @@ export function ChampSelectView({ cs }: { cs: SupportedChampSelect }) {
   const actingChampionId = acting.find((p) => p.championId > 0)?.championId ?? null;
   const lockedId = lockedPickId(cs);
   const { msLeft, totalMs } = countdownOf(cs, focus);
+  useTurnAlerts(focus, msLeft);
   // Only the ban phase and my own pick turn are coloured; everything else, others' picks included, keeps the base look.
   const mode = lockedId !== null ? null : draftModeOf(focus);
   useEffect(() => {

@@ -31,7 +31,7 @@ class WakeScreenMessagingService : ExpoFirebaseMessagingService() {
 
   private companion object {
     // channel ids from src/alerts/push.ts
-    val WAKING_CHANNELS = setOf("match-found", "game-loaded")
+    val WAKING_CHANNELS = setOf("match-found", "match-started")
     // about as long as a ready check
     const val AWAKE_MS = 10_000L
   }

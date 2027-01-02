@@ -5,6 +5,7 @@ import { Backdrop } from "./components/Backdrop";
 import { ConnectionBar } from "./components/ConnectionBar";
 import { useSessionSelector } from "./hooks/useSessionSelector";
 import { ModeGlow } from "./components/ModeGlow";
+import { TurnFlash } from "./components/TurnFlash";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { UpdateSheet } from "./components/UpdateSheet";
 import { colors } from "./theme/tokens";
@@ -22,6 +23,7 @@ export function Shell() {
         <Router />
       </View>
       <UpdateSheet />
+      <TurnFlash />
     </View>
   );
 }

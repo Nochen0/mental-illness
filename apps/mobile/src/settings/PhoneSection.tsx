@@ -8,6 +8,7 @@ import { ToggleRow } from "./rows/ToggleRow";
 
 export function PhoneSection() {
   const keepScreenOn = useLocalPrefs((s) => s.keepScreenOn);
+  const turnVibration = useLocalPrefs((s) => s.turnVibration);
   const matchFoundAlerts = useLocalPrefs((s) => s.matchFoundAlerts);
   const gameLoadedAlerts = useLocalPrefs((s) => s.gameLoadedAlerts);
   const set = useLocalPrefs((s) => s.set);
@@ -22,6 +23,7 @@ export function PhoneSection() {
   return (
     <SettingsSection title="This phone">
       <ToggleRow label="Keep screen on" description="Stops the phone dimming while the app is open." value={keepScreenOn} onChange={(v) => set({ keepScreenOn: v })} />
+      <ToggleRow label="Vibrate on your turn" description="Buzzes when your ban or pick starts, while the app is open." value={turnVibration} onChange={(v) => set({ turnVibration: v })} />
       <ToggleRow
         label="Match-found notifications"
         description="Alerts you when a match is found while the app is in the background."

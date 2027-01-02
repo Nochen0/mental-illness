@@ -5,11 +5,12 @@ import { parseStored } from "./normalize";
 // Settings that belong to this phone only; PC-side settings live in the agent's PcPrefs (see usePcPrefs).
 export type LocalPrefs = {
   keepScreenOn: boolean;
+  turnVibration: boolean;
   matchFoundAlerts: boolean;
   gameLoadedAlerts: boolean;
 };
 
-const DEFAULTS: LocalPrefs = { keepScreenOn: true, matchFoundAlerts: true, gameLoadedAlerts: true };
+const DEFAULTS: LocalPrefs = { keepScreenOn: true, turnVibration: true, matchFoundAlerts: true, gameLoadedAlerts: true };
 const file = () => new File(Paths.document, "local-prefs.json");
 
 // read synchronously so the very first render and the first alert already use the saved values

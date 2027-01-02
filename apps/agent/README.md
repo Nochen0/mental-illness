@@ -62,7 +62,7 @@ PC prefs travel through the same channel. The snapshot carries `prefs: {rev, val
 
 ### Loading screen
 
-The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 4 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then.
+The League client's `InProgress` phase starts when the game launches, not when the loading screen ends. While in that phase the agent asks the game's own [Live Client Data API](https://developer.riotgames.com/docs/lol#game-client-api) (`127.0.0.1:2999`) every 2 seconds until it lists `GameStart`, then stops. The phone shows "Loading" until then.
 
 The current protocol is version 5. Protocol 2 added prefs and auto-accept, 3 the loading state, 4 leaving the lobby, lobby invites both ways, and managing members, and 5 push notifications. The agent still accepts protocol 1 phones but doesn't send them the `prefs` or `autoAccept` events, which they couldn't parse; `game` and `invites` are likewise held back from phones older than protocols 3 and 4. A phone with a newer protocol than the agent is told to update the agent.
 

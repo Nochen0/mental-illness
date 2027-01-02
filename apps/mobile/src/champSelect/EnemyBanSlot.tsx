@@ -4,8 +4,8 @@ import { BanSlot } from "./BanSlot";
 
 type Props = { id: number | null; iconUrl: string | number | null; index: number };
 
-const HALF_MS = 140;
-const STAGGER_MS = 300;
+const HALF_MS = 170;
+const STAGGER_MS = 390;
 
 // Turns over from "?" to the ban when it is revealed, each slot a little after the one before it. A ban already known on mount is just shown.
 export function EnemyBanSlot({ id, iconUrl, index }: Props) {

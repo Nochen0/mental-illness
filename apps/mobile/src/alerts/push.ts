@@ -8,7 +8,9 @@ import { keepPushRegistered, type PushWanted } from "./register";
 
 // Android freezes channel settings once created; changing them needs a new id. The PC sends to these ids.
 const MATCH_FOUND = "match-found";
-const MATCH_STARTED = "game-loaded";
+const MATCH_STARTED = "match-started";
+// replaced by MATCH_STARTED, which vibrates
+const OLD_MATCH_STARTED = "game-loaded";
 const ACCEPT = "accept";
 // an older tap is a notification left over from an earlier match
 const STALE_MS = 60_000;
@@ -25,9 +27,11 @@ export async function startPushAlerts(session: Session): Promise<() => void> {
     vibrationPattern: [0, 400, 200, 400, 200, 400],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
+  await Notifications.deleteNotificationChannelAsync(OLD_MATCH_STARTED);
   await Notifications.setNotificationChannelAsync(MATCH_STARTED, {
     name: "Match started",
     importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 350],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
   // the category shares the channel's id, which is what the PC sends

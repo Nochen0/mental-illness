@@ -3,7 +3,7 @@ import { LOOPBACK } from "../lcu/rest";
 import type { Logger } from "../log";
 import type { AgentStore } from "../state/store";
 
-export const GAME_POLL_MS = 4000;
+export const GAME_POLL_MS = 2000;
 // a mode that never reports a start must not read as loading for the whole game
 const GIVE_UP_MS = 10 * 60_000;
 const TIMEOUT_MS = 2000;

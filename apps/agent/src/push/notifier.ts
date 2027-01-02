@@ -20,7 +20,7 @@ type Ticket = { status: "ok" | "error"; message?: string; details?: { error?: st
 
 // channel ids and the category are created by the phone app
 function message(kind: PushKind, auto: boolean) {
-  if (kind === "gameStarted") return { title: "Match started", body: "Your match has started.", channelId: "game-loaded", ttl: 300 };
+  if (kind === "gameStarted") return { title: "Match started", body: "Your match has started.", channelId: "match-started", ttl: 300 };
   const base = { title: "Match found", channelId: "match-found", ttl: 10 };
   // the agent is answering for the player, so the alert informs instead of asking
   return auto ? { ...base, body: "Auto-accepting on your PC." } : { ...base, body: "Accept before the timer runs out.", categoryId: "match-found" };
